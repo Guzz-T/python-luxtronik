@@ -1,3 +1,33 @@
+<!-- markdownlint-disable MD025 -->
+# luxtronikbeta
+
+This is a fork of the main repository <https://github.com/Bouni> intended
+to provide early access to test versions, with changes that may eventually
+be merged into the main repository.
+
+> **Note:** Both `luxtronik` (original) and `luxtronikbeta` (maintained fork)
+share the same internal module name (`luxtronik`). Your existing Python
+imports (`import luxtronik`) remain unchanged, **but you must never install
+both packages at the same time**, as they will overwrite each other's files.
+
+Uninstall the original package first, then install the new one:
+
+```bash
+pip uninstall -y luxtronik
+pip install luxtronikbeta
+```
+
+Switch back to `luxtronik` (Original):
+
+To revert to the original package, reverse the steps:
+
+```bash
+pip uninstall -y luxtronikbeta
+pip install luxtronik
+```
+
+---
+
 # luxtronik
 
 python-luxtronik is a Python library that allows you to interact with a
@@ -45,7 +75,7 @@ If you want to install the latest version from the git repo, you can do that
 with the following command:
 
 ```shell
-pip install git+https://github.com/Bouni/python-luxtronik.git@main
+pip install git+https://github.com/Guzz-T/python-luxtronik.git@main
 ```
 
 ## MODULE STRUCTURE
@@ -173,7 +203,7 @@ so you'll have to fall back to using the source code itself as documentation.
 It can be found in the [luxtronik](luxtronik/) directory.
 
 Documentation is available for at least the
-[data fields](https://bouni.github.io/python-luxtronik/). Alternatively,
+[data fields](https://Guzz-T.github.io/python-luxtronik/). Alternatively,
 you can take a look at the definitions for all discovered data fields:
 
 - Calculations hold measurement values (config interface): \
@@ -507,6 +537,6 @@ based on JavaScript / Node.js.
 > FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 > DEALINGS IN THE SOFTWARE.
 
-[github-repo]: https://github.com/Bouni/python-luxtronik
-[issue-tracker]: https://github.com/Bouni/python-luxtronik/issues
+[github-repo]: https://github.com/Guzz-T/python-luxtronik
+[issue-tracker]: https://github.com/Guzz-T/python-luxtronik/issues
 [pull-request-doc]: https://docs.github.com/articles/about-pull-requests
