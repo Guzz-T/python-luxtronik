@@ -62,10 +62,10 @@ class DataVector:
         If `def_name_or_idx`
         - is a definition -> create the field from the provided definition
         - is a name -> lookup the definition by name and create the field
-        - is a idx -> lookup definition by index and create the field
+        - is an index -> look up the definition by index and create the field
 
         Args:
-            def_name_or_idx (LuxtronikDefinition | str | int): Definitions object,
+            def_name_or_idx (LuxtronikDefinition | str | int): Definition object,
                 field name or register index.
 
         Returns:
@@ -76,22 +76,26 @@ class DataVector:
 
     def create_field(self, def_name_or_idx):
         """
-        Create a field object from a version-dependent definition (= included in
-        class variable `cls.definitions` and is valid for `self.version`).
+        Create a field object from a definition currently included in this vector
+        and valid for `self.version`.
 
         If `def_name_or_idx`
         - is a definition -> create the field from the provided definition
         - is a name -> lookup the definition by name and create the field
-        - is a idx -> lookup definition by index and create the field
+        - is an index -> look up the definition by index and create the field
 
         Args:
-            def_name_or_idx (str | int): Definitions object,
+            def_name_or_idx (LuxtronikDefinition | str | int): Definition object,
                 field name or register index.
 
         Returns:
             Base | None: The created field, or None if not found or not valid.
         """
-        definition, _ = get_and_check_def_field_pair(def_name_or_idx, self._data.def_dict, VER_IGNORE)
+        definition, _ = get_and_check_def_field_pair(
+            def_name_or_idx,
+            self._data.def_dict,
+            VER_IGNORE
+        )
         if definition is not None and definition.valid:
             return definition.create_field()
         return None
@@ -100,7 +104,7 @@ class DataVector:
 # constructor, magic methods and iterators ####################################
 
     def _init_instance(self, version, safe):
-        """Re-usable method to initialize all instance variables."""
+        """Reusable method to initialize all instance variables."""
         self.safe = safe
         version, _ = resolve_version_input(version) # no auto-detect possible here
         self._version = version # is never None
@@ -110,16 +114,16 @@ class DataVector:
 
     def __init__(self, version=LUXTRONIK_VERSION_IGNORE, safe=True):
         """
-        Initialize the data-vector instance.
+        Initialize the data vector instance.
 
         Creates field objects for all version-dependent definitions (= included
         in class variable `cls.definitions` and is valid for `self.version`)
         and stores them in the data vector.
 
         Args:
-            version (tuple[int] | str | None):
+            version (tuple[int, ...] | str | None):
                 Version to be used for creating the field objects.
-                This ensures that the data vector only contain valid fields.
+                This ensures that the data vector only contains valid fields.
                 If None is passed, all available fields are added.
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent fields marked as
@@ -137,23 +141,24 @@ class DataVector:
     @classmethod
     def empty(cls, version=LUXTRONIK_VERSION_IGNORE, safe=True):
         """
-        Initialize the data-vector instance without any fields.
+        Initialize the data vector instance without any fields.
 
         Args:
-            version (tuple[int] | str | None):
+            version (tuple[int, ...] | str | None):
                 Version to be used for creating the field objects afterwards.
-                This ensures that the data vector only contain valid fields.
+                This ensures that the data vector only contains valid fields.
                 If None is passed, all available fields can be added.
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent fields marked as
                 not secure from being written to.
         """
-        obj = cls.__new__(cls) # this don't call __init__()
+        obj = cls.__new__(cls) # This bypasses __init__().
         obj._init_instance(version, safe)
         return obj
 
     @property
     def version(self):
+        """Return the controller version used to filter this vector's fields."""
         return self._version
 
     @property
@@ -235,10 +240,16 @@ class DataVector:
             It is not possible to add fields which are not defined.
             To add custom fields, add them to the used `LuxtronikDefinitionsList`
             (`cls.definitions`) first.
-            If multiple fields added for the same index/name, the last added takes precedence.
+            If the definition already exists in this vector, its existing field is
+            returned and is not overwritten.
+            If there are multiple definitions added for the same index/name,
+            the last added takes precedence.
         """
         # Look-up the related definition
-        definition, field = get_and_check_def_field_pair(def_field_name_or_idx, self.definitions, VER_IGNORE)
+        definition, field = get_and_check_def_field_pair(
+            def_field_name_or_idx,
+            self.definitions,
+            VER_IGNORE)
         if definition is None:
             return None
 
@@ -262,30 +273,31 @@ class DataVector:
     def get(self, def_field_name_or_idx, default=None):
         """
         Retrieve an added field by definition, field, name or register index.
-        Triggers a key error when we try to query obsolete fields.
+        Raises a KeyError when an obsolete field is queried.
 
         If `def_field_name_or_idx`
         - is a definition -> lookup the field by the definition
         - is a field -> lookup the field by the field's name
         - is a name -> lookup the field by the name
-        - is a idx -> lookup the field by the index
+        - is an index -> look up the field by the index
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
-                Definition, name, or register index to be used to search for the field.
+                Definition, field, name, or register index to be used to search for the field.
+            default (object): Value to return if no field is found.
 
         Returns:
-            Base | None: The field found or the provided default if not found.
+            Base | any: The field found, or the provided default if not found.
 
         Note:
-            If multiple fields added for the same index/name,
+            If multiple fields have been added for the same index/name,
             the last added takes precedence.
         """
         # check for obsolete
         obsolete_entry = self._obsolete.get(def_field_name_or_idx, None)
         if obsolete_entry:
             raise KeyError(f"The name '{def_field_name_or_idx}' is obsolete! Use '{obsolete_entry}' instead.")
-        # look-up the field
+        # Look up the field.
         field = self._data.get(def_field_name_or_idx, default)
         if field is None:
             LOGGER.warning(f"entry '{def_field_name_or_idx}' not found")
@@ -295,20 +307,20 @@ class DataVector:
         """
         Set the data of a field to the given value.
 
-        The value is set, even if the field marked as non-writeable.
-        No data validation is performed either.
+        The value is set even if the field is marked as non-writable.
+        The field data type handles value conversion and validation.
 
         If `def_field_name_or_idx`
         - is a definition -> lookup the field by the definition and set the value
         - is a field -> set the value of this field
         - is a name -> lookup the field by the name and set the value
-        - is a idx -> lookup the field by the index and set the value
+        - is an index -> look up the field by the index and set its value
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | int | str):
                 Definition, name, or register index to be used to search for the field.
                 It is also possible to pass the field itself.
-            value (int | List[int]): Value to set
+            value (any): Value passed to the field's data type for conversion.
         """
         field = def_field_name_or_idx
         if not isinstance(field, Base):

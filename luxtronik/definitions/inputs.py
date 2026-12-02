@@ -2,13 +2,12 @@
 Constant list containing all 'inputs' definitions
 used by the smart home interface (SHI) of the Luxtronik controller.
 
-Unlike the setting registers, these SHI register are volatile and intended for
-communication with smart home systems. 'Input' register are read-only
+Unlike config registers, SHI input registers are volatile and intended for
+communication with smart home systems. Input registers are read-only
 and are used for display or to control other devices.
 
 NOTES:
-- If there are multiple definitions for an index, the newest and
-preferred one should be inserted as the last one in the same index.
+- If multiple definitions share an index, add the newest (preferred) definition last.
 - Data fields that span multiple registers are typically in big-endian/MSB-first order.
 """
 

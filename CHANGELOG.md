@@ -8,15 +8,15 @@ This changelog follows the "Keep a Changelog" format and Semantic Versioning.
 ### Added
 
 - Support multiple data fields on one index. [#221]
-- Support an array style access to the data vector fields like
+- Support array-style access to the data vector fields like
 `parameters['ID_Einst_BWS_akt']`. [#221, #233]
 - Support unknown codes in SelectionBase. [#197]
-- Support smart-home-interface. Luxtronik firmware v3.90.1 or higher
-is required for this. See README for further information. [#190]
-- Add a command-line-interface (CLI) with the following commands:
+- Support the smart home interface. Luxtronik firmware v3.90.1 or higher
+is required for this. See the README for further information. [#190]
+- Add a command-line interface (CLI) with the following commands:
 `dump`, `dump-cfi`, `dump.shi`, `changes`, `watch-cfi`, `watch-shi`,
 `debug-cfi`, `debug-shi`, `discover`
-- Provide an automatically generated documentation for the data fields. [#189]
+- Provide automatically generated documentation for the data fields. [#189]
 
 ### Changed
 
@@ -40,12 +40,12 @@ never released and has been replaced.
 - SHI holding `66` (`heat_overall_offset`): the documented range is now
 -50..50 (+/-5.0 K) instead of -200..200.
 - Document that `LevelMode` values 1 and 2 are identical on firmware V3.92.3.
-- Change the scaling factor of 'ID_Waermemenge' parameters from 0.1 to 0.01 [#198]
-- Change the scaling factor of the voltage data fields to 0.01 [#198]
+- Change the scaling factor of 'ID_Waermemenge' parameters from 0.1 to 0.01. [#198]
+- Change the scaling factor of the voltage data fields to 0.01. [#198]
 
 ### Removed
 
-- Remove outdated property to access the internal dictionary
+- Remove the outdated property to access the internal dictionary
 like `parameters.parameters`. [#221]
 
 <!-- CHANGELOG-DEFINITIONS:START -->

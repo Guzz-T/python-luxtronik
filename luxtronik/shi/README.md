@@ -7,9 +7,9 @@
 
 This source code provides an interface for the temporary control of a Luxtronik heat pump controller. All data accessed or modified through this interface is volatile and will be reset upon system restart — unlike configuration values, which are persistent. The interface is designed to interact with the controller in a lightweight and flexible way, making it suitable for short-term adjustments or testing scenarios.
 
-Not every function can be explained in detail or even listed in the readme file. Please refer to the function documentation for further information. The examples are intended to illustrate the typical use of the interface.
+Not every function can be explained in detail or listed in this README. Please refer to the function documentation for further information. The examples illustrate typical use of the interface.
 
-## Table of Content
+## Table of Contents
 
 1. [Common Usage](#common-usage)
     1. [Available Data](#available-data)
@@ -25,7 +25,7 @@ Not every function can be explained in detail or even listed in the readme file.
 
 ## Common Usage
 
-The functionality available depends on the firmware version of the luxtronik controller. Since different versions support different features, it is important to know which version is in use. In standard usage, the interface automatically detects the firmware version, streamlining setup and ensure compatibility.
+The available functionality depends on the firmware version of the Luxtronik controller. Since different versions support different features, it is important to know which version is in use. In standard usage, the interface automatically detects the firmware version, streamlining setup and ensuring compatibility.
 
 Because of this version-dependent behavior, data objects should always be created through the provided interface methods. While it is technically possible to instantiate these objects directly via their constructors, doing so is error-prone and cumbersome. The interface handles version-specific quirks and ensures that the objects are initialized correctly, making it the safer and more convenient approach.
 
@@ -37,9 +37,9 @@ The interface provides access to two distinct types of data: *holdings* and *inp
 
 Inputs, in contrast, represent read-only values that reflect the current operational state of the system. They provide insight into live metrics such as temperatures, operating modes, and system status, but cannot be altered through the interface.
 
-In both *holdings* and *inputs*, a single *holding* or *input* are referred to as data fields. Each field represents a logical unit of information, and in some cases, multiple raw values are grouped together to form a single, higher-level field — for example, when a value spans multiple registers or requires interpretation. Alongside the interface itself, a comprehensive list of all data fields ever discovered is maintained. This catalog serves as a reference for developers and users alike, offering insight into the full range of known data and their structure.
+In both *holdings* and *inputs*, a single *holding* or *input* is referred to as a data field. Each field represents a logical unit of information. In some cases, multiple raw values are grouped into a single, higher-level field, for example, when a value spans multiple registers or requires interpretation. A comprehensive catalog of known data fields is maintained alongside the interface. It serves as a reference for developers and users, describing the available data and its structure.
 
-It’s worth noting that while certain functions may be supported by the firmware, they can be disabled by the active configuration. In such cases, the interface will not return any data for the affected fields. Instead, it will yield `None`, indicating that the feature is currently inactive or unavailable.
+It is worth noting that some functions supported by the firmware may be disabled by the active configuration. In such cases, the interface will not return data for the affected fields. Instead, it returns `None`, indicating that the feature is currently inactive or unavailable.
 
 ### Creation
 
@@ -60,7 +60,7 @@ The examples provided in this chapter focus on reading *inputs*, which represent
 
 **Read all fields together:**
 
-Recommendation if only one data vector is to be used:
+Recommended when using only one data vector:
 
 ```python
 # First create the data vector (once) that contains all data fields
@@ -70,11 +70,11 @@ shi.read_inputs(inputs)
 print(inputs)
 ```
 
-Recommendation if all data vectors are to be used:
+Recommended when using all data vectors:
 
 ```python
 # First create the data vector collection (once) that contains
-# all supported data vectors which contains all data fields
+# all supported data vectors, each containing its supported data fields
 data = shi.create_data()
 # ... and afterwards read the data into those fields
 shi.read(data)
@@ -101,7 +101,7 @@ print(data.inputs)
 
 **Read a single field:**
 
-For single queries, the (newly created) field is returned.
+For a single-field query, the (newly created) field is returned.
 
 ```python
 # Read field by name
@@ -141,7 +141,7 @@ Just like reading, writing to data fields can be done individually or in grouped
 
 **Write all (updated by the user) fields together:**
 
-Recommendation if only one data vector is to be used:
+Recommended when using only one data vector:
 
 ```python
 # First create the data vector (once) that contains all data fields
@@ -152,11 +152,11 @@ holdings['heating_mode'] = 'Setpoint'
 success = shi.write_holdings(holdings)
 ```
 
-Recommendation if all data vectors are to be used:
+Recommended when using all data vectors:
 
 ```python
 # First create the data vector collection (once) that contains
-# all supported data vectors which contains all data fields
+# all supported data vectors, each containing its supported data fields
 data = shi.create_data()
 # ..., set the user data
 holdings.set('heating_mode', 'Setpoint')
@@ -201,17 +201,15 @@ success = shi.send()
 
 Attention:
 
-It is technically possible to collect the same instance of a data field multiple times. However, this practice is discouraged, as it can lead to ambiguous behavior. During a write operation, the value is not extracted from the field until the actual transmission occurs. Similarly, during a read, the results are written into the field’s single memory location multiple times. If the same field is collected multiple times, the last value assigned before transmission will take precedence and overwrite any previous ones. To ensure clarity and avoid unintended side effects, each field should be collected only once per transmission, or using multiple instances of the same data field. This ensures that each collected field maintains its own memory space and avoids conflicts during read or write operations. By using distinct field objects, values can be managed independently, and the outcome of each transmission remains predictable and clearly scoped.
+It is technically possible to collect the same data-field instance multiple times, but this is discouraged because it can lead to ambiguous behavior. During a write, the field's value is read when the transmission occurs. During a read, the result is written to the field's memory location. If the same field is collected multiple times, the last value assigned before transmission takes precedence, and subsequent reads overwrite the same field. To avoid unintended side effects, collect each field only once per transmission or use separate instances of the field. Separate instances keep their values independent and make the result of each transmission predictable.
 
 ## Alternative use cases
 
 ### Latest or specific version
 
-It is possible to create the data vector/data object yourself,
-but there is no guarantee that the fields they contains
-will match the current firmware version of the controller.
+It is possible to create a data vector or data object directly, but its fields are not automatically filtered to match the controller's current firmware version.
 
-Use a specific versions:
+To use a specific version:
 
 ```python
 from luxtronik.shi import create_modbus_tcp
@@ -225,21 +223,21 @@ shi.read_holdings(holdings)
 inputs = shi.read_inputs()
 ```
 
-The special tag "latest" is used to generate the interface
+The special value `latest` creates the interface
 using the latest supported version:
 
 ```python
-from shi import create_modbus_tcp
+from luxtronik.shi import create_modbus_tcp
 
 shi = create_modbus_tcp('your.lux.ip.addr', version="latest")
 ```
 
 ### Trial-and-error mode
 
-If you pass `None` or `ignore` as the version, you set the interface to trial-and-error mode.
-This means that no attempt is made to bundle read or write accesses,
-but that all available fields/definitions are read or written individually (possibly twice).
-Errors will occur, but as many operations as possible will be attempted.
+If you pass `None` or `ignore` as the version, the interface enters trial-and-error mode.
+It does not bundle read or write operations; instead, it reads or writes each available
+field or definition individually, potentially twice. Some operations may fail, but the
+interface attempts as many as possible.
 
 ```python
 from luxtronik.shi import create_modbus_tcp
@@ -260,7 +258,7 @@ success = shi.write_holdings(holdings)
 
 **Safe / non-safe:**
 
-Only data fields with a known and verified function are marked as writable by default. This precaution helps prevent unintended changes and ensures that write operations target safe and well-understood parameters. When performing a write or preparing a data vector for writing, a `safe` flag can be used to control how strictly this classification is enforced. If the flag is set, the interface will only write to fields that are both marked as writable and considered safe. Fields that are not writable will be skipped. If the flag is not set, the interface will attempt to write to all fields that carries user data in the vector, regardless of their classification — this includes fields that are not marked as writable and those whose safety is uncertain. This flexibility is particularly useful for testing or exploring undocumented functionality.
+Only data fields with a known and verified function are marked as writable by default. This precaution helps prevent unintended changes and ensures that write operations target safe and well-understood parameters. When performing a write or preparing a data vector for writing, a `safe` flag can be used to control how strictly this classification is enforced. If the flag is set, the interface will only write to fields that are both marked as writable and considered safe. Fields that are not writable will be skipped. If the flag is not set, the interface will attempt to write all fields that carry user data in the vector, regardless of their classification. This includes fields that are not marked as writable and fields whose safety is uncertain. This flexibility is particularly useful for testing or exploring undocumented functionality.
 
 ```python
 shi.write_holding('heating_mode', 'Setpoint', safe=False)
@@ -268,7 +266,7 @@ shi.write_holding('heating_mode', 'Setpoint', safe=False)
 
 **Custom definitions:**
 
-If you discover a new field or want to experiment with one that isn’t yet part of the standard definitions, you can add it manually to your local configuration. If you're confident in its behavior and purpose, please consider reporting it so it can be reviewed and potentially included in future versions of the interface. Since this is not the norm, there is currently no convenient function that allows for easier definition.
+If you discover a new field or want to experiment with one that is not yet part of the standard definitions, you can add it manually to your local definition list. If you are confident in its behavior and purpose, consider reporting it for review and possible inclusion in a future version of the interface. There is currently no helper for creating custom definitions.
 
 ```python
 shi.inputs.add({
@@ -292,17 +290,17 @@ shi.inputs.add({
   A field contains the data that has been read or is to be written
   and makes the raw data available in a user-friendly format.
 
-### Register vs. fields vs. data-blocks
+### Register vs. fields vs. data blocks
 
 - **Register**:
-  A single 16‑bit word addressable by an index.
+  A single 16-bit word that can be addressed by index.
   Registers are the atomic unit of transfer.
 
 - **Field**:
   Logically related registers. A field can comprise
   one register or several consecutive registers.
 
-- **Data Block**:
+- **Data block**:
   A contiguous address range containing one or more fields.
   Data blocks are used to perform bulk read or write operations in a
   single sequential transfer to minimize communication overhead.
@@ -316,36 +314,36 @@ Index
       +------------+      +            +      +            +
 0x02  | Register 2 |      |            |      |            |
       +------------+      +------------+      +------------+
-0x03  Register 3 do not exist
+0x03  Register 3 does not exist
 
-0x04  Register 4 do not exist
+0x04  Register 4 does not exist
       +------------+      +------------+      +------------+
 0x05  | Register 5 |      | Field 5    |      | Data block |
       +------------+      +            +      +            +
 0x06  | Register 6 |      |            |      |            |
       +------------+      +------------+      +------------+
-0x07  Register 7 do not exist
+0x07  Register 7 does not exist
 
-0x08  Register 8 do not exist
+0x08  Register 8 does not exist
       +------------+      +------------+      +------------+
 0x09  | Register 9 |      | Field 9    |      | Data block |
       +------------+      +------------+      +------------+
 ...
 ```
 
-### Available definition vs. version-dependent definition
+### Available vs. version-dependent definitions
 
 - **Available definitions**:
-  All definitions contained in the `LuxtronikDefinitionsList` are designated
-  with the term "available definitions". This includes all definitions ever used.
+  All definitions contained in the `LuxtronikDefinitionsList` are called
+  "available definitions". This includes all definitions ever used.
 
 - **Version-dependent definitions**:
-  The definitions themselves may contain version information specifying
-  in which version the described field is included (multiple statements are AND-ed).
-  This is used to determine a subset that matches a specific firmware version
+  Definitions may include version information specifying which firmware versions
+  support the described field (multiple requirements are combined with AND).
+  This information is used to determine the subset that matches a specific firmware version
   of the controller. Fields without version information are always included.
-  Note: If the desired version is "None",
-  all "available" are considered as "version-dependent".
+  Note: If the desired version is `None`, all available definitions are included
+  in the version-dependent set.
 
 ```json
 Available:
@@ -390,9 +388,9 @@ Version-dependent on None:
 - {index: 9, version: "<=2.0"      }
 ```
 
-### Data-blocks vs. telegrams
+### Data blocks vs. telegrams
 
-- **Data-blocks**:
+- **Data blocks**:
   A data block bundles all fields that can be read or written together.
   However, when writing, only fields for which the user has set data are bundled.
   The resulting address space can be read with a single telegram,

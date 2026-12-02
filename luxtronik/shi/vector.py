@@ -1,3 +1,4 @@
+"""Data vector class for Luxtronik smart home interface fields."""
 
 import logging
 
@@ -9,14 +10,14 @@ from luxtronik.shi.contiguous import ContiguousDataBlockList
 LOGGER = logging.getLogger(__name__)
 
 ###############################################################################
-# Smart home interface data-vector
+# Smart home interface data vector
 ###############################################################################
 
 class DataVectorSmartHome(DataVector):
     """Specialized DataVector for Luxtronik smart home fields."""
 
     def _init_instance(self, version, safe):
-        """Re-usable method to initialize all instance variables."""
+        """Reusable method to initialize all instance variables."""
         super()._init_instance(version, safe)
 
         # Instead of re-create the block-list on every read, we just update it

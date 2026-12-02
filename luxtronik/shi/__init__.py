@@ -47,7 +47,7 @@ def create_modbus_tcp(
         host (str): Hostname or IP address of the Luxtronik controller.
         port (int): TCP port for the Modbus connection.
         timeout (float): Timeout in seconds for the Modbus connection.
-        version (tuple[int] | str | None): Version used to initialize the interface.
+        version (tuple[int, ...] | str | None): Version used to initialize the interface.
             For an explanation, see what's written above.
 
     Returns:
@@ -55,6 +55,6 @@ def create_modbus_tcp(
             Initialized interface instance bound to the Modbus TCP connection.
     """
     modbus_interface = LuxtronikModbusTcpInterface(host, port, timeout)
-    LOGGER.info(f"Create smart home interface via modbus-TCP on {host}:{port}"
+    LOGGER.info(f"Create smart home interface via Modbus TCP on {host}:{port}"
         + f" for version {version}")
     return LuxtronikSmartHomeInterface(modbus_interface, version)

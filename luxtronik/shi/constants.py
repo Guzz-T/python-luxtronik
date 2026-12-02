@@ -8,10 +8,10 @@ LUXTRONIK_DEFAULT_MODBUS_PORT: Final = 502
 # Default timeout (in seconds) for Modbus operations
 LUXTRONIK_DEFAULT_MODBUS_TIMEOUT: Final = 30
 
-# Identifier of holding data-vectors and partial name for unknown holding fields
+# Name prefix for holdings data vectors and unknown holding fields.
 HOLDINGS_FIELD_NAME: Final = "holding"
 
-# Identifier of input data-vectors and partial name for unknown input fields
+# Name prefix for inputs data vectors and unknown input fields.
 INPUTS_FIELD_NAME: Final = "input"
 
 # Waiting time (in seconds) after writing the holdings

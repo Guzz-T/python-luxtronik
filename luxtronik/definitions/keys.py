@@ -30,8 +30,9 @@ class Keys(str, Enum):
         "count",
         "optional",
         1,
-        "The number of elements (currently 16 bits per element in inputs/holdings and 32 bits "
-        "per element in calculations/parameters/visibilities) or data points associated with this entry."
+        "The number of elements associated with this entry "
+        "(currently 16 bits per element in inputs/holdings and 32 bits "
+        "per element in calculations/parameters/visibilities), or the number of data points."
     )
 
     TYPE = (
@@ -51,17 +52,17 @@ class Keys(str, Enum):
         "names",
         "optional",
         [],
-        "A list of human-readable names. The first one on the list is the preferred name for this field, "
-        "but all the others are also valid; however, they will trigger a warning. "
-        "For simplicity, a simple string is also allowed instead of a list of names."
+        "A list of human-readable names. The first name is preferred. "
+        "The other names are also accepted, but using one triggers a warning. "
+        "A single string can be used instead of a list."
     )
 
     SUCCESSOR = (
         "successor",
         "optional",
         None,
-        "Reference to a more recent definition for this entry. If this field is filled in with the preferred name "
-        "of another field, a warning will be displayed if this field continues to be used."
+        "Reference to a newer definition for this entry. Set this to the preferred name "
+        "of another field to trigger a warning when this entry is used."
     )
 
     SINCE = (
@@ -69,7 +70,7 @@ class Keys(str, Enum):
         "optional",
         "",
         "The minimum firmware version (>=) required to support this field (deprecated). "
-        "Use VERSION instead. This version requirement is AND-combined with the "
+        "Use VERSION instead. This requirement is combined using logical AND with the "
         "VERSION and UNTIL requirements. "
         "Example: 1.5"
     )
@@ -78,9 +79,9 @@ class Keys(str, Enum):
         "until",
         "optional",
         "",
-        "The maximum firmware version (<=) required to support this field before removal (deprecated). "
-        "Use VERSION instead. This version requirement is AND-combined with the "
-        "VERSION and SINCE requirements."
+        "The last firmware version (<=) that supports this field before it is removed (deprecated). "
+        "Use VERSION instead. This requirement is combined using logical AND with the "
+        "VERSION and SINCE requirements. "
         "Example: 2.0"
     )
 
@@ -89,8 +90,8 @@ class Keys(str, Enum):
         "optional",
         "",
         "The firmware version requirements to support this field. "
-        "Multiple requirements, separated by a comma or semicolon, can be listed one after another. "
-        "These version requirements are AND-combined with the SINCE and UNTIL requirements. "
+        "Multiple requirements can be separated by commas or semicolons. "
+        "They are combined using logical AND with the SINCE and UNTIL requirements. "
         "Example: >=1.5,<2.0"
     )
 
@@ -98,8 +99,8 @@ class Keys(str, Enum):
         "datatype",
         "optional",
         "",
-        "The target python data type or custom parser required to decode the raw bytes. "
-        "Is mainly used to correctly interpret signed or unsigned data. "
+        "The raw data type used to decode the register value. "
+        "It determines signed or unsigned interpretation and the register width. "
         "Example: UINT32, INT16"
     )
 
@@ -107,7 +108,7 @@ class Keys(str, Enum):
         "bit_offset",
         "optional",
         None,
-        "The bit offset indicating the index from which the data for this field begins. "
+        "The bit offset indicating the position at which this field's data begins. "
         "Primarily used for elements that consist of multiple fields, such as the running-status "
         "bits grouped together in a single element."
     )
@@ -134,7 +135,7 @@ class Keys(str, Enum):
         "information",
         "",
         "For informational purposes only: "
-        "The fallback or default value applied if no specific configuration is retrieved."
+        "The fallback or default value used when no specific configuration is retrieved."
     )
 
     RANGE = (
@@ -142,7 +143,7 @@ class Keys(str, Enum):
         "information",
         "",
         "For informational purposes only: "
-        "The allowed range of values, represented as a dict with MIN and MAX."
+        "The allowed range of values, represented as a dictionary with the keys MIN and MAX."
     )
 
     MIN = (
@@ -151,7 +152,7 @@ class Keys(str, Enum):
         "",
         "For informational purposes only: "
         "This key is defined for the RANGE dictionary. "
-        "The lower boundary or minimum valid numerical value for the raw value."
+        "The lower bound or minimum valid numeric value for the raw value."
     )
 
     MAX = (
@@ -160,7 +161,7 @@ class Keys(str, Enum):
         "",
         "For informational purposes only: "
         "This key is defined for the RANGE dictionary. "
-        "The upper boundary or maximum valid numerical value for the raw value."
+        "The upper bound or maximum valid numeric value for the raw value."
     )
 
     DESC = (
@@ -173,6 +174,7 @@ class Keys(str, Enum):
 
 
     def __new__(cls, key_value: str, requirement: str, default_value, description: str):
+        """Create a string enum member and attach its definition metadata."""
         # Create a string object to provide a keys.XXX access to key_value
         obj = str.__new__(cls, key_value)
         obj._value_ = key_value

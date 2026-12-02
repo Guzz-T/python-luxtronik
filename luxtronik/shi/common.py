@@ -9,22 +9,26 @@ the Luxtronik smart home interface (SHI) module.
 
 class LuxtronikSmartHomeTelegram:
     """
-    Base class for luxtronik read and write telegrams
+    Base class for Luxtronik smart home read and write telegrams.
     """
 
     @property
     def addr(self):
+        """Return the starting register address."""
         return self._addr
 
     @property
     def count(self):
+        """Return the number of registers represented by the telegram."""
         return self._count
 
     @property
     def data(self):
+        """Return the telegram payload or response data."""
         return self._data
 
     def prepare(self):
+        """Hook for subclasses to reset state before a telegram is reused."""
         pass
 
 ###############################################################################
@@ -33,7 +37,7 @@ class LuxtronikSmartHomeTelegram:
 
 class LuxtronikSmartHomeReadTelegram(LuxtronikSmartHomeTelegram):
     """
-    Represents a single smart home data field(s) read operation.
+    Represents a read operation for one or more smart home registers.
 
     A telegram encapsulates both the request parameters (`addr`, `count`)
     and the response data (`data`). It is primarily used to support
@@ -54,6 +58,7 @@ class LuxtronikSmartHomeReadTelegram(LuxtronikSmartHomeTelegram):
 
     @LuxtronikSmartHomeTelegram.data.setter
     def data(self, value):
+        """Store response data only when it contains exactly `count` values."""
         self._data = value if isinstance(value, list) \
             and len(value) == self._count else None
 
@@ -62,10 +67,10 @@ class LuxtronikSmartHomeReadTelegram(LuxtronikSmartHomeTelegram):
         self._data = []
 
 class LuxtronikSmartHomeReadHoldingsTelegram(LuxtronikSmartHomeReadTelegram):
-    pass
+    """Read telegram for holding registers."""
 
 class LuxtronikSmartHomeReadInputsTelegram(LuxtronikSmartHomeReadTelegram):
-    pass
+    """Read telegram for input registers."""
 
 ###############################################################################
 # Smart home write telegrams
@@ -73,7 +78,7 @@ class LuxtronikSmartHomeReadInputsTelegram(LuxtronikSmartHomeReadTelegram):
 
 class LuxtronikSmartHomeWriteTelegram(LuxtronikSmartHomeTelegram):
     """
-    Represents a smart home data field(s) write operation.
+    Represents a write operation for one or more smart home registers.
 
     A write telegram encapsulates the request parameters (`addr`, `count`)
     and the payload (`data`). It is primarily used to support list-based
@@ -96,11 +101,12 @@ class LuxtronikSmartHomeWriteTelegram(LuxtronikSmartHomeTelegram):
 
     @LuxtronikSmartHomeTelegram.data.setter
     def data(self, value):
+        """Replace the payload and update the number of registers."""
         self._data = value if isinstance(value, list) else []
         self._count = len(self._data)
 
 class LuxtronikSmartHomeWriteHoldingsTelegram(LuxtronikSmartHomeWriteTelegram):
-    pass
+    """Write telegram for holding registers."""
 
 ###############################################################################
 # Set of all usable telegrams
