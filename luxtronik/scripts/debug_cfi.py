@@ -15,6 +15,7 @@ SUPPORTED_CMDS = ["write-param", "read-param", "read-calc", "read-visi"]
 
 
 def try_text_to_number(text):
+    """Attempt to convert input text to a number, retaining it if conversion fails."""
     value = text
     try:
         value = float(value)
@@ -27,13 +28,14 @@ def try_text_to_number(text):
     return value
 
 def debug_cfi():
+    """Parse command-line arguments and execute a config interface operation."""
     parser = create_default_args_parser(
         "Debug commands for the config interface of a Luxtronik controller",
         LUXTRONIK_DEFAULT_PORT,
         False
     )
     parser.add_argument("cmd", type=str, help="Command to execute. Currently supported: {SUPPORTED_CMDS}.")
-    parser.add_argument("target", help="The target to be read or written. May be a index or name.")
+    parser.add_argument("target", help="The target to read or write. May be an index or a name.")
     parser.add_argument("value", nargs="?", default=None, help="Value to be written")
     args = parser.parse_args()
     port = get_port_from_ip_string(args, LUXTRONIK_DEFAULT_PORT)
@@ -64,7 +66,7 @@ def debug_cfi():
         print(f"{repr(field)}")
 
     else:
-        print(f"Cmd '{args.cmd}' not supported. Use on of {SUPPORTED_CMDS}")
+        print(f"Command '{args.cmd}' not supported. Use one of {SUPPORTED_CMDS}")
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@ from luxtronik.scripts import (
 
 
 def dump_all(screen, client, changes, prev_data, this_data):
+    """Read the current CFI values and render their changes."""
     # Get new data
     client.read(this_data)
 
@@ -33,6 +34,7 @@ def dump_all(screen, client, changes, prev_data, this_data):
         screen.write(values)
 
 def dump_repeated(client):
+    """Repeatedly read and display CFI changes until the user quits."""
     prev_data = client.read()
     this_data = LuxtronikData()
     changes = {}
@@ -47,6 +49,7 @@ def dump_repeated(client):
         screen.reset()
 
 def watch_cfi():
+    """Parse command-line arguments and watch CFI values for changes."""
     parser = create_default_args_parser(
         "Watch all config interface value changes of the Luxtronik controller",
         LUXTRONIK_DEFAULT_CFI_PORT

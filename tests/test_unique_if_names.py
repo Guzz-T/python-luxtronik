@@ -27,12 +27,11 @@ DATA_ALLOWED_DUPLICATED = {'empty', 'get_firmware_version'}
 
 
 class TestUniqueFieldsAndFunctions:
-    """Field names and functions must be unique"""
+    """Unapproved public attribute names must be unique across combined classes."""
 
     def test_unique_data_methods_and_functions(self):
         """
-        Due to the implementation of LuxtronikAllData() we require
-        unique function names
+        The LuxtronikAllData() implementation requires unique public attribute names.
         """
         cfi = LuxtronikData(None)
         shi = LuxtronikSmartHomeData(None)
@@ -48,8 +47,7 @@ class TestUniqueFieldsAndFunctions:
 
     def test_unique_interface_methods_and_functions(self):
         """
-        Due to the implementation of LuxtronikInterface() we require
-        unique function names
+        The LuxtronikInterface() implementation requires unique public attribute names.
         """
         cfi = LuxtronikSocketInterface('host')
         modbus = FakeModbus('host')
@@ -67,7 +65,7 @@ class TestUniqueFieldsAndFunctions:
 
 
 class TestNoNonUniqueCall:
-    """Do not use functions that are not unique inside the class."""
+    """Do not access non-unique attributes inside the interface classes."""
 
     def check_no_non_unique_calls(self, class_to_check, names_to_check):
         # Get class source code and normalize indentation
@@ -75,7 +73,7 @@ class TestNoNonUniqueCall:
         tree = ast.parse(source)
 
         violations = []
-        # All names listed here are handled correctly in the LuxtronikData class
+        # Duplicated names are handled by the corresponding combined class.
 
         # Iterate over all methods (sync and async) in the class
         for node in ast.walk(tree):

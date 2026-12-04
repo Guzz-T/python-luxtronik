@@ -48,7 +48,7 @@ def send_discovery_packet(server: socket.socket, port: int) -> None:
 
 
 def collect_responses(server: socket.socket) -> list[tuple[str, int | None]]:
-    """Collect responses from the server socket and return valid results."""
+    """Collect discovery responses, with None for a missing or invalid reported port."""
     results = []
 
     while True:
@@ -78,7 +78,7 @@ def handle_response(recv_bytes: bytes, con: tuple[str, int]) -> tuple[str, str]:
 
 
 def parse_response(res: str, ip_address: str) -> tuple[str, int | None]:
-    """Parse the discovery response and return the IP address and port, if valid."""
+    """Return the IP address and parsed port, or None if the port is absent or invalid."""
     res_list = res.split(";")
     LOGGER.debug("Received response from %s %s", ip_address, str(res_list))
 

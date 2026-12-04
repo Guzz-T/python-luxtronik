@@ -10,11 +10,13 @@ from luxtronik.scripts import create_default_args_parser, dump_fields
 
 
 def dump_all(client):
+    """Print the parameter, calculation, and visibility data vectors from a client."""
     dump_fields(client.parameters)
     dump_fields(client.calculations)
     dump_fields(client.visibilities)
 
 def dump_cfi():
+    """Parse command-line arguments and dump config interface values."""
     parser = create_default_args_parser(
         "Dumps all config interface values of the Luxtronik controller",
         LUXTRONIK_DEFAULT_CFI_PORT

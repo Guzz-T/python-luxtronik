@@ -1,3 +1,4 @@
+"""Modbus TCP transport for Luxtronik smart home interface telegrams."""
 
 import logging
 import time
@@ -25,7 +26,8 @@ LOGGER = logging.getLogger(__name__)
 
 class LuxtronikModbusTcpInterface:
     """
-    Luxtronik read/write interface using Modbus-TCP.
+    Read and write Luxtronik smart home registers over Modbus TCP.
+
     This class is designed to offer a simple addr/count/data interface.
     There are functions to read or write individual register blocks,
     or multiple blocks in a row using a list of telegrams.
@@ -65,7 +67,9 @@ class LuxtronikModbusTcpInterface:
 
     @property
     def lock(self):
+        """Return the shared lock associated with this heat pump host."""
         return self._lock
+
 
 # Connection methods ##########################################################
 
@@ -74,8 +78,10 @@ class LuxtronikModbusTcpInterface:
         Establish a connection to the heat pump.
 
         Returns:
-            bool: True if the connection was successfully established,
-                False otherwise.
+            bool: True if the client is connected after the call, False otherwise.
+
+        Raises:
+            Exceptions raised by the Modbus client's `open` method.
         """
         # Do nothing if client is already opened
         if self._client.is_open:
@@ -98,8 +104,10 @@ class LuxtronikModbusTcpInterface:
         Close the connection to the heat pump.
 
         Returns:
-            bool: True if the connection was successfully closed,
-                False otherwise.
+            bool: True if the client is closed after the call, False otherwise.
+
+        Raises:
+            Exceptions raised by the Modbus client's `close` method.
         """
         # Do nothing if already closed
         if not self._client.is_open:
@@ -119,29 +127,28 @@ class LuxtronikModbusTcpInterface:
 
     def _read_register(self, read_reg_cb, telegram):
         """
-        Read Modbus registers for a single telegrams.
+        Read Modbus registers for a single telegram.
 
         This method reads the specified number of 16-bit registers (`count`)
         starting at the given Modbus address (`addr`). The address
         is used directly without applying additional offsets.
 
-        The callback function `read_reg_cb` determines whether input or holding
-        registers are read. The retrieved data is stored in the telegram's
-        `data` field. If an error occurs, the `data` field is None.
-
-        If a non-existent register is read, the entire single read operation fails.
+        The callback selects the register type and receives the telegram's
+        address and count. Its result is stored in `telegram.data` only when it
+        is a list containing exactly `count` values; otherwise, `telegram.data`
+        is set to None.
 
         Args:
             read_reg_cb (Callable):
-                Callback used to perform the actual register read.
-            telegrams (LuxtronikSmartHomeReadTelegram):
+                Callback that reads registers from the selected register type.
+            telegram (LuxtronikSmartHomeReadTelegram):
                 A single `LuxtronikSmartHomeReadTelegram`.
 
         Returns:
             bool: True if the read succeeded, False otherwise.
         """
         # Read len(telegram.data) × 16-bit registers from Modbus address telegram.addr
-        # A erroneous read usually always leads to data == None
+        # An erroneous read usually leads to data being None.
         try:
             data = read_reg_cb(telegram.addr, telegram.count)
             valid = data is not None \
@@ -158,20 +165,19 @@ class LuxtronikModbusTcpInterface:
 
     def _write_register(self, write_reg_cb, telegram):
         """
-        Write Modbus registers for a single telegrams.
+        Write Modbus registers for a single telegram.
 
         The values in `data` are written to 16-bit registers starting
         at the specified Modbus address (`addr`). The address
         is used directly without applying additional offsets.
 
-        The callback function `write_reg_cb` performs the actual write operation
-        (currently only valid for holding registers).
-
-        If a non-existent register is written, all data up to this register is written.
+        The callback receives the starting address and the telegram's data.
+        Its result determines whether this method reports success. This method
+        does not determine whether a failed write changed some registers.
 
         Args:
-            write_reg_cb: Callback used to perform the register write.
-            telegrams (LuxtronikSmartHomeWriteTelegram):
+            write_reg_cb (Callable): Callback that performs the register write.
+            telegram (LuxtronikSmartHomeWriteTelegram):
                 A single `LuxtronikSmartHomeWriteTelegram`.
 
         Returns:
@@ -196,7 +202,7 @@ class LuxtronikModbusTcpInterface:
         Read `count` holding 16-bit registers starting at the given Modbus
         address `addr`. The address is used directly without additional offsets.
 
-        If a non-existent register is read, the entire single read operation fails.
+        The read operation fails if any requested register does not exist.
 
         Args:
             addr (int): The starting Modbus register address to read from.
@@ -220,7 +226,7 @@ class LuxtronikModbusTcpInterface:
 
         Args:
             addr (int): The starting Modbus register address to write to.
-            count (int): The number of 16-bit registers to write.
+            data (list[int]): The values to write to consecutive registers.
 
         Returns:
             bool: True if the write succeeded, False otherwise.
@@ -236,7 +242,7 @@ class LuxtronikModbusTcpInterface:
         Read `count` input 16-bit registers starting at the given Modbus
         address `addr`. The address is used directly without additional offsets.
 
-        If a non-existent register is read, the entire single read operation fails.
+        The read operation fails if any requested register does not exist.
 
         Args:
             addr (int): The starting Modbus register address to read from.
@@ -260,8 +266,9 @@ class LuxtronikModbusTcpInterface:
         For each read telegram, the specified number of 16-bit registers (`count`)
         is read starting at the given Modbus address (`addr`).
         The retrieved data is stored in the telegram's `data` field.
-        On error, the `data` field is None.
-        If a non-existent register is read, the entire single read operation fails.
+        When a read operation is attempted and fails, the telegram's `data`
+        field is None. A read telegram that is not attempted remains reset.
+        The read operation fails if any requested register does not exist.
 
         For each write telegram, the values in `data` are written to 16-bit registers
         starting at the given Modbus address (`addr`).
@@ -270,11 +277,18 @@ class LuxtronikModbusTcpInterface:
         The addresses are used directly without applying additional offsets.
 
         Args:
-            telegrams (list[LuxtronikSmartHomeTelegrams] | LuxtronikSmartHomeTelegram):
-                A LuxtronikSmartHomeTelegram or a list of them.
+            telegrams (LuxtronikSmartHomeTelegram | list[LuxtronikSmartHomeTelegram]):
+                A supported telegram instance or a list of supported telegrams.
 
         Returns:
-            bool: True if all reads/writes succeeded, False otherwise.
+            bool: True if every requested read or write succeeded; False for invalid
+                input, a connection failure, or a failed operation. An empty
+                operation list returns True without connecting. The disconnect
+                result is not included.
+
+        Raises:
+            Exceptions from the Modbus client's connection open or close operations
+                may propagate.
         """
         # Normalize to a list of telegrams or validate input
         _telegrams = telegrams

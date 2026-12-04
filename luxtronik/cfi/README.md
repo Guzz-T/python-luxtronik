@@ -1,4 +1,4 @@
 <!-- markdownlint-disable MD013 -->
 # Config interface
 
-TODO
+Documentation for the config interface is not yet available.

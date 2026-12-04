@@ -26,7 +26,9 @@ from luxtronik.scripts.debug_shi import (
 def discover():
     """Output available heat pump controllers nicely."""
     results = _discover()
-    print(f"{len(results)} heatpump(s) reported back")
+    count = len(results)
+    noun = "heat pump" if count == 1 else "heat pumps"
+    print(f"{count} {noun} reported back")
     for count, result in enumerate(results):
         print(f"Heat pump #{count} -> IP address: {result[0]} port: {result[1]}")
 
@@ -44,7 +46,7 @@ def main() -> int:
         watch-cfi  Watch all config interface value changes of the Luxtronik controller
         watch-shi  Watch all smart home interface value changes of the Luxtronik controller
         debug-cfi  Debug interface for testing the config interface of the Luxtronik controller
-        debug-shi  Debug interface for testing the smart-home interface of the Luxtronik controller
+        debug-shi  Debug interface for testing the smart home interface of the Luxtronik controller
         discover   Discover Luxtronik controllers on the network (via magic packet) and output results
         """,
     )

@@ -20,6 +20,7 @@ logging.disable(logging.CRITICAL)
 
 
 def dump_all(screen, client, changes, prev_data, this_data):
+    """Read the current SHI values and render their changes."""
     # Get new data
     client.read(this_data)
 
@@ -35,6 +36,7 @@ def dump_all(screen, client, changes, prev_data, this_data):
         screen.write(values)
 
 def dump_repeated(client):
+    """Repeatedly read and display SHI changes until the user quits."""
     prev_data = client.read()
     this_data = client.create_data()
     changes = {}
@@ -49,6 +51,7 @@ def dump_repeated(client):
         screen.reset()
 
 def watch_shi():
+    """Parse command-line arguments and watch SHI values for changes."""
     parser = create_default_args_parser(
         "Watch all smart home interface value changes of the Luxtronik controller",
         LUXTRONIK_DEFAULT_MODBUS_PORT

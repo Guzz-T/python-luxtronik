@@ -21,6 +21,7 @@ from luxtronik.shi.holdings import HOLDINGS_DEFINITIONS
 logging.disable(logging.CRITICAL)
 
 def get_undefined(definitions, start, count):
+    """Return unknown definitions in the requested register-index range."""
     skip_count = 0
     undefined = []
     for i in range(start, start + count):
@@ -37,12 +38,14 @@ def get_undefined(definitions, start, count):
     return undefined
 
 def get_defined(definitions):
+    """Return each definition's starting index, definition, and created field."""
     defined = []
     for definition in definitions:
         defined.append((definition.index, definition, definition.create_field()))
     return defined
 
 def dump_undefined(undefined, offset, read_cb):
+    """Read and print unknown registers that return data."""
     for number, _, field in undefined:
         print(f"Number: {number:<5}", end="\r")
         data = read_cb(number + offset, 1)
@@ -51,6 +54,7 @@ def dump_undefined(undefined, offset, read_cb):
             print_dump_row(number, field)
 
 def dump_defined(defined, offset, read_cb):
+    """Read defined fields and print those whose register reads fail."""
     for number, definition, field in defined:
         print(f"Number: {number:<5}", end="\r")
         data = read_cb(number + offset, definition.count)
@@ -59,16 +63,19 @@ def dump_defined(defined, offset, read_cb):
             print_dump_row(number, field)
 
 def discover_fields(definitions, start, count, read_cb):
+    """Find and print existing registers that are not in the definitions."""
     print_dump_header(f"Undefined but existing {definitions.name}s")
     undefined = get_undefined(definitions, start, count)
     dump_undefined(undefined, definitions.offset, read_cb)
 
 def discontinue_fields(definitions, read_cb):
+    """Find and print defined registers that cannot be read."""
     print_dump_header(f"Defined but not existing {definitions.name}s")
     defined = get_defined(definitions)
     dump_defined(defined, definitions.offset, read_cb)
 
 def discover_shi():
+    """Scan SHI inputs and holdings for undefined existing and unreadable defined fields."""
     parser = create_default_args_parser(
         "Dumps all undefined but existing fields of the smart home interface.",
         LUXTRONIK_DEFAULT_MODBUS_PORT

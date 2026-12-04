@@ -1,4 +1,4 @@
-"""datatype conversions."""
+"""Data types and conversions for Luxtronik register values."""
 
 import datetime
 import logging
@@ -16,12 +16,12 @@ LOGGER = logging.getLogger(__name__)
 
 @total_ordering
 class Base:
-    """Base datatype, no conversions."""
+    """Base data type, no conversions."""
 
     datatype_class = None
     datatype_unit = None
 
-    # If True, multiple data chucks should be combined externally into a single value.
+    # If True, multiple data chunks should be combined externally into a single value.
     # Otherwise, they are passed on "raw" as they are (list of chunks).
     # Currently only necessary for the smart home interface,
     # as 4-byte values are always transferred via the normal socket interface.
@@ -29,8 +29,8 @@ class Base:
 
     def __init__(self, names, writeable=False):
         """Initialize the base data field class. Set the initial raw value to None"""
-        # save the raw value only since the user value
-        # could be build at any time
+        # Store only the raw value, since the user-facing value
+        # can be computed when needed.
         self._raw = None
         if isinstance(names, list):
             self._names = names
@@ -43,7 +43,7 @@ class Base:
 
     @classmethod
     def to_heatpump(cls, value):
-        """Converts value into heatpump units."""
+        """Convert a value to heat pump units."""
         if not isinstance(value, int) and (
                 not isinstance(value, list)
                 or any(not isinstance(v, int) for v in value)):
@@ -52,12 +52,12 @@ class Base:
 
     @classmethod
     def from_heatpump(cls, value):
-        """Converts value from heatpump units."""
+        """Convert a value from heat pump units."""
         return value
 
     @classproperty
     def unit(cls):
-        """Converts value from heatpump units."""
+        """Return the data type's unit."""
         return cls.datatype_unit
 
     @property
@@ -67,12 +67,12 @@ class Base:
 
     @property
     def value(self):
-        """Return the stored value converted from heatpump units."""
+        """Return the stored value converted from heat pump units."""
         return self.from_heatpump(self._raw)
 
     @value.setter
     def value(self, value):
-        """Converts the value into heatpump units and store it."""
+        """Convert the value to heat pump units and store it."""
         self._raw = self.to_heatpump(value)
         if self._raw is None:
             LOGGER.warning(f"Value '{value}' not valid for field '{self.name}'")
@@ -94,7 +94,7 @@ class Base:
             self._raw = raw
 
     def __repr__(self):
-        """Returns a printable representation of the datatype object"""
+        """Return a printable representation of the data type object."""
 
         return (
             f"{self.__class__.__name__} "
@@ -110,7 +110,7 @@ class Base:
         )
 
     def __str__(self):
-        """Returns a human-readable string representation of the datatype object"""
+        """Return a human-readable string representation of the data type object."""
 
         value = self.value
         if value is not None:
@@ -118,7 +118,7 @@ class Base:
         return str(self.raw)
 
     def __eq__(self, other):
-        """Tests for equality of two datatype objects"""
+        """Test whether two data type objects are equal."""
 
         if not isinstance(other, Base):
             return False
@@ -130,7 +130,7 @@ class Base:
         )
 
     def __lt__(self, other):
-        """Compares two datatype objects and returns which one contains the lower value"""
+        """Return whether this data type object contains a lower value than the other."""
 
         return (
             self._raw < other._raw
@@ -140,7 +140,7 @@ class Base:
 
     def clear(self, preserve_raw_value=LUXTRONIK_PRESERVE_LAST_VALUE):
         """
-        Clear the write_pending flag and set optionally the raw value to `None`.
+        Clear the write_pending flag and optionally set the raw value to `None`.
         """
         self.write_pending = False
         if not preserve_raw_value:
@@ -149,14 +149,15 @@ class Base:
 
     def check_for_write(self, safe=True):
         """
-        Returns true if the field is writable and the field data is valid.
+        Return True if the field is writable and its data is valid.
 
         Args:
             safe (bool, Default: True): Flag for blocking write operations
                 if the field is not marked as writable
 
         Returns:
-            bool: True if the data is writable, otherwise False.
+            bool: True if the value is valid and either the field is writable
+                or `safe` is False; otherwise False.
         """
         if self.writeable or not safe:
             # We support integers
@@ -173,7 +174,7 @@ class Base:
 
 
 class SelectionBase(Base):
-    """Selection base datatype, converts from and to list of codes."""
+    """Base data type that maps numeric selection codes to option names."""
 
     datatype_class = "selection"
 
@@ -188,6 +189,7 @@ class SelectionBase(Base):
 
     @classmethod
     def sanitize_option(cls, option):
+        """Normalize a string option and report whether the input was a string."""
         is_string = isinstance(option, str)
         if is_string:
             option = option.lower().replace('-', '_').strip()
@@ -195,6 +197,7 @@ class SelectionBase(Base):
 
     @classmethod
     def from_heatpump(cls, value):
+        """Convert a numeric controller code to its option name."""
         if not isinstance(value, int):
             return None
         if value in cls.codes:
@@ -203,6 +206,7 @@ class SelectionBase(Base):
 
     @classmethod
     def to_heatpump(cls, value):
+        """Convert an option name, unknown label, or numeric value to a code."""
         value, value_is_str = cls.sanitize_option(value)
         for index, code in cls.codes.items():
             code, _ = cls.sanitize_option(code)
@@ -216,6 +220,7 @@ class SelectionBase(Base):
 
 
 class BitMaskBase(Base):
+    """Base data type that maps set bits to comma-separated labels."""
 
     datatype_class = "bitmask"
     unknown_prefix = "Unknown"
@@ -234,10 +239,12 @@ class BitMaskBase(Base):
 
     @classmethod
     def _get_unknown(cls, bit_index):
+        """Format the label used for an unmapped bit index."""
         return f"{cls.unknown_prefix}{cls.unknown_delimiter}{bit_index}"
 
     @classmethod
     def _get_bit_value(cls, bit_index):
+        """Return the configured label for a bit or its unknown label."""
         if bit_index in cls.bit_values:
             return f"{cls.bit_values[bit_index]}"
         else:
@@ -245,6 +252,7 @@ class BitMaskBase(Base):
 
     @classmethod
     def from_heatpump(cls, value):
+        """Convert a raw bit mask to its comma-separated labels."""
         if not isinstance(value, int):
             return None
         # Check for zero
@@ -262,6 +270,7 @@ class BitMaskBase(Base):
 
     @classmethod
     def to_heatpump(cls, value):
+        """Convert a comma-separated label string to a raw bit mask."""
         if not isinstance(value, str) or not value:
             return None
         # Remove postfix and split
@@ -285,7 +294,7 @@ class BitMaskBase(Base):
 
 
 class ScalingBase(Base):
-    """Scaling base datatype, converts via a scaling factor."""
+    """Scaling base data type, converts via a scaling factor."""
 
     datatype_class = "scaling"
 
@@ -296,6 +305,7 @@ class ScalingBase(Base):
     precision = 1
 
     def __init_subclass__(cls):
+        """Calculate raw-value bounds and precision for a scaling data type."""
         super().__init_subclass__()
         cls.num_values = (1 << cls.data_width)
         num_unsigned_bits = cls.data_width - 1 if cls.data_type == "signed" else cls.data_width
@@ -313,6 +323,7 @@ class ScalingBase(Base):
 
     @classmethod
     def from_heatpump(cls, value):
+        """Apply signed conversion and the configured scaling factor."""
         if not isinstance(value, int):
             return None
         while cls.data_type == "signed" and value > cls.max_value:
@@ -323,6 +334,7 @@ class ScalingBase(Base):
 
     @classmethod
     def to_heatpump(cls, value):
+        """Convert a value to the scaled integer representation."""
         # Limitations due to the data_width are handled automatically.
         # No need to add additional code here.
         try:
@@ -333,7 +345,7 @@ class ScalingBase(Base):
 
 
 class Celsius(ScalingBase):
-    """Celsius datatype, converts from and to Celsius."""
+    """Celsius data type, converts from and to Celsius."""
 
     datatype_class = "temperature"
     datatype_unit = "°C"
@@ -354,18 +366,20 @@ class CelsiusUInt16(Celsius):
 
 
 class Bool(Base):
-    """Boolean datatype, converts from and to Boolean."""
+    """Boolean data type, converts from and to Boolean."""
 
     datatype_class = "boolean"
 
     @classmethod
     def from_heatpump(cls, value):
+        """Convert an integer to a Boolean; zero is False and nonzero is True."""
         if not isinstance(value, int):
             return None
         return bool(value)
 
     @classmethod
     def to_heatpump(cls, value):
+        """Convert a value to the integer representation of a Boolean."""
         try:
             return int(bool(value))
         except Exception:
@@ -373,44 +387,47 @@ class Bool(Base):
 
 
 class Frequency(Base):
-    """Frequency datatype, converts from and to Frequency in Hz."""
+    """Frequency data type, converts from and to Frequency in Hz."""
 
     datatype_class = "frequency"
     datatype_unit = "Hz"
 
 
 class Seconds(Base):
-    """Seconds datatype, converts from and to Seconds."""
+    """Seconds data type, converts from and to Seconds."""
 
     datatype_class = "timespan"
     datatype_unit = "s"
 
 
 class IPv4Address(Base):
-    """IPv4 address datatype, converts from and to an IPv4 address."""
+    """IPv4 address data type, converts from and to an IPv4 address."""
 
     datatype_class = "ipv4_address"
 
     @classmethod
     def from_heatpump(cls, value):
+        """Convert a packed integer to a dotted IPv4 address."""
         if not isinstance(value, int):
             return None
         return socket.inet_ntoa(struct.pack(">i", value))
 
     @classmethod
     def to_heatpump(cls, value):
+        """Convert a dotted IPv4 address to its packed integer representation."""
         if not isinstance(value, str):
             return None
         return struct.unpack(">i", socket.inet_aton(value))[0]
 
 
 class Timestamp(Base):
-    """Timestamp datatype, converts from and to Timestamp."""
+    """Timestamp data type, converts from and to Timestamp."""
 
     datatype_class = "timestamp"
 
     @classmethod
     def from_heatpump(cls, value):
+        """Convert a Unix timestamp to a local datetime value."""
         if not isinstance(value, int):
             return None
         if value <= 0:
@@ -419,13 +436,14 @@ class Timestamp(Base):
 
     @classmethod
     def to_heatpump(cls, value):
+        """Convert a datetime value to a Unix timestamp."""
         if not isinstance(value, (int, float, datetime.datetime)):
             return None
         return datetime.datetime.timestamp(value)
 
 
 class Errorcode(SelectionBase):
-    """Errorcode datatype, converts from and to Errorcode."""
+    """Errorcode data type, converts from and to Errorcode."""
 
     datatype_class = "errorcode"
 
@@ -532,7 +550,7 @@ class Errorcode(SelectionBase):
 
 
 class Kelvin(ScalingBase):
-    """Kelvin datatype, converts from and to Kelvin."""
+    """Kelvin data type, converts from and to Kelvin."""
 
     datatype_class = "temperature"
     datatype_unit = "K"
@@ -546,7 +564,7 @@ class KelvinInt16(Kelvin):
 
 
 class Pressure(ScalingBase):
-    """Pressure datatype, converts from and to Pressure."""
+    """Pressure data type, converts from and to Pressure."""
 
     datatype_class = "pressure"
     datatype_unit = "bar"
@@ -554,7 +572,7 @@ class Pressure(ScalingBase):
 
 
 class Percent(ScalingBase):
-    """Percent datatype, converts from and to Percent."""
+    """Percent data type, converts from and to Percent."""
 
     datatype_class = "percent"
     datatype_unit = "%"
@@ -562,28 +580,28 @@ class Percent(ScalingBase):
 
 
 class Percent2(Base):
-    """Percent datatype, converts from and to Percent with a different scaling factor."""
+    """Percent data type, converts from and to Percent with a different scaling factor."""
 
     datatype_class = "percent"
     datatype_unit = "%"
 
 
 class Speed(Base):
-    """Speed datatype, converts from and to Speed."""
+    """Speed data type, converts from and to Speed."""
 
     datatype_class = "speed"
     datatype_unit = "rpm"
 
 
 class Power(Base):
-    """Power datatype, converts from and to Power."""
+    """Power data type, converts from and to Power."""
 
     datatype_class = "power"
     datatype_unit = "W"
 
 
 class Energy(ScalingBase):
-    """Energy datatype, converts from and to Energy."""
+    """Energy data type, converts from and to Energy."""
 
     datatype_class = "energy"
     datatype_unit = "kWh"
@@ -591,7 +609,7 @@ class Energy(ScalingBase):
 
 
 class Energy2(ScalingBase):
-    """Energy datatype, converts from and to Energy."""
+    """Energy data type, converts from and to Energy."""
 
     datatype_class = "energy"
     datatype_unit = "kWh"
@@ -599,7 +617,7 @@ class Energy2(ScalingBase):
 
 
 class Voltage(ScalingBase):
-    """Voltage datatype, converts from and to Voltage."""
+    """Voltage data type, converts from and to Voltage."""
 
     datatype_class = "voltage"
     datatype_unit = "V"
@@ -607,7 +625,7 @@ class Voltage(ScalingBase):
 
 
 class Voltage2(ScalingBase):
-    """Voltage datatype, converts from and to Voltage."""
+    """Voltage data type, converts from and to Voltage."""
 
     datatype_class = "voltage"
     datatype_unit = "V"
@@ -615,7 +633,7 @@ class Voltage2(ScalingBase):
 
 
 class Hours(ScalingBase):
-    """Hours datatype, converts from and to Hours."""
+    """Hours data type, converts from and to Hours."""
 
     datatype_class = "timespan"
     datatype_unit = "h"
@@ -630,52 +648,54 @@ class HoursUInt32(Hours):
 
 
 class Hours2(Base):
-    """Hours datatype, converts from and to Hours with a different scaling factor."""
+    """Hours data type, converts from and to Hours with a different scaling factor."""
 
     datatype_class = "timespan"
     datatype_unit = "h"
 
     @classmethod
     def from_heatpump(cls, value):
+        """Convert the controller's half-hour count to an hour value."""
         if not isinstance(value, int):
             return None
         return 1 + value / 2
 
     @classmethod
     def to_heatpump(cls, value):
+        """Convert an integer hour value to the controller's half-hour count."""
         if not isinstance(value, int):
             return None
         return round((value - 1) * 2)
 
 
 class Minutes(Base):
-    """Minutes datatype, converts from and to Minutes."""
+    """Minutes data type, converts from and to Minutes."""
 
     datatype_class = "timespan"
     datatype_unit = "min"
 
 
 class Flow(Base):
-    """Flow datatype, converts from and to Flow."""
+    """Flow data type, converts from and to Flow."""
 
     datatype_class = "flow"
     datatype_unit = "l/h"
 
 
 class Level(Base):
-    """Level datatype, converts from and to Level."""
+    """Level data type, converts from and to Level."""
 
     datatype_class = "level"
 
 
 class Count(Base):
-    """Count datatype, converts from and to Count."""
+    """Count data type, converts from and to Count."""
 
     datatype_class = "count"
 
 
 class Version(Base):
-    """Version datatype, converts from and to a Heatpump Version."""
+    """Data type for converting to and from a heat pump version."""
 
     datatype_class = "version"
 
@@ -683,11 +703,13 @@ class Version(Base):
 
     @classmethod
     def from_heatpump(self, value):
+        """Decode a list of character codes as a version string."""
         if not isinstance(value, list):
             return None
         return "".join([chr(c) for c in value]).strip("\x00")
 
     def get_version_str(self):
+        """Return the version string with all lowercase and uppercase v characters removed."""
         # return major.minor.patch
         try:
             return self.value.replace("v", "").replace("V", "")
@@ -696,12 +718,13 @@ class Version(Base):
 
 
 class Character(Base):
-    """Character datatype, converts from and to a Character."""
+    """Character data type, converts from and to a Character."""
 
     datatype_class = "character"
 
     @classmethod
     def from_heatpump(cls, value):
+        """Convert an integer character code to a one-character string."""
         if not isinstance(value, int):
             return None
         if value == 0:
@@ -710,12 +733,13 @@ class Character(Base):
 
 
 class MajorMinorVersion(Base):
-    """MajorMinorVersion datatype, converts from and to a RBEVersion"""
+    """Data type that converts an integer code to a major.minor version string."""
 
     datatype_class = "version"
 
     @classmethod
     def from_heatpump(cls, value):
+        """Convert an integer code to a major.minor version string."""
         if not isinstance(value, int):
             return None
         if value > 0:
@@ -725,18 +749,19 @@ class MajorMinorVersion(Base):
         return "0"
 
     def get_version_str(self):
+        """Return the formatted major.minor version string."""
         # return major.minor
         return self.value
 
 
 class Icon(Base):
-    """Icon datatype, converts from and to Icon."""
+    """Icon data type, converts from and to Icon."""
 
     datatype_class = "icon"
 
 
 class HeatingMode(SelectionBase):
-    """HeatingMode datatype, converts from and to list of HeatingMode codes."""
+    """HeatingMode data type, converts from and to list of HeatingMode codes."""
 
     codes = {
         0: "Automatic",
@@ -748,13 +773,13 @@ class HeatingMode(SelectionBase):
 
 
 class CoolingMode(SelectionBase):
-    """CoolingMode datatype, converts from and to list of CoolingMode codes."""
+    """CoolingMode data type, converts from and to list of CoolingMode codes."""
 
     codes = {0: "Off", 1: "Automatic"}
 
 
 class HotWaterMode(SelectionBase):
-    """HotWaterMode datatype, converts from and to list of HotWaterMode codes."""
+    """HotWaterMode data type, converts from and to list of HotWaterMode codes."""
 
     codes = {
         0: "Automatic",
@@ -766,19 +791,19 @@ class HotWaterMode(SelectionBase):
 
 
 class PoolMode(SelectionBase):
-    """PoolMode datatype, converts from and to list of PoolMode codes."""
+    """PoolMode data type, converts from and to list of PoolMode codes."""
 
     codes = {0: "Automatic", 2: "Party", 3: "Holidays", 4: "Off"}
 
 
 class MixedCircuitMode(SelectionBase):
-    """MixedCircuitMode datatype, converts from and to list of MixedCircuitMode codes."""
+    """MixedCircuitMode data type, converts from and to list of MixedCircuitMode codes."""
 
     codes = {0: "Automatic", 2: "Party", 3: "Holidays", 4: "Off"}
 
 
 class SolarMode(SelectionBase):
-    """SolarMode datatype, converts from and to list of SolarMode codes."""
+    """SolarMode data type, converts from and to list of SolarMode codes."""
 
     codes = {
         0: "Automatic",
@@ -790,13 +815,13 @@ class SolarMode(SelectionBase):
 
 
 class VentilationMode(SelectionBase):
-    """VentilationMode datatype, converts from and to list of VentilationMode codes."""
+    """VentilationMode data type, converts from and to list of VentilationMode codes."""
 
     codes = {0: "Automatic", 1: "Party", 2: "Holidays", 3: "Off"}
 
 
 class HeatpumpCode(SelectionBase):
-    """HeatpumpCode datatype, converts from and to list of Heatpump codes."""
+    """Data type for converting to and from heat pump codes."""
 
     codes = {
         0: "ERC",
@@ -892,7 +917,7 @@ class HeatpumpCode(SelectionBase):
 
 
 class BivalenceLevel(SelectionBase):
-    """BivalanceLevel datatype, converts from and to list of BivalanceLevel codes."""
+    """Data type for converting to and from BivalenceLevel codes."""
 
     codes = {
         1: "one compressor allowed to run",
@@ -902,7 +927,7 @@ class BivalenceLevel(SelectionBase):
 
 
 class OperationMode(SelectionBase):
-    """OperationMode datatype, converts from and to list of OperationMode codes."""
+    """OperationMode data type, converts from and to list of OperationMode codes."""
 
     codes = {
         0: "heating",
@@ -917,10 +942,10 @@ class OperationMode(SelectionBase):
 
 
 class SwitchoffFile(SelectionBase):
-    """SwitchOff datatype, converts from and to list of SwitchOff codes."""
+    """SwitchOff data type, converts from and to list of SwitchOff codes."""
 
     codes = {
-        0: "heatpump error",
+        0: "heat pump error",
         1: "system error",
         2: "operation mode second heat generator",
         3: "evu lock",
@@ -949,7 +974,7 @@ class SwitchoffFile(SelectionBase):
 
 
 class MainMenuStatusLine1(SelectionBase):
-    """MenuStatusLine datatype, converts from and to list of MenuStatusLine codes."""
+    """MenuStatusLine data type, converts from and to list of MenuStatusLine codes."""
 
     codes = {
         0: "heatpump running",
@@ -964,13 +989,13 @@ class MainMenuStatusLine1(SelectionBase):
 
 
 class MainMenuStatusLine2(SelectionBase):
-    """MenuStatusLine datatype, converts from and to list of MenuStatusLine codes."""
+    """MenuStatusLine data type, converts from and to list of MenuStatusLine codes."""
 
     codes = {0: "since", 1: "in"}
 
 
 class MainMenuStatusLine3(SelectionBase):
-    """MenuStatusLine datatype, converts from and to list of MenuStatusLine codes."""
+    """MenuStatusLine data type, converts from and to list of MenuStatusLine codes."""
 
     codes = {
         0: "heating",
@@ -993,7 +1018,7 @@ class MainMenuStatusLine3(SelectionBase):
 
 
 class SecOperationMode(SelectionBase):
-    """SecOperationMode datatype, converts from and to list of SecOperationMode codes."""
+    """SecOperationMode data type, converts from and to list of SecOperationMode codes."""
 
     codes = {
         0: "off",
@@ -1013,7 +1038,7 @@ class SecOperationMode(SelectionBase):
 
 
 class AccessLevel(SelectionBase):
-    """AccessLevel datatype, converts from and to list of AccessLevel codes"""
+    """AccessLevel data type, converts from and to list of AccessLevel codes"""
 
     codes = {
         0: "user",
@@ -1024,7 +1049,7 @@ class AccessLevel(SelectionBase):
 
 
 class TimerProgram(SelectionBase):
-    """TimerProgram datatype, converts from and to list of TimerProgram codes"""
+    """TimerProgram data type, converts from and to list of TimerProgram codes"""
 
     codes = {
         0: "week",
@@ -1034,12 +1059,13 @@ class TimerProgram(SelectionBase):
 
 
 class TimeOfDay(Base):
-    """TimeOfDay datatype, converts from and to TimeOfDay."""
+    """Data type that converts between seconds and an H:MM[:SS] string."""
 
     datatype_class = "timeofday"
 
     @classmethod
     def from_heatpump(cls, value):
+        """Format a count of seconds as H:MM or H:MM:SS."""
         if not isinstance(value, int):
             return None
         hours = value // 3600
@@ -1050,6 +1076,7 @@ class TimeOfDay(Base):
 
     @classmethod
     def to_heatpump(cls, value):
+        """Convert an H:MM or H:MM:SS string to a count of seconds."""
         if not isinstance(value, str):
             return None
         d = [int(v) for v in value.split(":")]
@@ -1062,12 +1089,13 @@ class TimeOfDay(Base):
 
 
 class TimeOfDay2(Base):
-    """TimeOfDay2 datatype, converts from and to a range of two times of day."""
+    """Data type that packs two times of day into one integer."""
 
     datatype_class = "timeofday2"
 
     @classmethod
     def from_heatpump(cls, value):
+        """Decode a packed integer as a hyphen-separated time range."""
         if not isinstance(value, int):
             return None
 
@@ -1082,6 +1110,7 @@ class TimeOfDay2(Base):
 
     @classmethod
     def to_heatpump(cls, value):
+        """Pack a hyphen-separated pair of times into an integer."""
         if not isinstance(value, str):
             return None
         d = value.split("-")
@@ -1093,7 +1122,7 @@ class TimeOfDay2(Base):
         return val
 
 class HeatPumpStatus(BitMaskBase):
-    """HeatPumpStatus datatype, converts from and to list of HeatPumpStatus codes."""
+    """HeatPumpStatus data type, converts from and to list of HeatPumpStatus codes."""
 
     bit_values = {
         0: "VD1",
@@ -1108,7 +1137,7 @@ class HeatPumpStatus(BitMaskBase):
 
 
 class ModeStatus(SelectionBase):
-    """ModeStatus datatype, converts from and to list of ModeStatus codes."""
+    """ModeStatus data type, converts from and to list of ModeStatus codes."""
 
     codes = {
         0: "Disabled",    # Heating / Hot water is disabled
@@ -1118,7 +1147,7 @@ class ModeStatus(SelectionBase):
     }
 
 class ControlMode(SelectionBase):
-    """ControlMode datatype, converts from and to list of ControlMode codes."""
+    """ControlMode data type, converts from and to list of ControlMode codes."""
 
     codes = {
         0: "Off",       # System value is used
@@ -1130,7 +1159,7 @@ class ControlMode(SelectionBase):
 
 
 class LpcMode(SelectionBase):
-    """LpcMode datatype, converts from and to list of LpcMode codes."""
+    """LpcMode data type, converts from and to list of LpcMode codes."""
 
     codes = {
         0: "No limit",
@@ -1140,7 +1169,7 @@ class LpcMode(SelectionBase):
 
 
 class LockMode(SelectionBase):
-    """LockMode datatype, converts from and to list of LockMode codes."""
+    """LockMode data type, converts from and to list of LockMode codes."""
 
     codes = {
         0: "Off",       # Function is not locked
@@ -1148,7 +1177,7 @@ class LockMode(SelectionBase):
     }
 
 class OnOffMode(SelectionBase):
-    """OnOffMode datatype, converts from and to list of OnOffMode codes."""
+    """OnOffMode data type, converts from and to list of OnOffMode codes."""
 
     codes = {
         0: "Off",       # Function deactivated
@@ -1158,7 +1187,7 @@ class OnOffMode(SelectionBase):
 
 class LevelMode(SelectionBase):
     """
-    LevelMode datatype, converts from and to list of LevelMode codes.
+    LevelMode data type, converts from and to list of LevelMode codes.
 
     On firmware V3.92.3, 1 and 2 behave identically (both apply
     the "increase" amount), 3 applies the "decrease" amount.
@@ -1175,7 +1204,7 @@ class LevelMode(SelectionBase):
 
 
 class BufferType(SelectionBase):
-    """BufferType datatype, converts from and to list of BufferType codes."""
+    """BufferType data type, converts from and to list of BufferType codes."""
 
     codes = {
         0: "series buffer",
@@ -1185,7 +1214,7 @@ class BufferType(SelectionBase):
 
 
 class PowerKW(ScalingBase):
-    """PowerKW datatype, converts from and to PowerKW."""
+    """PowerKW data type, converts from and to PowerKW."""
 
     datatype_class = "power"
     datatype_unit = "kW"
@@ -1193,24 +1222,26 @@ class PowerKW(ScalingBase):
 
 
 class FullVersion(Base):
-    """FullVersion datatype, converts from and to a RBEVersion"""
+    """Data type that formats the first three raw components as a version string."""
 
     datatype_class = "version"
     concatenate_multiple_data_chunks = False
 
     @classmethod
     def from_heatpump(cls, value):
+        """Format the first three integer components as a dotted version."""
         if not isinstance(value, list) or len(value) <= 2:
             return None
         if len(value) >= 3:
             return f"{value[0]}.{value[1]}.{value[2]}"
 
     def get_version_str(self):
+        """Return the formatted version string."""
         # return major.minor.patch
         return self.value
 
 
 class Unknown(Base):
-    """Unknown datatype, fallback for unknown data."""
+    """Unknown data type, fallback for unknown data."""
 
     datatype_class = None

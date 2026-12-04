@@ -2,7 +2,7 @@
 
 # pylint: disable=invalid-name
 """
-Script to debug the smart-home interface of a Luxtronik controller
+Script to debug the smart home interface of a Luxtronik controller
 """
 import logging
 
@@ -15,6 +15,7 @@ SUPPORTED_CMDS = ["write-holding", "read-holding", "read-input"]
 
 
 def try_text_to_number(text):
+    """Attempt to convert input text to a number, retaining it if conversion fails."""
     value = text
     try:
         value = float(value)
@@ -27,13 +28,14 @@ def try_text_to_number(text):
     return value
 
 def debug_shi():
+    """Parse command-line arguments and execute a smart home interface operation."""
     parser = create_default_args_parser(
-        "Debug commands for the smart-home interface of a Luxtronik controller",
+        "Debug commands for the smart home interface of a Luxtronik controller",
         LUXTRONIK_DEFAULT_MODBUS_PORT,
         False
     )
     parser.add_argument("cmd", type=str, help="Command to execute. Currently supported: {SUPPORTED_CMDS}.")
-    parser.add_argument("target", help="The target to be read or written. May be a index or name.")
+    parser.add_argument("target", help="The target to read or write. May be an index or a name.")
     parser.add_argument("value", nargs="?", default=None, help="Value to be written")
     args = parser.parse_args()
     port = get_port_from_ip_string(args, LUXTRONIK_DEFAULT_MODBUS_PORT)
@@ -56,7 +58,7 @@ def debug_shi():
         print(f"{repr(input)}")
 
     else:
-        print(f"Cmd '{args.cmd}' not supported. Use on of {SUPPORTED_CMDS}")
+        print(f"Command '{args.cmd}' not supported. Use one of {SUPPORTED_CMDS}")
 
 
 if __name__ == "__main__":

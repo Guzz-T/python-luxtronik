@@ -2,12 +2,11 @@
 Constant list containing all 'calculation' definitions
 used by the config interface (CFI) of the Luxtronik controller.
 
-The calculations holds values based on the currently measured values,
-are read-only and are used for control and display purposes.
+Calculations hold values based on current measurements. They are read-only
+and are used for control and display.
 
 NOTES:
-- If there are multiple definitions for an index, the newest and
-preferred one should be inserted as the last one in the same index.
+- If multiple definitions share an index, add the newest (preferred) definition last.
 """
 
 from typing import Final

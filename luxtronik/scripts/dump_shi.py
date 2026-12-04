@@ -14,10 +14,12 @@ logging.disable(logging.CRITICAL)
 
 
 def dump_all(client):
+    """Read and print the inputs and holdings data vectors from a client."""
     dump_fields(client.read_inputs())
     dump_fields(client.read_holdings())
 
 def dump_shi():
+    """Parse command-line arguments and dump smart home interface values."""
     parser = create_default_args_parser(
         "Dumps all smart home interface values of the Luxtronik controller",
         LUXTRONIK_DEFAULT_MODBUS_PORT

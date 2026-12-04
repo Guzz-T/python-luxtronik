@@ -1,4 +1,4 @@
-"""Common used collection objects."""
+"""Commonly used collection objects."""
 
 import logging
 
@@ -79,12 +79,12 @@ def get_data_arr(definition, field, num_bits):
 
     Args:
         definition (LuxtronikDefinition): Meta-data of the field.
-        field (Base): Field object that contains data to get.
+        field (Base): Field object containing the data to retrieve.
         num_bits (int): Number of bits per register.
 
     Returns:
         list[int] | None: List of length `definition.count`,
-            or None if the data size does not match.
+            or None if the raw data is missing or its size does not match.
     """
     data = field.raw
     if data is None:
@@ -147,13 +147,13 @@ def get_and_check_def(def_name_or_idx, definitions, version=VER_IGNORE):
         def_name_or_idx (LuxtronikDefinition | str | int):
             Name, register index or the definition of the field.
         definitions (LuxtronikDefinitionsDictionary | LuxtronikDefinitionsList):
-            A dictionary or list where the definition can be looked up (via `get()`)
-            by a name or a index
-        version (tuple[int]): Version of the controller.
-            The version check is not performed if this parameter is `VER_IGNORE`.
+            A dictionary or list that supports definition lookup by name or index.
+        version (tuple[int, ...] | None | VER_IGNORE): Version of the controller.
+            The version check is not performed if this is `VER_IGNORE` or `None`.
 
     Returns:
-        LuxtronikDefinition | None: The matching definition, or None if not found.
+        LuxtronikDefinition | None: The supplied or matching definition, or None
+            if lookup fails or the definition does not support the version.
     """
     if isinstance(def_name_or_idx, LuxtronikDefinition):
         definition = def_name_or_idx
@@ -169,29 +169,28 @@ def get_and_check_def(def_name_or_idx, definitions, version=VER_IGNORE):
 
 def get_and_check_def_field_pair(def_field_name_or_idx, definitions, version=VER_IGNORE):
     """
-    Look-up a definition by name, index, a field instance or by the definition itself
+    Look up a definition by name, index, field instance, or definition object
     that is supported by the controller version.
 
     If `def_field_name_or_idx`
-    - is a definition -> lookup the definition by the definition's name
+    - is a definition -> use the given definition
     - is a field -> lookup the definition by the field's name
-    - is a name -> lookup the field by the name
-    - is a idx -> lookup the field by the index
+    - is a name -> lookup the definition by name
+    - is an index -> lookup the definition by index
 
     Args:
         def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
             Definition object, field object, field name or register index.
         definitions (LuxtronikDefinitionsDictionary | LuxtronikDefinitionsList):
-            A dictionary or list where the definition can be looked up (via `get()`)
-            by a name or a index
-        version (tuple[int]): Version of the controller.
-            The version check is not performed if this parameter is `VER_IGNORE`.
+            A dictionary or list that supports definition lookup by name or index.
+        version (tuple[int, ...] | None | VER_IGNORE): Version of the controller.
+            The version check is not performed if this is `VER_IGNORE` or `None`.
 
     Returns:
         tuple[LuxtronikDefinition | None, Base | None]:
             A definition-field-pair tuple:
-            Index 0: Return the found or given definitions, otherwise None
-            Index 1: Return the given field, otherwise None
+            Index 0: The found or supplied definition, or None.
+            Index 1: The supplied field, or None.
     """
     if isinstance(def_field_name_or_idx, Base):
         # In case we got a field, search for the definition by the field name
@@ -204,26 +203,29 @@ def get_and_check_def_field_pair(def_field_name_or_idx, definitions, version=VER
     return definition, field
 
 def get_check_and_create_def_field_pair(def_field_name_or_idx, definitions, version=VER_IGNORE):
-        """
-        Retrieve a definition by definition, field, name or index that is supported by the controller.
-        On success, additionally returns either the passed field or a newly created field.
+    """
+    Resolve a definition and its field for the given input and controller version.
 
-        Args:
-            def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
-                Name, register index or the definition of the field, or the field itself.
+    A supplied field is passed through. Otherwise, a field is created when a
+    valid matching definition is found.
+
+    Args:
+        def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
+            Definition, field, name, or register index to resolve.
         definitions (LuxtronikDefinitionsDictionary | LuxtronikDefinitionsList):
-            A dictionary or list where the definition can be looked up (via `get()`)
-            by a name or a index
-        version (tuple[int]): Version of the controller.
-            The version check is not performed if this parameter is `VER_IGNORE`.
+            Definitions to search by name or index.
+        version (tuple[int, ...] | None | VER_IGNORE):
+            Controller version. Version requirements are ignored for `VER_IGNORE`
+            and `None`.
 
-        Returns:
-            tuple[LuxtronikDefinition, Base]: The matching definition-field pair.
-        """
-        definition, field = get_and_check_def_field_pair(def_field_name_or_idx, definitions, version)
-        if definition is not None and field is None and definition.valid:
-            field = definition.create_field()
-        return definition, field
+    Returns:
+        tuple[LuxtronikDefinition | None, Base | None]:
+            The matching definition and field, or None for either missing value.
+    """
+    definition, field = get_and_check_def_field_pair(def_field_name_or_idx, definitions, version)
+    if definition is not None and field is None and definition.valid:
+        field = definition.create_field()
+    return definition, field
 
 
 class LuxtronikDefFieldPair:
@@ -297,9 +299,9 @@ class LuxtronikFieldsDictionary:
     """
 
     def __init__(self):
-        # There may be several names that points to one definition and field.
-        # So in order to spare memory we split the name/index-to-field-lookup
-        # into a name/index-to-definition-lookup and a definition-to-field-lookup
+        """Initialize empty definition, field, and pair collections."""
+        # Several names may point to the same definition and field. To save
+        # memory, map names and indices to definitions, then definitions to fields.
         self._def_lookup = LuxtronikDefinitionsDictionary()
         self._field_lookup = {}
         # Furthermore stores the definition-to-field-lookup separate from the
@@ -330,7 +332,7 @@ class LuxtronikFieldsDictionary:
         - is a definition -> check whether a field with this definition has been added
         - is a field -> check whether this field has been added
         - is a name -> check whether a field with this name has been added
-        - is a idx -> check whether a field with this index has been added
+        - is an index -> check whether a field with this index has been added
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
@@ -409,20 +411,21 @@ class LuxtronikFieldsDictionary:
         Retrieve an added field by definition, name or register index, or the field itself.
 
         If `def_field_name_or_idx`
-        - is a definition -> lookup the field by the definition
-        - is a field -> lookup the field by the field's name
-        - is a name -> lookup the field by the name
-        - is a idx -> lookup the field by the index
+        - is a definition -> look up the field by the definition
+        - is a field -> look up the field by the field's name
+        - is a name -> look up the field by the name
+        - is an index -> look up the field by the index
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
                 Definition, field, name, or register index to be used to search for the field.
+            default (object): Value to return if no field is found.
 
         Returns:
-            Base | None: The field found or the provided default if not found.
+            Base | any: The field found, or the provided default if not found.
 
         Note:
-            If multiple fields added for the same index/name,
+            If multiple fields have been added for the same index/name,
             the last added takes precedence.
         """
         definition, _ = get_and_check_def_field_pair(def_field_name_or_idx, self._def_lookup, VER_IGNORE)

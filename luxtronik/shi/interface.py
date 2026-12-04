@@ -38,16 +38,16 @@ SAFE = True
 
 class LuxtronikSmartHomeData:
     """
-    Data-vector collection for all smart home interface data vectors.
+    Data vector collection for all smart home interface data vectors.
 
-    Holds both the `holdings` and `inputs` data structures that represent
+    Holds both the `holdings` and `inputs` data vectors that represent
     the smart home data exposed by the Luxtronik controller.
 
     Note: This class is grouped with other classes in the Luxtronik section.
-    Use only unique identifiers (e.g., using name mangling like `self.__version`;
-    this is checked by pytest) for methods and fields and do not use public
-    methods internally (e.g., `self.version`). Otherwise, the correct function
-    might not be called.
+    Use unique identifiers (e.g., name-mangled attributes such as `self.__version`)
+    for methods and fields. The test suite checks this. Avoid calling public
+    methods internally (e.g., `self.version`), as this may cause the wrong
+    function to be called.
     """
 
     def __init__(
@@ -65,7 +65,7 @@ class LuxtronikSmartHomeData:
                 a new `Holdings` instance is created.
             inputs (Inputs): Optional inputs data vector. If not provided,
                 a new `Inputs` instance is created.
-            version (tuple[int] | str | None): Version to be used for creating the data vectors.
+            version (tuple[int, ...] | str | None): Version to be used for creating the data vectors.
                 This ensures that the data vectors only contain valid fields.
                 If None is passed, all available fields are added.
                 (default: LUXTRONIK_VERSION_IGNORE)
@@ -84,10 +84,10 @@ class LuxtronikSmartHomeData:
     ):
         """
         Initialize an empty LuxtronikSmartHomeData instance
-        (= no fields are added to the data-vectors).
+        (= no fields are added to the data vectors).
 
         Args:
-            version (tuple[int] | str | None): The version is added to the data vectors
+            version (tuple[int, ...] | str | None): The version is added to the data vectors
                 so some checks can be performed later.
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent holding fields marked as
@@ -100,6 +100,7 @@ class LuxtronikSmartHomeData:
         return obj
 
     def get_firmware_version(self):
+        """Return the firmware version reported by the inputs data vector."""
         return self.inputs.get_firmware_version()
 
 
@@ -121,14 +122,14 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
     which is cleared afterwards.
 
     Note: This class is grouped with other classes in the Luxtronik section.
-    Use only unique identifiers (e.g., using name mangling like `self.__version`;
-    this is checked by pytest) for methods and fields and do not use public
-    methods internally (e.g., `self.version`). Otherwise, the correct function
-    might not be called.
+    Use unique identifiers (e.g., name-mangled attributes such as `self.__version`)
+    for methods and fields. The test suite checks this. Avoid calling public
+    methods internally (e.g., `self.version`), as this may cause the wrong
+    function to be called.
     """
 
     def __init_instance(self, interface, version, holdings, inputs):
-        """Re-usable method to initialize all instance variables."""
+        """Reusable method to initialize all instance variables."""
         # Use name-mangling for unique field names. See class description.
         self.__interface = interface
         self.__version = version # is never none
@@ -148,10 +149,10 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         Args:
             interface: The underlying read/write interface.
-            version (tuple[int] | str | None): Version to be used for creating fields or data vectors.
+            version (tuple[int, ...] | str | None): Version to be used for creating fields or data vectors.
                 This ensures that the data vectors only contain valid fields.
                 If None is passed, all available fields are added.
-                Additionally, the version is used to performed some consistency checks.
+                Additionally, the version is used to perform consistency checks.
                 (default: LUXTRONIK_VERSION_IGNORE)
         """
         version, do_auto_detect = resolve_version_input(version)
@@ -169,17 +170,19 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     @classmethod
     def __temp(cls, interface):
-        """Constructor for a temporary interface used in determine_shi_version"""
-        obj = cls.__new__(cls) # this don't call __init__()
+        """Create a temporary interface that allows probing all version fields."""
+        obj = cls.__new__(cls) # This bypasses __init__().
         obj.__init_instance(interface, VER_IGNORE, HOLDINGS_DEFINITIONS, INPUTS_DEFINITIONS)
         return obj
 
     @property
     def lock(self):
+        """Return the lock shared with the underlying Modbus interface."""
         return self.__interface._lock
 
     @property
     def info(self):
+        """Return metadata identifying this smart home interface."""
         return self.__info
 
 # Version methods ##############################################################
@@ -187,16 +190,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
     @classmethod
     def determine_version(cls, interface):
         """
-        Determine the version of the luxtronik controller.
+        Determine the version of the Luxtronik controller.
 
-        This is a little bit ugly! The controller version is required
-        to locate the version field. As workaround, probe each ever known
-        version field until one yields a valid read and a parsable version.
-        This approach works as long as the version-field has not changed.
+        This is a little bit ugly! The controller version is needed to locate
+        the version field. As a workaround, probe each known version field until one
+        returns a valid, parseable version. This works as long as the version field remains unchanged.
 
         Returns:
-            tuple[int] | None: The version of the controller on success,
-                or None if no version could be determined.
+            tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
+                if no version could be determined.
         """
         # Create a temporary interface, that allows any field, to read out the version info
         shi_interface = LuxtronikSmartHomeInterface.__temp(interface)
@@ -204,16 +206,17 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     @property
     def version(self):
+        """Return the controller version used to filter supported fields."""
         return self.__version
 
     def read_version(self):
         """
-        Determine the version of the luxtronik controller, via one
-        of the valid version fields.
+        Determine the Luxtronik controller version using one of the valid
+        version fields.
 
         Returns:
-            tuple[int] | None: The version of the controller on success,
-                or None if no version could be determined.
+            tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
+                if no version could be determined.
         """
         definitions = INPUTS_DEFINITIONS.get_version_definitions(self.__version)
         for definition in definitions:
@@ -245,18 +248,19 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def _try_create_definition(self, def_name_or_idx, definitions):
         """
-        Retrieve the definition for the given name or index. If no definition
-        is found out of all available, attempt to generate a temporary one.
-        If this also fails, return None.
+        Retrieve a matching definition, or create a temporary unknown definition
+        for a numeric index or a parseable unknown-field name. Return None if the
+        input cannot be resolved.
 
         Args:
             def_name_or_idx (LuxtronikDefinition | str | int):
                 The field name, register index or a definition object.
             definitions (LuxtronikDefinitionsList):
-                Field definition list to look-up the desired definition
+                Definition list to look up the requested field.
 
         Returns:
-            LuxtronikDefinition | None: A valid definition, or None if not found.
+            LuxtronikDefinition | None: A matching or temporary definition, or None
+                if the input cannot be resolved.
         """
         definition = get_and_check_def(def_name_or_idx, definitions, VER_IGNORE)
         if definition is not None:
@@ -293,9 +297,10 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def _create_read_telegram(self, block, telegram_type):
         """
-        Create a read-telegram of type `telegram_type` out of this `ContiguousDataBlock`.
+        Create a read telegram of type `telegram_type` from this `ContiguousDataBlock`.
 
         Args:
+            block (ContiguousDataBlock): Register block to read.
             telegram_type (class of LuxtronikSmartHomeReadTelegram):
                 Type of the telegram to create.
 
@@ -307,9 +312,10 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def _create_write_telegram(self, block, telegram_type):
         """
-        Create a write-telegram of type `telegram_type` out of this `ContiguousDataBlock`.
+        Create a write telegram of type `telegram_type` from this `ContiguousDataBlock`.
 
         Args:
+            block (ContiguousDataBlock): Register block to write.
             telegram_type (class of LuxtronikSmartHomeWriteTelegram):
                 Type of the telegram to create.
 
@@ -326,7 +332,12 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def _create_telegram(self, block, type_name, read_not_write):
         """
-        Create a read or write-telegram out of this `ContiguousDataBlock`.
+        Create a read or write telegram from this `ContiguousDataBlock`.
+
+        Args:
+            block (ContiguousDataBlock): Register block for the telegram.
+            type_name (str): Name of the data vector the block belongs to.
+            read_not_write (bool): Whether the operation is a read or write.
 
         Returns:
             LuxtronikSmartHomeReadTelegram | LuxtronikSmartHomeWriteTelegram | None:
@@ -343,16 +354,16 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def _create_telegrams(self, blocks_list):
         """
-        Create read and/or write-telegrams out of the blocks list.
+        Create read and/or write telegrams from the blocks list.
 
         Args:
             blocks_list (list[ContiguousDataBlockList]):
                 List of contiguous block lists.
 
         Returns:
-            list[tuple(ContiguousDataBlock, LuxtronikSmartHomeReadTelegram
-                | LuxtronikSmartHomeWriteTelegram, bool)]:
-                Data-tuple for `_send_and_integrate` method.
+            list[tuple[ContiguousDataBlock, LuxtronikSmartHomeReadTelegram
+                | LuxtronikSmartHomeWriteTelegram, bool]]:
+                Blocks, telegrams, and operation types for `_send_and_integrate`.
         """
         telegrams_data = []
         for blocks in blocks_list:
@@ -364,8 +375,11 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def _integrate_data(self, telegrams_data):
         """
-        Integrate the read data from telegrams back into the corresponding blocks.
-        '_create_telegrams' must be called up beforehand.
+        Integrate read telegram data and clear pending flags for write telegrams.
+        `_create_telegrams` must be called beforehand.
+
+        Args:
+            telegrams_data: Blocks, telegrams, and operation types to integrate.
 
         Returns:
             bool: True if all data could be integrated.
@@ -390,7 +404,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def _prepare_read_field(self, definition, field):
         """
-        Check whether the field to be read is supported by the controller.
+        Check whether the field definition matches the configured controller version.
 
         Args:
             definition (LuxtronikDefinition):
@@ -410,16 +424,18 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
     def _prepare_write_field(self, definition, field, safe, data):
         """
         Check whether the field to be written
-        - is supported by the controller
-        - got data (either within the field or via `data`)
-        - is writeable (if `safe` is True)
-        and additionally integrates transferred data
+        - matches the configured controller version
+        - has pending data or has a value supplied via `data`
+        - is writable (if `safe` is True)
+        and assigns any supplied value to the field before validating it
 
         Args:
             definition (LuxtronikDefinition):
-                Definition object related to the field to be read.
+                Definition object related to the field to be written.
             field (Base):
-                Field to be read.
+                Field to be written.
+            safe (bool): Whether to enforce the field's safety flag.
+            data (any): Optional value to assign before writing.
 
         Returns:
             bool: True if all checks have been passed, False otherwise.
@@ -428,7 +444,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if not definition.version.matches(self.__version):
             return False
 
-        # Skip fields that do not carry user-data and not data is provided
+        # Skip fields that have no pending user data unless data is provided.
         if not field.write_pending and data is None:
             return False
 
@@ -436,7 +452,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if data is not None:
             field.value = data
 
-        # Abort if field is not writeable or the value is invalid
+        # Abort if field is not writable or the value is invalid
         if not field.check_for_write(safe):
             return False
 
@@ -455,7 +471,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         The field may correspond to multiple registers and can be specified by
         name (str), register index (int), or directly as a field or definition object.
-        Only if the controller supports the field will it be collected.
+        The definition must match the configured version. When version filtering
+        is ignored, a numeric index or parseable unknown-field name can be probed
+        using a temporary definition.
 
         Args:
             blocks_list (list[ContiguousDataBlockList]):
@@ -463,13 +481,13 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
                 Field name, register index, field object or definition object.
             definitions (LuxtronikDefinitionsList):
-                List of definitions that contains the desired field definition.
+                List of definitions containing the desired field definition.
             read_not_write (bool): If True, the field is collected for read, otherwise for write.
-            safe (bool): If True, do not collect the field for write when it is marked as non-writeable.
-            data (list[int] | None): Optional raw data to override the field's data.
+            safe (bool): If True, do not collect the field for write when it is marked as non-writable.
+            data (any): Optional value to assign to the field before writing.
 
         Returns:
-            Base | None: The field object with integrated data, or None in case of an error.
+            Base | None: The field added to the pending operations, or None if it cannot be collected.
         """
         if def_field_name_or_idx is None:
             return None
@@ -499,14 +517,16 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
     def _collect_fields(self, blocks_list, data_vector, definitions, read_not_write):
         """
         Add all fields to the blocks list.
-        Only by the controller supported fields will be collected.
+        Fields are filtered by the configured version. When version filtering
+        is ignored, all fields are scheduled for reads; writes still require
+        pending, valid data for a writable field.
 
         Args:
             blocks_list (list[ContiguousDataBlockList]):
                 List of contiguous block lists.
             data_vector (DataVectorSmartHome): The data vector class providing fields.
             definitions (LuxtronikDefinitionsList):
-                List of definitions that contains the desired field definitions.
+                List of definitions containing the desired field definitions.
             read_not_write (bool): If True, the fields are collected for read, otherwise for write.
         """
         if not isinstance(data_vector, DataVectorSmartHome):
@@ -587,14 +607,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
     def collect_holding_for_read(self, def_field_name_or_idx):
         """
         Collect a single field to read.
-        Only if the controller supports the field will it be collected.
+        The field must match the configured version. When version filtering is
+        ignored, a numeric index or parseable unknown-field name can be probed.
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
                 Field name, register index, field object or definition object.
 
         Returns:
-            Base | None: The field object with integrated data, or None in case of an error.
+            Base | None: The field added to the pending operations, or None if it cannot be collected.
         """
         return self._collect_field(self._blocks_list, def_field_name_or_idx, \
             self.holdings, READ, SAFE, None)
@@ -602,13 +623,16 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
     def collect_holding_for_write(self, def_field_name_or_idx, data=None, safe=True):
         """
         Collect a single field to write.
-        Only if the controller supports the field will it be collected.
+        The field must match the configured version. When version filtering is
+        ignored, a numeric index or parseable unknown-field name can be probed.
+        The field must have pending data or `data` must be supplied, and it must
+        pass the writable and data-validity checks.
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
                 Field name, register index, field object or definition object.
-            data (list[int] | None): Optional raw data to override the field's data.
-            safe (bool): If True, do not collect the field when it is marked as non-writeable.
+            data (any): Optional value to assign to the field before writing.
+            safe (bool): If True, do not collect the field when it is marked as non-writable.
 
         Returns:
             Base | None: The field object with integrated data, or None in case of an error.
@@ -618,14 +642,17 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def collect_holding(self, def_field_name_or_idx, data=None, safe=True):
         """
-        First, collect a single field for writing and, in addition, for reading.
-        Only if the controller supports the field will it be collected.
+        Collect a pending field for writing and, if that succeeds, for reading.
+        The field must match the configured version. When version filtering is
+        ignored, a numeric index or parseable unknown-field name can be probed.
+        The field must have pending data or `data` must be supplied, and it must
+        pass the writable and data-validity checks.
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
                 Field name, register index, field object or definition object.
-            data (list[int] | None): Optional raw data to override the field's data to write.
-            safe (bool): If True, do not collect the field for write when it is marked as non-writeable.
+            data (any): Optional value to assign to the field before writing.
+            safe (bool): If True, do not collect the field for write when it is marked as non-writable.
 
         Returns:
             Base | None: The field object with integrated data, or None in case of an error.
@@ -640,8 +667,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def collect_holdings_for_read(self, holdings):
         """
-        Collect all fields of a holding data vector for reading
-        that are supported by the controller. All others are filled with None.
+        Schedule holdings fields valid for the configured version for reading.
 
         Args:
             holdings (Holdings): The holdings object containing field data.
@@ -651,8 +677,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def collect_holdings_for_write(self, holdings):
         """
-        Collect all fields of a holding data vector for writing
-        that are supported by the controller.
+        Collect pending, writable holdings fields valid for the configured version
+        for writing.
 
         Args:
             holdings (Holdings): The holdings object containing field data.
@@ -662,9 +688,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def collect_holdings(self, holdings):
         """
-        First, collect all fields of a holding data vector for writing and,
-        in addition, all fields for reading that are supported by the controller.
-        All others are filled with None when reading.
+        Schedule pending, writable holdings fields valid for the configured version
+        for writing, then schedule valid holdings fields for reading.
 
         Args:
             holdings (Holdings): The holdings object containing field data.
@@ -676,7 +701,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
     def collect_input(self, def_field_name_or_idx):
         """
         Collect a single field to read.
-        Only if the controller supports the field will it be collected.
+        The field must match the configured version. When version filtering is
+        ignored, a numeric index or parseable unknown-field name can be probed.
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
@@ -690,8 +716,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def collect_inputs(self, inputs):
         """
-        Collect all fields of a inputs data vector for reading
-        that are supported by the controller. All others are filled with None.
+        Schedule input fields valid for the configured version for reading.
 
         Args:
             inputs (Inputs): The inputs object containing field data.
@@ -701,8 +726,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def collect_data_for_read(self, data):
         """
-        Collect all fields of all data vectors within the collection for reading
-        that are supported by the controller. All others are filled with None.
+        Schedule fields valid for the configured version from all data vectors
+        in the collection for reading.
 
         Args:
             data (LuxtronikSmartHomeData): The data vector collection containing field data.
@@ -715,8 +740,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def collect_data_for_write(self, data):
         """
-        Collect all fields of all data vectors within the collection for writing
-        that are supported by the controller.
+        Collect pending, writable holdings fields in the data collection that
+        are valid for the configured version.
 
         Args:
             data (LuxtronikSmartHomeData): The data vector collection containing field data.
@@ -728,9 +753,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def collect_data(self, data):
         """
-        First, collect all fields of all data vectors within the collection for writing and,
-        in addition, all fields for reading that are supported by the controller.
-        All others are filled with None when reading.
+        Schedule pending, writable holdings fields valid for the configured
+        version for writing, then valid holdings and inputs for reading.
 
         Args:
             data (LuxtronikSmartHomeData): The data vector collection containing field data.
@@ -758,17 +782,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     @classproperty
     def holdings(cls):
-        """Returns the holdings dictionary containing all available holding definitions."""
+        """Return the list containing all available holding definitions."""
         return HOLDINGS_DEFINITIONS
 
     def get_holdings(self, full_not_filtered=False):
         """
-        Returns either the holdings dictionary containing all available holding definitions
-        or a version-dependent variant of it, depending on the parameter `full_not_filtered`.
+        Return all holding definitions or the version-filtered list.
 
         Args:
-            full_not_filtered (LuxtronikDefinition | str | int):
-                Parameter for selecting the returned definitions list.
+            full_not_filtered (bool): If True, return all definitions without version filtering.
 
         Returns:
             LuxtronikDefinitionsList: List of definitions.
@@ -783,8 +805,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         Create a holding field if the related definition matches the stored version.
 
         Args:
-            def_name_or_idx (LuxtronikDefinition | str | int):
-                Name, register index or definition of the holding.
+            def_name_or_idx (LuxtronikDefinition | Base | str | int):
+                Definition, field, name, or register index.
 
         Returns:
             Base | None: On success the created field, otherwise None.
@@ -795,27 +817,27 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def create_holdings(self, safe=SAFE):
         """
-        Create a holdings data-vector only with fields that match the stored version.
+        Create a holdings data vector only with fields that match the stored version.
 
         Args:
             safe (bool): If true, prevent holding fields marked as
                 not secure from being written to.
 
         Returns:
-            DataVectorSmartHome: The created data-vector.
+            DataVectorSmartHome: The created data vector.
         """
         return Holdings(self.__version, safe)
 
     def create_empty_holdings(self, safe=SAFE):
         """
-        Create an empty holdings data-vector for the stored version.
+        Create an empty holdings data vector for the stored version.
 
         Args:
             safe (bool): If true, prevent holding fields marked as
                 not secure from being written to.
 
         Returns:
-            DataVectorSmartHome: The created data-vector.
+            DataVectorSmartHome: The created data vector.
         """
         return Holdings.empty(self.__version, safe)
 
@@ -825,7 +847,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         The field may correspond to multiple registers and can be specified by
         name (str), register index (int), or directly as a field or definition object.
-        Only if the controller supports the field will it be read.
+        The field must match the configured version. When version filtering is
+        ignored, a numeric index or parseable unknown-field name can be probed.
         The required offset is added automatically.
 
         Args:
@@ -834,7 +857,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         Returns:
             Base | None: The field object containing the read data,
-                or None if the read failed.
+                or None if the field cannot be collected or the read failed.
         """
         field = self.collect_holding_for_read(def_field_name_or_idx)
         success = self.send()
@@ -842,8 +865,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def read_holdings(self, holdings=None):
         """
-        Read the data of all fields within the holdings data vector
-        that are supported by the controller. All others are filled with None.
+        Read holdings fields valid for the configured version in the supplied
+        or newly created data vector.
 
         Args:
             holdings (Holdings | None): Optional existing holdings object.
@@ -861,21 +884,24 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def write_holding(self, def_field_name_or_idx, data=None, safe=True):
         """
-        Write all provided data or the field's own data to a field.
+        Write the provided data, or the field's pending data if no value is supplied.
 
         The field may correspond to multiple registers and can be specified by
         name (str), register index (int), or directly as a field or definition object.
-        Only if the controller supports the field will it be written.
+        The field must match the configured version. When version filtering is
+        ignored, a numeric index or parseable unknown-field name can be probed.
         The required offset is added automatically.
 
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
                 Field name, register index, field object or definition object.
-            data (list[int] | None): Optional raw data to override the field's data.
-            safe (bool): If True, aborts when the field is marked as non-writeable.
+            data (any): Optional value to assign to the field before writing.
+            safe (bool): If True, aborts when the field is marked as non-writable.
 
         Returns:
             Base | None: The written field object, or None if the write failed.
+                None is also returned if the field has no pending data and no
+                value was supplied, or if it cannot be collected.
         """
         field = self.collect_holding_for_write(def_field_name_or_idx, data, safe)
         success = self.send()
@@ -883,8 +909,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def write_holdings(self, holdings):
         """
-        Write the data of all fields within the holdings data vector
-        that are supported by the controller.
+        Write pending data for writable holdings fields valid for the configured version.
 
         Args:
             holdings (Holdings): The holdings object containing field data.
@@ -902,8 +927,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def write_and_read_holdings(self, holdings):
         """
-        Write and then read the data of all fields within the holdings data vector
-        that are supported by the controller. All others are filled with None.
+        Write pending data for writable holdings fields valid for the configured
+        version, then read valid holdings fields.
 
         Args:
             holdings (Holdings): The holdings object containing field data.
@@ -924,17 +949,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     @classproperty
     def inputs(cls):
-        """Returns the inputs dictionary containing all available input definitions."""
+        """Return the list containing all available input definitions."""
         return INPUTS_DEFINITIONS
 
     def get_inputs(self, full_not_filtered=False):
         """
-        Returns either the inputs dictionary containing all available input definitions
-        or a version-dependent variant of it, depending on the parameter `full_not_filtered`.
+        Return all input definitions or the version-filtered list.
 
         Args:
-            full_not_filtered (LuxtronikDefinition | str | int):
-                Parameter for selecting the returned definitions list.
+            full_not_filtered (bool): If True, return all definitions without version filtering.
 
         Returns:
             LuxtronikDefinitionsList: List of definitions.
@@ -949,8 +972,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         Create an input field if the related definition matches the stored version.
 
         Args:
-            def_name_or_idx (LuxtronikDefinition | str | int):
-                Name, register index or definition of the holding.
+            def_name_or_idx (LuxtronikDefinition | Base | str | int):
+                Definition, field, name, or register index.
 
         Returns:
             Base | None: On success the created field, otherwise None.
@@ -961,19 +984,19 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def create_inputs(self):
         """
-        Create an inputs data-vector only with fields that match the stored version.
+        Create an inputs data vector only with fields that match the stored version.
 
         Returns:
-            DataVectorSmartHome: The created data-vector.
+            DataVectorSmartHome: The created data vector.
         """
         return Inputs(self.__version, SAFE)
 
     def create_empty_inputs(self):
         """
-        Create an empty inputs data-vector for the stored version.
+        Create an empty inputs data vector for the stored version.
 
         Returns:
-            DataVectorSmartHome: The created data-vector.
+            DataVectorSmartHome: The created data vector.
         """
         return Inputs.empty(self.__version, SAFE)
 
@@ -983,7 +1006,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         The field may correspond to multiple registers and can be specified by
         name (str), register index (int), or directly as a field or definition object.
-        Only if the controller supports the field will it be read.
+        The field must match the configured version. When version filtering is
+        ignored, a numeric index or parseable unknown-field name can be probed.
         The required offset is added automatically.
 
         Args:
@@ -992,7 +1016,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         Returns:
             Base | None: The field object containing the read data,
-                or None if the read failed.
+                or None if the field cannot be collected or the read failed.
         """
         field = self.collect_input(def_field_name_or_idx)
         success = self.send()
@@ -1000,8 +1024,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def read_inputs(self, inputs=None):
         """
-        Read the data of all fields within the inputs data vector
-        that are supported by the controller. All others are filled with None.
+        Read input fields valid for the configured version in the supplied or
+        newly created data vector.
 
         Args:
             inputs (Inputs | None): Optional existing inputs object.
@@ -1029,27 +1053,27 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 not secure from being written to.
 
         Returns:
-            LuxtronikSmartHomeData: The created data-collection.
+            LuxtronikSmartHomeData: The created data vector collection.
         """
         return LuxtronikSmartHomeData(None, None, self.__version, safe)
 
     def create_empty_data(self, safe=SAFE):
         """
-        Create an empty data-collection for the stored version.
+        Create an empty data vector collection for the stored version.
 
         Args:
             safe (bool): If true, prevent holding fields marked as
                 not secure from being written to.
 
         Returns:
-            LuxtronikSmartHomeData: The created data-collection.
+            LuxtronikSmartHomeData: The created data vector collection.
         """
         return LuxtronikSmartHomeData.empty(self.__version, safe)
 
     def read_data(self, data=None):
         """
-        Read the data of all fields within the data vector collection
-        that are supported by the controller. All others are filled with None.
+        Read fields valid for the configured version in the supplied or newly
+        created data vector collection.
 
         Args:
             data (LuxtronikSmartHomeData | None): Optional existing data vector collection.
@@ -1067,8 +1091,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def write_data(self, data):
         """
-        Write the data of all fields within the data vector collection
-        that are supported by the controller.
+        Write pending data for writable holdings fields valid for the configured
+        version in the data vector collection.
 
         Args:
             data (LuxtronikSmartHomeData): The data vector collection containing field data.
@@ -1086,8 +1110,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
     def write_and_read_data(self, data):
         """
-        Write and then read the data of all fields within the data vector collection
-        that are supported by the controller. All others are filled with None.
+        Write pending data for writable holdings fields valid for the configured
+        version, then read valid holdings and inputs in the data vector collection.
 
         Args:
             data (LuxtronikSmartHomeData): The data vector collection containing field data.

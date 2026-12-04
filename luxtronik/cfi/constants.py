@@ -15,13 +15,13 @@ LUXTRONIK_SOCKET_READ_SIZE_PEEK: Final = 16
 LUXTRONIK_SOCKET_READ_SIZE_INTEGER: Final = 4
 LUXTRONIK_SOCKET_READ_SIZE_CHAR: Final = 1
 
-# Identifier of calculation data-vectors and partial name for unknown calculation fields
+# Name prefix for calculation data vectors and unknown calculation fields.
 CALCULATIONS_FIELD_NAME: Final = "calculation"
 
-# Identifier of parameter data-vectors and partial name for unknown parameter fields
+# Name prefix for parameter data vectors and unknown parameter fields.
 PARAMETERS_FIELD_NAME: Final = "parameter"
 
-# Identifier of visibilities data-vectors and partial name for unknown visibility fields
+# Name prefix for visibility data vectors and unknown visibility fields.
 VISIBILITIES_FIELD_NAME: Final = "visibility"
 
 # Wait time (in seconds) after writing parameters to give controller

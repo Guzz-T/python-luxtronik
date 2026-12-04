@@ -2,7 +2,7 @@
 The metadata (`index`, `count`, ...) for a field (`Base`, `SelectionBase`)
 is stored as a definition object. For ease of use, all definitions
 of one type (`input`, `holding`, ...) are provided as a sorted list of objects.
-This usually contains only predefined definitions (generated out of
+This usually contains only predefined definitions (generated from
 `HOLDINGS_DEFINITIONS_LIST`, `INPUTS_DEFINITIONS_LIST`, ...),
 but can be expanded by the user.
 """
@@ -52,19 +52,18 @@ class LuxtronikDefinition:
 
     def __init__(self, data_dict, type_name, offset, data_type=""):
         """
-        Initialize a definition from a data-dictionary.
+        Initialize a definition from a data dictionary.
 
         Args:
             data_dict (dict): Definition values. Missing keys are filled with defaults.
-            type_name (str): The type name e.g. 'parameter', 'holding', 'input', ... .
-            offset (str): Offset of the address from the specified index.
+            type_name (str): Type name (e.g., 'parameter', 'holding', or 'input').
+            offset (int): Address offset from the specified index.
             data_type (str): Data type of the field (see VALID_DATA_TYPES).
 
         Notes:
             - Only 'index' is strictly required within the `data_dict`.
-            - The class may only be created with dictionaries
-              that have been checked for correctness using pytest.
-              This eliminates the need for type tests here.
+            - Definition dictionaries are expected to be validated by the test suite.
+              This class does not repeat those checks.
         """
         self.report_successor = True
         self.report_outdated_name = True
@@ -120,8 +119,8 @@ class LuxtronikDefinition:
 
         Args:
             index (int): The register index of the "unknown" definition.
-            type_name (str): The type name e.g. 'holding', 'input', ... .
-            offset (str): Offset of the address from the specified index.
+            type_name (str): Type name (e.g., 'holding' or 'input').
+            offset (int): Address offset from the specified index.
             data_type (str): Data type of the field (see VALID_DATA_TYPES).
 
         Returns:
@@ -138,74 +137,88 @@ class LuxtronikDefinition:
         return self._valid
 
     def __repr__(self):
+        """Return a concise representation of this definition."""
         return f"(name={self.name}, field_type={self.field_type}," \
             + f" index={self.index}, count={self.count})"
 
     @property
     def valid(self):
+        """Return whether this definition contains valid data."""
         return self._valid
 
     @property
     def type_name(self):
-        "Returns the type name (e.g. 'parameter', 'holding', 'input', ...)."
+        """Return the definition category, such as parameter, holding, or input."""
         return self._type_name
 
     @property
     def index(self):
+        """Return the register index before applying the address offset."""
         return self._index
 
     @property
     def offset(self):
+        """Return the address offset applied to the register index."""
         return self._offset
 
     @property
     def addr(self):
+        """Return the absolute register address."""
         return self._addr
 
     @property
     def count(self):
-        "Returns the assigned number of used registers."
+        """Return the number of registers assigned to this field."""
         return self._count
 
     @property
     def field_type(self):
+        """Return the class used to create fields for this definition."""
         return self._field_type
 
     @property
     def writeable(self):
+        """Return whether this field is marked as writable."""
         return self._writeable
 
     @property
     def data_type(self):
+        """Return the raw register data type."""
         return self._data_type
 
     @property
     def bit_offset(self):
+        """Return the bit offset of this field within its register value."""
         return self._bit_offset
 
     @property
     def num_bits(self):
+        """Return the number of bits used by this field."""
         return self._num_bits
 
     @property
     def names(self):
+        """Return all accepted names, with the preferred name first."""
         return self._names
 
     @property
     def successor(self):
+        """Return the preferred name of a newer definition, if specified."""
         return self._successor
 
     @property
     def name(self):
-        "Returns the preferred name."
+        "Return the preferred name."
         return self._names[0]
 
     @property
     def version(self):
+        """Return the firmware version requirements for this definition."""
         return self._version
 
     @property
     def description(self):
+        """Return the human-readable description stored in the definition."""
         return self._description
 
     def create_field(self):
@@ -219,10 +232,13 @@ class LuxtronikDefinition:
 
     def check_raw_not_none(self, raw):
         """
-        Check if the related raw value to this definition represents not 'not available'.
+        Check whether the raw value represents an unavailable-field marker.
 
         Args:
             raw (int): Raw-value to check.
+
+        Returns:
+            bool: Whether the raw value is not a recognized unavailable marker.
         """
         # TODO: Check if there are other magic values
         if isinstance(raw, int):
@@ -238,8 +254,8 @@ class LuxtronikDefinition:
 
 def resolve_name_or_idx_input(name_or_idx):
     """
-    Safeguards to ensure that only integers, strings and integers
-    as string are valid as an input to look-up a definition.
+    Normalize an input for definition lookup. Integers and strings are accepted;
+    strings containing an integer are converted to integers.
 
     Args:
         name_or_idx (str | int): Definition name or register index.
@@ -271,13 +287,16 @@ class LuxtronikDefinitionsDictionary:
     """
 
     def __init__(self):
+        """Initialize empty index and name lookup tables."""
         self._index_dict = {}
         self._name_dict = {}
 
     def __getitem__(self, name_or_idx):
+        """Return a definition by name or index."""
         return self.get(name_or_idx)
 
     def __contains__(self, def_name_or_idx):
+        """Return whether a definition is present under the given key."""
         if isinstance(def_name_or_idx, LuxtronikDefinition):
             return any(def_name_or_idx is d for d in self._name_dict.values())
         return self._get(def_name_or_idx) is not None
@@ -294,7 +313,7 @@ class LuxtronikDefinitionsDictionary:
         self._index_dict[definition.index] = definition
 
         # Add to name-dictionary
-        # Unique names has already been ensured by the pytest
+        # The test suite has already verified that names are unique.
         for name in definition.names:
             self._name_dict[name.lower()] = definition
 
@@ -304,10 +323,11 @@ class LuxtronikDefinitionsDictionary:
 
         Args:
             name_or_idx (str | int): Definition name or register index.
-            default (LuxtronikDefinition): Definition to return if the searched one is not found.
+            default (object): Value to return if no definition is found.
 
         Returns:
-            LuxtronikDefinition | None: The matching definition, or None if not found.
+            LuxtronikDefinition | object: The matching definition, or the supplied default
+                if no definition is found.
 
         Note:
             If multiple definitions added for the same index/name, the last added takes precedence.
@@ -416,19 +436,20 @@ class LuxtronikDefinitionsList:
             definitions_list (list[dict]): Raw definition entries as list of data-dictionaries.
             name (str): Name related to this type of definitions (e.g. "calculation", "holding", etc.)
             offset (int): Offset applied to register indices.
+            default_data_type (str): Data type used when a definition does not specify one.
 
         Notes on the definitions_list:
             - Must be sorted by ascending index
-            - Each version may contain only one entry per register
-            - If there exists more than one definition per index,
-              only the last one can be found using indices/names
+            - Only one entry per register index should apply to a given version.
+            - If multiple definitions share an index, the last one takes precedence
+              in lookups by index or name.
             - The value of count must always be greater than or equal to 1
             - All names should be unique
         """
         self._init_instance(name, offset, default_data_type, VER_IGNORE)
 
         # Add definition objects only for valid items.
-        # The correct sorting has already been ensured by the pytest
+        # The test suite verifies that definitions are sorted correctly.
         for item in definitions_list:
             d = LuxtronikDefinition(item, name, offset, default_data_type)
             if d.valid:
@@ -442,11 +463,12 @@ class LuxtronikDefinitionsList:
 
         Args:
             definitions (LuxtronikDefinitionsList): List of definitions to filter.
-            version (tuple[int] | None):
+            version (tuple[int, ...] | None | VER_IGNORE | VER_NONE):
                 Only definitions that match this version are added to the list.
-                If None is passed, all available fields are added.
+                If None or `VER_IGNORE` is passed, all definitions are added;
+                `VER_NONE` excludes all definitions.
         """
-        obj = cls.__new__(cls) # this don't call __init__()
+        obj = cls.__new__(cls) # This bypasses __init__().
         obj._init_instance(definitions.name, definitions.offset, definitions._default_data_type, version)
 
         for d in definitions:
@@ -456,18 +478,23 @@ class LuxtronikDefinitionsList:
         return obj
 
     def __getitem__(self, name_or_idx):
+        """Return a definition by name or index."""
         return self.get(name_or_idx)
 
     def __contains__(self, def_name_or_idx):
+        """Return whether a matching definition is present."""
         return def_name_or_idx in self._lookup
 
     def __len__(self):
+        """Return the number of definitions in the list."""
         return len(self._definitions)
 
     def __iter__(self):
+        """Iterate over definitions in index order."""
         return iter(self._definitions)
 
     def __repr__(self):
+        """Return a concise representation of the definitions list."""
         defs = [repr(d) for d in self._definitions]
         return f"({self.name}, {self.offset}, {' ,'.join(defs)})"
 
@@ -485,10 +512,12 @@ class LuxtronikDefinitionsList:
 
     @property
     def name(self):
+        """Return the definition category, such as parameter, holding, or input."""
         return self._name
 
     @property
     def offset(self):
+        """Return the address offset used by this definitions list."""
         return self._offset
 
     def get(self, name_or_idx, default=None):
@@ -497,37 +526,44 @@ class LuxtronikDefinitionsList:
 
         Args:
             name_or_idx (str | int): Definition name or register index.
+            default (any): Value to return if no definition is found.
 
         Returns:
-            LuxtronikDefinition | None: The matching definition, or None if not found.
+            LuxtronikDefinition | any: The matching definition, or the supplied default
+                if no definition is found.
 
         Note:
-            If multiple definitions added for the same index/name, the last added takes precedence.
+            If multiple definitions have been added for the same index/name,
+            the last added takes precedence.
         """
         return self._lookup.get(name_or_idx, default)
 
     def _add(self, definition):
         """
-        Add a valid definition to the internal dictionaries
+        Add a valid definition to the internal dictionaries.
 
         Args:
-            definition (LuxtronikDefinition): Definition to add
+            definition (LuxtronikDefinition): Definition to add.
         """
         self._definitions.append(definition)
         self._lookup.add(definition)
 
     def add(self, data_dict):
         """
-        Add a custom (valid) definition. Existing definitions will not be overwritten.
+        Add a custom valid definition.
+
+        If the index or a name already exists, the new definition takes
+        precedence in lookups, while both definitions remain in the list.
 
         Args:
-            data_dict (dict): Data for the definition to add
+            data_dict (dict): Data for the definition to add.
 
         Returns:
-            LuxtronikDefinition | None: The created definition or None if not valid
+            LuxtronikDefinition | None: The created definition, or None if invalid.
 
         Note:
-            If multiple definitions added for the same index/name, the last added takes precedence.
+            If multiple definitions have been added for the same index/name,
+            the last added takes precedence.
         """
         definition = LuxtronikDefinition(data_dict, self._name, self._offset)
         if not definition.valid:
@@ -537,6 +573,7 @@ class LuxtronikDefinitionsList:
         return definition
 
     def get_version_definitions(self, version=LUXTRONIK_VERSION_IGNORE):
+        """Return the version-field definitions matching the given version."""
         return get_version_definitions(self, version)
 
 
@@ -550,8 +587,8 @@ def get_version_definitions(definitions, version=LUXTRONIK_VERSION_IGNORE):
 
     Args:
         definitions (LuxtronikDefinitionsList): List of definitions
-        version (tuple[int] | str | None): the version that must meet
-            the version requirements of the definitions found
+        version (tuple[int, ...] | str | None): Controller version to match against
+            the version requirements of the definitions.
 
     Returns:
         list[LuxtronikDefinition]: List of definitions whose field_type

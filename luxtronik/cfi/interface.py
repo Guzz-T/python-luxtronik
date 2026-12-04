@@ -37,14 +37,14 @@ LOGGER = logging.getLogger(__name__)
 
 class LuxtronikData:
     """
-    Collection of parameters, calculations and visiblities.
-    Also provide some high level access functions to their data values.
+    Data vector collection of parameters, calculations, and visibilities.
+    Also provides high-level access to their data values.
 
     Note: This class is grouped with other classes in the Luxtronik section.
-    Use only unique identifiers (e.g., using name mangling like `self.__version`;
-    this is checked by pytest) for methods and fields and do not use public
-    methods internally (e.g., `self.version`). Otherwise, the correct function
-    might not be called.
+    Use unique identifiers (e.g., name-mangled attributes such as `self.__version`)
+    for methods and fields. The test suite checks this. Avoid calling public
+    methods internally (e.g., `self.version`), as this may cause the wrong
+    function to be called.
     """
 
     def __init__(
@@ -65,12 +65,12 @@ class LuxtronikData:
                 a new `Calculations` instance is created.
             visibilities (Visibilities): Optional visibilities data vector. If not provided,
                 a new `Visibilities` instance is created.
-            version (tuple[int] | str | None): Version to be used for creating the data vectors.
+            version (tuple[int, ...] | str | None): Version to be used for creating the data vectors.
                 This ensures that the data vectors only contain valid fields.
                 If None is passed, all available fields are added.
                 (default: LUXTRONIK_VERSION_IGNORE)
-            safe (bool): If true, prevent holding fields marked as
-                not secure from being written to.
+            safe (bool): If true, prevent parameters marked as not secure
+                from being written to.
         """
         version, _ = resolve_version_input(version) # no auto-detect possible here
         self.parameters = Parameters(version, safe) if parameters is None else parameters
@@ -85,14 +85,14 @@ class LuxtronikData:
     ):
         """
         Initialize an empty LuxtronikData instance
-        (= no fields are added to the data-vectors).
+        (= no fields are added to the data vectors).
 
         Args:
-            version (tuple[int] | str | None): The version is added to the data vectors
+            version (tuple[int, ...] | str | None): The version is added to the data vectors
                 so some checks can be performed later.
                 (default: LUXTRONIK_VERSION_IGNORE)
-            safe (bool): If true, prevent holding fields marked as
-                not secure from being written to.
+            safe (bool): If true, prevent parameters marked as not secure
+                from being written to.
         """
         obj = cls.__new__(cls)
         version, _ = resolve_version_input(version) # no auto-detect possible here
@@ -102,6 +102,7 @@ class LuxtronikData:
         return obj
 
     def get_firmware_version(self):
+        """Return the firmware version reported by the calculations data vector."""
         return self.calculations.get_firmware_version()
 
 
@@ -114,14 +115,14 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
     Luxtronik read/write interface via socket.
 
     Note: This class is grouped with other classes in the Luxtronik section.
-    Use only unique identifiers (e.g., using name mangling like `self.__version`;
-    this is checked by pytest) for methods and fields and do not use public
-    methods internally (e.g., `self.version`). Otherwise, the correct function
-    might not be called.
+    Use unique identifiers (e.g., name-mangled attributes such as `self.__version`)
+    for methods and fields. The test suite checks this. Avoid calling public
+    methods internally (e.g., `self.version`), as this may cause the wrong
+    function to be called.
     """
 
     def __init_instance(self, host, port, version, parameters, calculations, visibilities):
-        """Re-usable method to initialize all instance variables."""
+        """Reusable method to initialize all instance variables."""
         # Use name-mangling for unique field names. See class description.
         # Acquire a lock object for this host to ensure thread safety
         self.__lock = get_host_lock(host)
@@ -144,12 +145,12 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         Initialize the config interface.
 
         Args:
-            host (str): IP-Address or name of the host.
+            host (str): IP address or name of the host.
             port (int): Port to use.
-            version (tuple[int] | str | None): Version to be used for creating fields or data vectors.
+            version (tuple[int, ...] | str | None): Version to be used for creating fields or data vectors.
                 This ensures that the data vectors only contain valid fields.
                 If None is passed, all available fields are added.
-                Additionally, the version is used to performed some consistency checks.
+                Additionally, the version is used to perform consistency checks.
                 (default: LUXTRONIK_VERSION_IGNORE)
         """
         version, do_auto_detect = resolve_version_input(version)
@@ -169,18 +170,20 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
     @classmethod
     def __temp(cls, host, port):
-        """Constructor for a temporary interface used in determine_cfi_cfi_version"""
-        obj = cls.__new__(cls) # this don't call __init__()
+        """Construct a temporary interface used to determine the CFI version."""
+        obj = cls.__new__(cls) # This bypasses __init__().
         obj.__init_instance(host, port, VER_IGNORE, PARAMETERS_DEFINITIONS,
             CALCULATIONS_DEFINITIONS, VISIBILITIES_DEFINITIONS)
         return obj
 
     @property
     def lock(self):
+        """Return the lock shared by interfaces communicating with this host."""
         return self.__lock
 
     @property
     def info(self):
+        """Return metadata identifying this config interface."""
         return self.__info
 
 # Version methods ##############################################################
@@ -188,33 +191,40 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
     @classmethod
     def determine_version(cls, host, port):
         """
-        Determine the version of the luxtronik controller.
+        Determine the version of the Luxtronik controller.
 
         This is a little bit ugly! The controller version is required
-        to locate the version field. As workaround, probe each ever known
+        to locate the version field. As a workaround, probe each ever-known
         version field until one yields a valid read and a parsable version.
-        This approach works as long as the version-field has not changed.
+        This approach works as long as the version field has not changed.
 
         Returns:
-            tuple[int] | None: The version of the controller on success,
-                or None if no version could be determined.
+            tuple[int, ...] if a version is parsed, or `VER_IGNORE` if readable
+            calculation data contains no parseable version.
+
+        Raises:
+            AttributeError: If reading calculations returns None.
         """
-        # Create a temporary interface, that allows any field, to read out the version info
+        # Create a temporary interface that allows any field, then read the version.
         cfi_interface = LuxtronikSocketInterface.__temp(host, port)
         return cfi_interface.read_version()
 
     @property
     def version(self):
+        """Return the controller version used to filter supported fields."""
         return self.__version
 
     def read_version(self):
         """
-        Determine the version of the luxtronik controller, via one
-        of the valid version fields.
+        Determine the Luxtronik controller version using one of the valid
+        version fields.
 
         Returns:
-            tuple[int] | None: The version of the controller on success,
-                or None if no version could be determined.
+            tuple[int, ...] if a version is parsed, or `VER_IGNORE` if readable
+            calculation data contains no parseable version.
+
+        Raises:
+            AttributeError: If reading calculations returns None.
         """
         definitions = CALCULATIONS_DEFINITIONS.get_version_definitions(self.__version)
         calcs = self.read_calculations()
@@ -224,8 +234,7 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
                 parsed = parse_version(field.get_version_str())
                 if parsed is not None:
                     return parsed
-        LOGGER.warning("It was not possible to determine the controller version " \
-            + "via the CFI.")
+        LOGGER.warning("It was not possible to determine the controller version via the CFI.")
         return VER_IGNORE
 
 # Helper methods ##############################################################
@@ -236,12 +245,14 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
     def _with_lock_and_connect(self, func, *args, **kwargs):
         """
-        Decorator around various read/write functions to connect first.
+        Invoke a read/write function after connecting, while holding the host lock.
 
-        This method is essentially a wrapper for the _read() and _write() methods.
-        Locking is being used to ensure that only a single socket operation is
-        performed at any point in time. This helps to avoid issues with the
-        Luxtronik controller, which seems unstable otherwise.
+        This ensures that only one socket operation is performed at a time,
+        which helps avoid instability in the Luxtronik controller.
+
+        Returns:
+            The wrapped function's result, or None if the connection or socket
+            operation fails.
         """
         with self.__lock:
             try:
@@ -272,9 +283,15 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
     def read(self, data=None):
         """
-        All available data will be read from the heat pump
-        and integrated to the passed data object.
-        This data object is returned afterwards, mainly for access to a newly created.
+        Read all available data from the heat pump into the provided data vector collection.
+        The data vector collection is returned, including when it was created by this method.
+
+        Args:
+            data (LuxtronikData | None): Existing data vector collection to update.
+
+        Returns:
+            LuxtronikData | None: The updated or newly created data vector collection,
+                or None if the connection or read operation failed.
         """
         if data is None:
             data = LuxtronikData(None, None, None, self.__version, True)
@@ -282,8 +299,14 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
     def read_parameters(self, parameters=None):
         """
-        Read parameters from heat pump and integrate them to the passed dictionary.
-        This dictionary is returned afterwards, mainly for access to a newly created.
+        Read parameters from the heat pump into the parameter data vector.
+
+        Args:
+            parameters (Parameters | None): Existing parameter data vector to update.
+
+        Returns:
+            Parameters | None: The updated or newly created parameter data vector, or None if
+                the connection or read operation failed.
         """
         if parameters is None:
             parameters = Parameters(self.__version)
@@ -291,8 +314,14 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
     def read_calculations(self, calculations=None):
         """
-        Read calculations from heat pump and integrate them to the passed dictionary.
-        This dictionary is returned afterwards, mainly for access to a newly created.
+        Read calculations from the heat pump into the calculation data vector.
+
+        Args:
+            calculations (Calculations | None): Existing calculation data vector to update.
+
+        Returns:
+            Calculations | None: The updated or newly created calculation data vector, or None if
+                the connection or read operation failed.
         """
         if calculations is None:
             calculations = Calculations(self.__version)
@@ -300,8 +329,14 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
     def read_visibilities(self, visibilities=None):
         """
-        Read visibilities from heat pump and integrate them to the passed dictionary.
-        This dictionary is returned afterwards, mainly for access to a newly created.
+        Read visibilities from the heat pump into the visibility data vector.
+
+        Args:
+            visibilities (Visibilities | None): Existing visibility data vector to update.
+
+        Returns:
+            Visibilities | None: The updated or newly created visibility data vector, or None if
+                the connection or read operation failed.
         """
         if visibilities is None:
             visibilities = Visibilities(self.__version)
@@ -310,23 +345,44 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 # Write methods ###############################################################
 
     def write_parameter(self, def_field_name_or_idx, value=None, safe=True):
-        """Calls `_write_parameter` with the lock-and-connect decorator."""
+        """
+        Write one parameter using a lock-protected socket connection.
+
+        Args:
+            def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
+                Parameter definition, field, name, or index.
+            value (any | None): Optional value in the field's user-facing format,
+                replacing the field's current value when supplied. For an unknown
+                raw index, the value must be an integer.
+            safe (bool): If True, reject writes to fields not marked writable.
+
+        Returns:
+            bool | None: True if the parameter was written successfully, False if
+                the write was rejected or failed, or None if the socket operation
+                could not be completed.
+        """
         return self._with_lock_and_connect(self._write_parameter, def_field_name_or_idx, value, safe)
 
     def write(self, parameters):
         """
-        Write all set parameters to the heat pump.
-        :param Parameters() parameters  Parameter dictionary to be written
-                          to the heatpump before reading all available data
-                          from the heat pump.
+        Write all pending parameters to the heat pump.
+
+        Args:
+            parameters (Parameters): Parameter data vector containing values to write.
         """
         self._with_lock_and_connect(self._write, parameters)
 
     def write_and_read(self, parameters, data=None):
         """
-        Write all set parameter to the heat pump (see write())
-        prior to reading back in all data from the heat pump (see read())
-        after a short wait time
+        Write pending parameters, then read all available data.
+
+        Args:
+            parameters (Parameters): Parameter data vector containing values to write.
+            data (LuxtronikData | None): Existing data vector collection to update.
+
+        Returns:
+            LuxtronikData | None: The updated or newly created data vector
+                collection, or None if the socket operation could not be completed.
         """
         if data is None:
             data = LuxtronikData(None, None, None, self.__version, True)
@@ -335,16 +391,19 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 # Private methods ###############################################################
 
     def _read(self, data):
+        """Read parameters, calculations, and visibilities into the data vector collection."""
         self._read_parameters(data.parameters)
         self._read_calculations(data.calculations)
         self._read_visibilities(data.visibilities)
         return data
 
     def _write_and_read(self, parameters, data):
+        """Write pending parameters, then read all data vectors."""
         self._write(parameters)
         return self._read(data)
 
     def _write(self, parameters):
+        """Write pending parameter fields."""
         if not isinstance(parameters, Parameters):
             LOGGER.error("Only parameters are writable!")
             return
@@ -355,7 +414,7 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
                         definition.index, field, parameters.safe):
                     count += 1
         LOGGER.info("%s: Write %d parameters", self.__host, count)
-        # Give the heatpump a short time to handle the value changes/calculations:
+        # Give the heat pump a short time to handle the value changes/calculations:
         time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
 
     def _do_write_field(self, cmd, index, field, safe=True):
@@ -373,7 +432,8 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             safe (bool): If True, perform safety checks before writing.
 
         Returns:
-            bool: True if the write operation was executed, otherwise False.
+            bool: True if the field passed validation and the controller response
+                matched the requested write, otherwise False.
         """
         # Reset the write_pending flag
         field.write_pending = False
@@ -395,7 +455,8 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             value (int): Value to write.
 
         Returns:
-            bool: True if the write operation was executed, otherwise False.
+            bool: True if the controller response matched the requested command
+                and index, otherwise False.
         """
         if not isinstance(cmd, int):
             LOGGER.error(f"{self.__host} - Write: Command '{cmd}' invalid! Must be an integer.")
@@ -463,8 +524,10 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
                 Target to write to. May be a definition, a field, a name, or an index.
                 Unknown indices can be written, but the safe flag must be set to false for that.
-            value (int): Value to write. Overrides the field's value if a field is provided.
-            safe (bool): If True, prevents writing if the field's writeable flag is not set.
+            value (any | None): Optional field value in its user-facing format.
+                For an unknown raw index, it must be an integer. When supplied
+                for a known field, it overrides the field's current value.
+            safe (bool): If True, prevents writing if the field's `writeable` flag is not set.
 
         Returns:
             bool: True if the write operation was executed, otherwise False.
@@ -485,7 +548,7 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
         result = self._do_write_field(LUXTRONIK_PARAMETERS_WRITE, definition.index, field, safe)
 
-        # Give the heatpump a short time to handle the value changes/calculations:
+        # Give the heat pump a short time to handle the value changes/calculations:
         time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
 
         return result

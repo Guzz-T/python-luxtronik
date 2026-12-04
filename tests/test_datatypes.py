@@ -73,7 +73,7 @@ def check_round_trip(datatype, val):
 
 
 class TestBase:
-    """Test suite for Base datatype"""
+    """Test suite for Base data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -198,7 +198,7 @@ class TestBase:
 
 
 class TestSelectionBase:
-    """Test suite for SelectionBase datatype"""
+    """Test suite for SelectionBase data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -250,7 +250,7 @@ class SelectionBaseChild(SelectionBase):
 
 
 class TestSelectionBaseChild:
-    """Test suite for SelectionBase datatype"""
+    """Test suite for SelectionBase data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -292,7 +292,7 @@ class TestSelectionBaseChild:
 
 
 class TestBitMaskBase:
-    """Test suite for BitMaskBase datatype"""
+    """Test suite for BitMaskBase data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -347,7 +347,7 @@ class BitMaskBaseChild(BitMaskBase):
 
 
 class TestBitMaskBaseChild:
-    """Test suite for BitMaskBase datatype"""
+    """Test suite for BitMaskBase data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -396,7 +396,7 @@ class ScalingBaseTest(ScalingBase):
 
 
 class TestScalingBase:
-    """Test suite for ScalingBase datatype"""
+    """Test suite for ScalingBase data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -430,7 +430,7 @@ class ScalingBaseChild(ScalingBase):
 
 
 class TestScalingBaseChild:
-    """Test suite for ScalingBase datatype"""
+    """Test suite for ScalingBase data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -467,7 +467,7 @@ class ScalingBaseInt4Child(ScalingBase):
 
 
 class TestScalingBaseInt4Child:
-    """Test suite for 16-bit ScalingBase datatype"""
+    """Test suite for 16-bit ScalingBase data type"""
 
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
@@ -493,7 +493,7 @@ class TestScalingBaseInt4Child:
 
 
 class TestCelsius:
-    """Test suite for Celsius datatype"""
+    """Test suite for Celsius data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -528,7 +528,7 @@ class TestCelsius:
 
 
 class TestBool:
-    """Test suite for Bool datatype"""
+    """Test suite for Bool data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -562,7 +562,7 @@ class TestBool:
 
 
 class TestFrequency:
-    """Test suite for Frequency datatype"""
+    """Test suite for Frequency data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -575,7 +575,7 @@ class TestFrequency:
 
 
 class TestSeconds:
-    """Test suite for Seconds datatype"""
+    """Test suite for Seconds data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -588,7 +588,7 @@ class TestSeconds:
 
 
 class TestIPv4Address:
-    """Test suite for IPv4Address datatype"""
+    """Test suite for IPv4Address data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -622,7 +622,7 @@ class TestIPv4Address:
 
 
 class TestTimestamp:
-    """Test suite for Timestamp datatype"""
+    """Test suite for Timestamp data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -643,7 +643,7 @@ class TestTimestamp:
         assert a.from_heatpump(0) == datetime.datetime.fromtimestamp(0)
         assert a.from_heatpump(1) == datetime.datetime.fromtimestamp(1)
         # pylint: disable=fixme
-        # TODO Consider to drop microseconds when dealing with this datatype?
+        # TODO Consider to drop microseconds when dealing with this data type?
         b = datetime.datetime.now()
         assert a.from_heatpump(datetime.datetime.timestamp(b)) is None
         assert a.from_heatpump(None) is None
@@ -657,13 +657,13 @@ class TestTimestamp:
         assert a.to_heatpump(datetime.datetime.fromtimestamp(0)) == 0
         assert a.to_heatpump(datetime.datetime.fromtimestamp(1)) == 1
         # pylint: disable=fixme
-        # TODO Consider to drop microseconds when dealing with this datatype?
+        # TODO Consider to drop microseconds when dealing with this data type?
         b = datetime.datetime.now()
         assert a.to_heatpump(b) == datetime.datetime.timestamp(b)
 
 
 class TestErrorcode:
-    """Test suite for Errorcode datatype"""
+    """Test suite for Errorcode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -675,7 +675,7 @@ class TestErrorcode:
 
 
 class TestKelvin:
-    """Test suite for Errorcode datatype"""
+    """Test suite for Errorcode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -704,7 +704,7 @@ class TestKelvin:
 
 
 class TestPressure:
-    """Test suite for Pressure datatype"""
+    """Test suite for Pressure data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -733,7 +733,7 @@ class TestPressure:
 
 
 class TestPercent:
-    """Test suite for Percent datatype"""
+    """Test suite for Percent data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -763,7 +763,7 @@ class TestPercent:
 
 
 class TestPercent2:
-    """Test suite for Percent2 datatype"""
+    """Test suite for Percent2 data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -791,7 +791,7 @@ class TestPercent2:
 
 
 class TestSpeed:
-    """Test suite for Speed datatype"""
+    """Test suite for Speed data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -803,7 +803,7 @@ class TestSpeed:
 
 
 class TestPower:
-    """Test suite for Power datatype"""
+    """Test suite for Power data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -814,7 +814,7 @@ class TestPower:
         assert a.datatype_unit == "W"
 
 class TestPowerKW:
-    """Test suite for PowerKW datatype"""
+    """Test suite for PowerKW data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -845,7 +845,7 @@ class TestPowerKW:
 
 
 class TestEnergy:
-    """Test suite for Energy datatype"""
+    """Test suite for Energy data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -875,7 +875,7 @@ class TestEnergy:
 
 
 class TestEnergy2:
-    """Test suite for Energy datatype"""
+    """Test suite for Energy data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -905,7 +905,7 @@ class TestEnergy2:
 
 
 class TestVoltage:
-    """Test suite for Voltage datatype"""
+    """Test suite for Voltage data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -935,7 +935,7 @@ class TestVoltage:
 
 
 class TestVoltage2:
-    """Test suite for Voltage2 datatype"""
+    """Test suite for Voltage2 data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -965,7 +965,7 @@ class TestVoltage2:
 
 
 class TestHours:
-    """Test suite for Hours datatype"""
+    """Test suite for Hours data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -995,7 +995,7 @@ class TestHours:
 
 
 class TestHoursUInt32:
-    """Test suite for HoursUInt32 datatype"""
+    """Test suite for HoursUInt32 data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1026,7 +1026,7 @@ class TestHoursUInt32:
 
 
 class TestHours2:
-    """Test suite for Hours2 datatype"""
+    """Test suite for Hours2 data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1056,7 +1056,7 @@ class TestHours2:
 
 
 class TestMinutes:
-    """Test suite for Minutes datatype"""
+    """Test suite for Minutes data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1068,7 +1068,7 @@ class TestMinutes:
 
 
 class TestFlow:
-    """Test suite for Flow datatype"""
+    """Test suite for Flow data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1080,7 +1080,7 @@ class TestFlow:
 
 
 class TestLevel:
-    """Test suite for Level datatype"""
+    """Test suite for Level data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1092,7 +1092,7 @@ class TestLevel:
 
 
 class TestCount:
-    """Test suite for Count datatype"""
+    """Test suite for Count data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1104,7 +1104,7 @@ class TestCount:
 
 
 class TestVersion:
-    """Test suite for Version datatype"""
+    """Test suite for Version data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1127,7 +1127,7 @@ class TestVersion:
 
 
 class TestCharacter:
-    """Test suite for Character datatype"""
+    """Test suite for Character data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1150,7 +1150,7 @@ class TestCharacter:
 
 
 class TestMajorMinorVersion:
-    """Test suite for MajorMinorVersion datatype"""
+    """Test suite for MajorMinorVersion data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1181,7 +1181,7 @@ class TestMajorMinorVersion:
         assert a.get_version_str() == '1.12'
 
 class TestFullVersion:
-    """Test suite for FullVersion datatype"""
+    """Test suite for FullVersion data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1206,7 +1206,7 @@ class TestFullVersion:
         assert a.get_version_str() == '0.12.3'
 
 class TestIcon:
-    """Test suite for Icon datatype"""
+    """Test suite for Icon data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1218,7 +1218,7 @@ class TestIcon:
 
 
 class TestHeatingMode:
-    """Test suite for HeatingMode datatype"""
+    """Test suite for HeatingMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1238,7 +1238,7 @@ class TestHeatingMode:
 
 
 class TestCoolingMode:
-    """Test suite for CoolingMode datatype"""
+    """Test suite for CoolingMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1257,7 +1257,7 @@ class TestCoolingMode:
 
 
 class TestHotWaterMode:
-    """Test suite for HotWaterMode datatype"""
+    """Test suite for HotWaterMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1277,7 +1277,7 @@ class TestHotWaterMode:
 
 
 class TestPoolMode:
-    """Test suite for PoolMode datatype"""
+    """Test suite for PoolMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1297,7 +1297,7 @@ class TestPoolMode:
 
 
 class TestMixedCircuitMode:
-    """Test suite for MixedCircuitMode datatype"""
+    """Test suite for MixedCircuitMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1317,7 +1317,7 @@ class TestMixedCircuitMode:
 
 
 class TestSolarMode:
-    """Test suite for SolarMode datatype"""
+    """Test suite for SolarMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1337,7 +1337,7 @@ class TestSolarMode:
 
 
 class TestVentilationMode:
-    """Test suite for VentilationMode datatype"""
+    """Test suite for VentilationMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1357,7 +1357,7 @@ class TestVentilationMode:
 
 
 class TestHeatpumpCode:
-    """Test suite for HeatpumpCode datatype"""
+    """Test suite for HeatpumpCode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1377,7 +1377,7 @@ class TestHeatpumpCode:
 
 
 class TestBivalenceLevel:
-    """Test suite for BivalenceLevel datatype"""
+    """Test suite for BivalenceLevel data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1397,7 +1397,7 @@ class TestBivalenceLevel:
 
 
 class TestOperationMode:
-    """Test suite for OperationMode datatype"""
+    """Test suite for OperationMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1417,7 +1417,7 @@ class TestOperationMode:
 
 
 class TestSwitchoffFile:
-    """Test suite for SwitchoffFile datatype"""
+    """Test suite for SwitchoffFile data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1437,7 +1437,7 @@ class TestSwitchoffFile:
 
 
 class TestMainMenuStatusLine1:
-    """Test suite for MainMenuStatusLine1 datatype"""
+    """Test suite for MainMenuStatusLine1 data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1457,7 +1457,7 @@ class TestMainMenuStatusLine1:
 
 
 class TestMainMenuStatusLine2:
-    """Test suite for MainMenuStatusLine2 datatype"""
+    """Test suite for MainMenuStatusLine2 data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1477,7 +1477,7 @@ class TestMainMenuStatusLine2:
 
 
 class TestSecOperationMode:
-    """Test suite for SecOperationMode datatype"""
+    """Test suite for SecOperationMode data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1497,7 +1497,7 @@ class TestSecOperationMode:
 
 
 class TestAccessLevel:
-    """Test suite for AccessLevel datatype"""
+    """Test suite for AccessLevel data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1517,7 +1517,7 @@ class TestAccessLevel:
 
 
 class TestUnknown:
-    """Test suite for Unknown datatype"""
+    """Test suite for Unknown data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1529,7 +1529,7 @@ class TestUnknown:
 
 
 class TestTimerProgram:
-    """Test suite for TimerProgram datatype"""
+    """Test suite for TimerProgram data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1549,7 +1549,7 @@ class TestTimerProgram:
 
 
 class TestTimeOfDay:
-    """Test suite for TimeOfDay datatype"""
+    """Test suite for TimeOfDay data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -1575,7 +1575,7 @@ class TestTimeOfDay:
 
 
 class TestTimeOfDay2:
-    """Test suite for TimeOfDay2 datatype"""
+    """Test suite for TimeOfDay2 data type"""
 
     def test_init(self):
         """Test cases for initialization"""

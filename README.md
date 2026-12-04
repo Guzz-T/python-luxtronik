@@ -8,12 +8,12 @@ influencing its behaviour.
 ## BACKGROUND
 
 Luxtronik is a heat pump control system developed by Alpha Innotec that is used
-by several manufactures. Essentially it is the part of the heat pump system
+by several manufacturers. Essentially it is the part of the heat pump system
 that the user can interact with locally via display and setting dial.
 
 The (permanent) configuration of the heat pump is addressed via a TCP socket
-that is exposed via network (typically on port 8889)
-and is referred to here as config interface (CFI). Values can be read from
+that is exposed via a network (typically on port 8889)
+and is referred to here as the config interface (CFI). Values can be read from
 and written to the heat pump, essentially making it
 controllable from within a Python program.
 
@@ -26,7 +26,7 @@ This allows you, for example, to change the temperature settings of your heat
 pump or get current temperature values from the heat pump, similar to what you
 can do when controlling the heat pump locally on-site.
 
-Unfortunately there is no official documentation of this API, and how to
+Unfortunately, there is no official documentation of this API and of how to
 interact with it. As such, the **implementation is heavily based on reverse
 engineering**.
 
@@ -38,10 +38,10 @@ This library can be installed via pip by issuing the following command:
 pip install luxtronik
 ```
 
-Afterwards the module can be used like any other Python module, i.e. it can
+Afterwards the module can be used like any other Python module, i.e., it can
 be imported via `import luxtronik` from your Python scripts.
 
-If you want to install the latest version from the git repo you can do that
+If you want to install the latest version from the git repo, you can do that
 with the following command:
 
 ```shell
@@ -164,7 +164,7 @@ from there in a user-friendly format. Several fields of the same type are
 combined into a `data_vector`, which works like a field-dictionary.
 
 The CFI uses `LuxtronikData`, the SHI uses `LuxtronikSmartHomeData`,
-and the general interfaces uses `LuxtronikAllData`.
+and the general interface uses `LuxtronikAllData`.
 
 ## DOCUMENTATION
 
@@ -172,31 +172,31 @@ There is no automatically rendered documentation of this library available yet,
 so you'll have to fall back to using the source code itself as documentation.
 It can be found in the [luxtronik](luxtronik/) directory.
 
-At least for the data fields, there is such a
-[documentation](https://bouni.github.io/python-luxtronik/). Alternatively,
+Documentation is available for at least the
+[data fields](https://bouni.github.io/python-luxtronik/). Alternatively,
 you can take a look at the definitions for all discovered data fields:
 
-- Calculations holds measurement values (config interface): \
+- Calculations hold measurement values (config interface): \
 [luxtronik/definitions/calculations.py](luxtronik/definitions/calculations.py)
 
-- Parameters holds parameter values (config interface): \
+- Parameters hold parameter values (config interface): \
 [luxtronik/definitions/parameters.py](luxtronik/definitions/parameters.py)
 
-- Visibilities holds visibility values (config interface),
+- Visibilities hold visibility values (config interface),
 the function of visibilities is not clear at this point: \
 [luxtronik/definitions/visibilities.py](luxtronik/definitions/visibilities.py)
 
-- Inputs holds read-only values (smart home interface): \
+- Inputs hold read-only values (smart home interface): \
 [luxtronik/definitions/inputs.py](luxtronik/definitions/inputs.py)
 
-- Holdings holds read-and-writeable values (smart home interface): \
+- Holdings hold readable and writable values (smart home interface): \
 [luxtronik/definitions/holdings.py](luxtronik/definitions/holdings.py)
 
 ## EXAMPLE USAGE
 
 ### READING VALUES FROM THE HEAT PUMP
 
-The following example reads in data from the heat pump:
+The following example reads data from the heat pump:
 
 ```python
 from luxtronik import Luxtronik
@@ -209,14 +209,14 @@ heating_limit = l.parameters.get("ID_Einst_Heizgrenze_Temp")
 
 # Read the values again
 l.read()
-t_forerun = l.calculations.get("ID_WEB_Temperatur_TVL")
+t_flow = l.calculations.get("ID_WEB_Temperatur_TVL")
 t_outside = l.calculations.get("ID_WEB_Temperatur_TA")
 
 # alternatively get also works with numerical ID values
-t_forerun = l.calculations.get(10)
+t_flow = l.calculations.get(10)
 
-print(t_forerun) # this returns the temperature value of the forerun, 22.7 for example
-print(t_forerun.unit) # gives you the unit of the value if known, °C for example
+print(t_flow) # this returns the flow temperature, 22.7 for example
+print(t_flow.unit) # gives you the unit of the value if known, °C for example
 
 # or via Modbus TCP
 t_flowline = l.inputs["flow_line_temp"]
@@ -237,56 +237,56 @@ Similarly, only the interface can be used:
 from luxtronik import LuxtronikInterface
 
 l = LuxtronikInterface('192.168.1.23', 8889, 502)
-# Read all data from the heatpump
+# Read all data from the heat pump
 data = l.read()
 
-t_forerun = data.calculations["ID_WEB_Temperatur_TVL"]
-if t_forerun.value > 30:
-#...
+t_flow = data.calculations["ID_WEB_Temperatur_TVL"]
+if t_flow.value > 30:
+    print("The flow temperature is above 30 degrees")
 ```
 
 ### SCRIPTS AND COMMAND LINE INTERFACE (CLI)
 
 Once installed, the luxtronik package provides several scripts that can be used
-to interact with your heatpump. Those scripts can be invoked like regular
+to interact with your heat pump. Those scripts can be invoked like regular
 commands from the command line.
 
-#### DISCOVERY OF AVAILABLE HEATPUMPS WITHIN THE NETWORK
+#### DISCOVERY OF AVAILABLE HEAT PUMPS WITHIN THE NETWORK
 
-Heat pumps can be discovered in a network by sending broadcast packages that
+Heat pumps can be discovered in a network by sending broadcast packets that
 the Luxtronik controller will reply to. This can be done with the `discover`
-sub command in the following way:
+subcommand in the following way:
 
 ```sh
 luxtronik discover
 ```
 
 ```sh
-1 heatpump(s) reported back
+1 heat pump reported back
 Heat pump #0 -> IP address: 192.168.178.123 port: 8889
 ```
 
 #### DUMP ALL DATA
 
-To get all data available you can either use the CLI:
+To get all data available, you can either use the CLI:
 
 ```sh
 luxtronik dump-cfi 192.168.178.123 8889
 
-# or analog for Modbus TCP register
+# or, equivalently, for a Modbus TCP register
 luxtronik dump-shi 192.168.178.123 502
 ```
 
-or call the script that comes with the python package:
+or call the script that comes with the Python package:
 
-```python
+```sh
 PYTHONPATH=. ./luxtronik/scripts/dump_cfi.py 192.168.178.123 8889
 
-# or from the base folder of luxtronik
+# or from the root folder of luxtronik
 python -m luxtronik dump-shi 192.168.178.123 502
 ```
 
-The output of this script can be used to backup all values (e.g. before
+The output of this script can be used to back up all values (e.g. before
 modifying them) and to get a better understanding about parameters (e.g. by
 looking for differences when comparing the output after doing some changes
 locally, etc.).
@@ -321,7 +321,7 @@ Number: 16    Name: ID_Einst_HzMK1ABS_akt                                       
 
 There is another sub-command (`watch-cfi`, `watch-shi`) and/or script
 (`watch_cfi.py`, `watch_shi.py`) that will only show values that have
-recently changed. This is meant to be used interactively, i.e. the current
+recently changed. This is meant to be used interactively, i.e., the current
 value of specific settings will be shown.
 This is especially useful to identify yet unknown parameters.
 You can closely monitor the output while changing values on the Luxtronik
@@ -338,7 +338,7 @@ luxtronik watch-shi 192.168.178.123
 
 Alternatively, it can be invoked directly:
 
-```python
+```sh
 PYTHONPATH=. ./luxtronik/scripts/watch_cfi.py 192.168.178.123 8889
 
 # or
@@ -370,16 +370,16 @@ Similar to the other features, some interface commands are available via the fol
 ```sh
 luxtronik debug-cfi 192.168.178.123 read-calc ID_WEB_Temperatur_TA
 
-# or analog for Modbus TCP register (port is optional)
+# or, equivalently, for a Modbus TCP register (the port is optional)
 luxtronik debug-shi 192.168.178.123:502 read-input 0
 ```
 
-or call the script that comes with the python package:
+or call the script that comes with the Python package:
 
-```python
+```sh
 PYTHONPATH=. ./luxtronik/scripts/debug_cfi.py 192.168.178.123:8889 write-param ID_Ba_Bw_akt Party
 
-# or from the base folder of luxtronik
+# or from the root folder of luxtronik
 python -m luxtronik debug-shi 192.168.178.123 write-holding heating_setpoint 30.5
 ```
 
@@ -404,7 +404,7 @@ l = Luxtronik('192.168.1.23', 8889)
 # is set (for the time being only in this field) to 45 degrees
 l.parameters.set("ID_Soll_BWS_akt", 45.0)
 
-# Then write the data of all changed fields to the to the heat pump
+# Then write the data of all changed fields to the heat pump
 l.write()
 
 # Another possibility to write parameters
@@ -420,11 +420,11 @@ print(parameters.get("ID_Ba_Hz_akt").options()) # returns a list of possible val
 heating_offset = l.holdings.get(2)    # Get an object for the offset
 heating_offset.value = 2.0            # Set the desired value
 l.holdings["heating_mode"] = "Offset" # Set the value to activate the offset mode
-l.write()                             # Write down the values to the heatpump
+l.write()                             # Write down the values to the heat pump
 ```
 
-**NOTE:** Writing values to the heat pump is particularly dangerous as this is
-an undocumented API. By default a safe guard is in place, which will prevent
+**NOTE:** Writing values to the heat pump is particularly dangerous, as this is
+an undocumented API. By default, a safeguard is in place, which will prevent
 writing parameters that are not (yet) understood.
 
 You can disable that safeguard by passing `safe=False` to the Luxtronik class
@@ -454,9 +454,9 @@ l.write(data)
 **NOTE:** The heat pump controller uses a NAND memory chip as
 persistent storage for the permanent configuration (CFI).
 This technology has only a limited number of erase cycles.
-Every change of a parameter will eventually induce some file changes on the controller,
-hence **frequent parameter changes may limit the lifetime of your heat pump**.
-For further details refer to [this discussion](https://github.com/Bouni/python-luxtronik/issues/158).
+Every change of a parameter will eventually induce some file changes on the controller;
+hence, **frequent parameter changes may limit the lifetime of your heat pump**.
+For further details, refer to [this discussion](https://github.com/Bouni/python-luxtronik/issues/158).
 
 ## CONTRIBUTION
 
@@ -465,12 +465,13 @@ The source code is maintained using git and lives in a dedicated
 
 Contributions are, of course, highly welcome.
 
-Besides providing improvements to the code itself, there is also help needed in
-other areas, in particular the documentation as well as understanding the
-parameters that are provided by the heat pump. Also reporting bugs and/or
-submitting feature requests via the [issue tracker][issue-tracker] is helpful.
+Besides providing improvements to the code itself, there is also help needed
+in other areas, in particular with the documentation as well as with
+understanding the parameters that are provided by the heat pump. Reporting
+bugs and/or submitting feature requests via the [issue tracker][issue-tracker]
+are also helpful.
 
-The fastest way to provide improvements to the code is is to use
+The fastest way to provide improvements to the code is to use
 [pull requests][pull-request-doc].
 
 The use of [pre-commit](https://pre-commit.com/) is highly recommended in
@@ -480,10 +481,11 @@ You can either run the included `setup.sh` script or install the packages manual
 After cloning this repository, change directory (`cd`) into it and simply type
 `pre-commit` in order to install the pre-commit hooks.
 
-For that to work you need python (which you most likely already have installed)
-and the `pre-commit` package. If not already installed you can install it with
-`pip install -U pre-commit`. Furthermore you need a recent version of `nodejs`
-on your system because some of the hooks are based on JavaScript / Node.js.
+For that to work, you need Python (which you most likely already have
+installed) and the `pre-commit` package. If it is not already installed,
+you can install it with `pip install -U pre-commit`. Furthermore, you need
+a recent version of `nodejs`on your system because some of the hooks are
+based on JavaScript / Node.js.
 
 ## LICENSE
 

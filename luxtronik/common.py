@@ -1,3 +1,4 @@
+"""Thread-safe utilities and descriptors shared by the Luxtronik package."""
 
 from threading import RLock
 
@@ -33,7 +34,12 @@ def get_host_lock(host):
 ###############################################################################
 
 class classproperty:
+    """Descriptor that exposes a getter as a class-level property."""
+
     def __init__(self, fget):
+        """Store the getter used to resolve the class property."""
         self.fget = fget
+
     def __get__(self, instance, owner):
+        """Evaluate the getter with the owning class."""
         return self.fget(owner)

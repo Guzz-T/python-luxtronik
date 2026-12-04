@@ -33,10 +33,11 @@ class CustomStrMeta(type):
 # Object to define that all version requirements are ignored
 # Note: "None" acts like VER_IGNORE
 class VER_IGNORE(metaclass=CustomStrMeta):
-    pass
+    """Sentinel indicating that version requirements should be ignored."""
+
 # Object to define that no version requirement will match
 class VER_NONE(metaclass=CustomStrMeta):
-    pass
+    """Sentinel indicating that no version requirement should match."""
 
 ###############################################################################
 # Version methods
@@ -85,7 +86,9 @@ def parse_version_requirement(requirement_str):
         requirement_str (str): Version requirement as string (e.g. ">= 1.1").
 
     Returns:
-        tuple[operator, tuple[int, int, int, int]] | tuple[None, None]: Parsed version requirement, or None if invalid.
+        tuple[Callable | None, tuple[int, int, int, int] | None]:
+            The parsed operator and version. If the operator is unrecognized,
+            both values are None; if the version is invalid, the version is None.
     """
     if not isinstance(requirement_str, str):
         return None, None
@@ -104,19 +107,21 @@ def parse_version_requirement(requirement_str):
 
 def version_fulfill_requirement(current_version, op_func, version_requirement):
     """
-    Check whether a version fulfill a version requirement.
-    If any argument is None, the check is skipped.
+    Check whether a version fulfills a version requirement.
+    If the current version, operator, or required version is None, that check
+    is skipped. `VER_NONE` never matches.
 
     Args:
-        version (tuple[int, ...] | None): The version to check.
-            If None, returns True.
-        op_func (operator | None): The operator function related to the version requirement.
+        current_version (tuple[int, ...] | None | VER_IGNORE | VER_NONE):
+            The version to check. If None or `VER_IGNORE`, returns True;
+            `VER_NONE` always returns False.
+        op_func (Callable | None): The operator function related to the version requirement.
             If None, returns True.
         version_requirement (tuple[int, ...] | None): The version requirement to fulfill.
             If None, returns True.
 
     Returns:
-        bool: True if version is within the range, False otherwise.
+        bool: True if the version fulfills the given requirement, otherwise False.
     """
     if current_version is VER_NONE:
         return False
@@ -132,8 +137,8 @@ def version_in_range(version, since=None, until=None):
     If an argument is None, the corresponding check is skipped.
 
     Args:
-        version (tuple[int, ...] | None): The version to check.
-            If None, returns True.
+        version (tuple[int, ...] | None | VER_IGNORE | VER_NONE): The version to check.
+            If None or `VER_IGNORE`, returns True; `VER_NONE` returns False.
         since (tuple[int, ...] | None): Lower bound (inclusive).
             If None, no lower bound is applied.
         until (tuple[int, ...] | None): Upper bound (inclusive).
@@ -147,32 +152,38 @@ def version_in_range(version, since=None, until=None):
 
 
 def get_version_str(version_tuple):
+    """Format a version tuple or version sentinel as a string."""
     if version_tuple in {VER_IGNORE, VER_NONE}:
         return str(version_tuple)
     return VERSION_DELIMITER.join(map(str, version_tuple))
 
 
 def get_op_func_str(op):
+    """Return the version operator's string representation, with a trailing space."""
     return OPERATOR_TO_STR[op] + " "
 
 
 def get_since_requirement_str(version_str):
+    """Format a lower-bound requirement for the given version string."""
     return get_op_func_str(operator.ge) + version_str
 
 
 def get_until_requirement_str(version_str):
+    """Format an upper-bound requirement for the given version string."""
     return get_op_func_str(operator.le) + version_str
 
 
 @dataclass(frozen=True)
 class VersionRequirement:
+    """One parsed comparison between a controller version and a required version."""
+
     op_func: callable
     version_requirement: tuple[int, ...]
 
     @classmethod
     def from_string(cls, requirement_str):
-        """"
-        Create an version requirement object out of a version requirement string.
+        """
+        Create a version requirement object from a version requirement string.
 
         Args:
             requirement_str (str): Version requirement string (e.g. ">= 1.1")
@@ -184,12 +195,14 @@ class VersionRequirement:
         return cls(op_func, version_requirement)
 
     def matches(self, current_version):
-        """"
+        """
         Check if a version fulfills the requirement represented by this object.
-        Calls version_fulfill_requirement().
+        Calls version_fulfill_requirement(); `VER_IGNORE` matches and `VER_NONE`
+        does not.
 
         Args:
-            current_version (tuple[int, ...] | None): The version to check.
+            current_version (tuple[int, ...] | None | VER_IGNORE | VER_NONE):
+                The version to check.
 
         Returns:
             bool: True if version fulfills this requirement.
@@ -197,32 +210,42 @@ class VersionRequirement:
         return version_fulfill_requirement(current_version, self.op_func, self.version_requirement)
 
     def __str__(self):
+        """Return this requirement in operator-and-version form."""
         return get_op_func_str(self.op_func) + get_version_str(self.version_requirement)
 
     def __repr__(self):
+        """Return the string representation of this requirement."""
         return str(self)
 
     def __eq__(self, other):
+        """Return whether another requirement has the same operator and version."""
         return self.op_func == other.op_func and self.version_requirement == other.version_requirement
 
 
 @dataclass(frozen=True)
 class VersionRequirements:
+    """A collection of version requirements that must all match."""
+
     requirements: list[VersionRequirement]
 
     @classmethod
     def from_list(cls, requirements_list, since=None, until=None):
-        """"
-        Create an version requirements list out of a version requirements string or list.
+        """
+        Create a version requirements list from a version requirements string or list.
 
         Args:
-            requirements_list (str | list[str]): Version requirements string
-                (e.g. ">= 1.1,< 2.0" or "[">= 1.1", "< 2.0"])
-            since (str | None): Optional version requirement since a specific version.
-            until (str | None): Optional version requirement until a specific version.
+            requirements_list (str | list[str] | None): Version requirements
+                    string or list of requirement strings
+                (e.g. ">= 1.1,< 2.0" or [">= 1.1", "< 2.0"])
+            since (str | None): Optional inclusive lower-bound version.
+            until (str | None): Optional inclusive upper-bound version.
 
         Returns:
             VersionRequirements: The created requirements object
+
+        Note:
+            When `requirements_list` is a list and `since` or `until` is provided,
+            the corresponding requirement is appended to that list.
         """
         if isinstance(requirements_list, str):
           for d in REQUIREMENT_DELIMITERS:
@@ -241,18 +264,22 @@ class VersionRequirements:
         return cls(requirements)
 
     def matches(self, current_version):
+        """Return whether every requirement matches; `VER_IGNORE` matches and `VER_NONE` does not."""
         if current_version is VER_NONE:
             return False
         # True if requirements is empty
         return all(req.matches(current_version) for req in self.requirements)
 
     def __str__(self):
+        """Return the requirements joined by the configured delimiter."""
         return REQUIREMENT_DELIMITERS[0].join(map(str, self.requirements))
 
     def __repr__(self):
+        """Return the string representation of these requirements."""
         return str(self)
 
     def __eq__(self, other):
+        """Return whether another collection contains the same requirements."""
         len_this = len(self.requirements)
         len_other = len(other.requirements)
         return len_this == len_other and all(self.requirements[i] == other.requirements[i] for i in range(len_this))
@@ -263,18 +290,19 @@ def resolve_version_input(version_input=LUXTRONIK_VERSION_DETECT):
     Resolve the version input.
 
     Args:
-        version_input (tuple[int] | str | None): This parameter defines what is returned:
+        version_input (tuple[int, ...] | str | None): This parameter defines what is returned:
             - LUXTRONIK_VERSION_DETECT sets the auto-detect-flag to True
             - LUXTRONIK_VERSION_LATEST returns the version tuple of the latest supported version
-            - LUXTRONIK_VERSION_IGNORE sets the returned version to None
+            - LUXTRONIK_VERSION_IGNORE returns the VER_IGNORE sentinel
             - a str is parsed into a version tuple
             - a tuple is parsed into a version tuple
             - None behaves like LUXTRONIK_VERSION_IGNORE
+            - Invalid values also behave like LUXTRONIK_VERSION_IGNORE
 
     Returns:
-        tuple[tuple[int] | None, bool]: The version of the controller to use,
-            or None if no version could be parsed and a flag if we must
-            determine the version automatically
+        tuple[tuple[int, ...] | type, bool]: The resolved controller version
+            (or a VER_IGNORE/VER_NONE sentinel) and a flag indicating whether
+            automatic detection is required.
     """
     if version_input is None:
         return VER_IGNORE, False

@@ -1,7 +1,7 @@
 """
 Methods and classes to group contiguous fields of same type into single blocks to minimize
-the number of read/write operations. They are necessary, because an invalid address
-or a non-existent register within a read/write operation will result in a transmission error.
+the number of read/write operations. They are necessary because an invalid address
+or a non-existent register within a read/write operation causes a transmission error.
 """
 
 import logging
@@ -23,6 +23,7 @@ class ContiguousDataPart(LuxtronikDefFieldPair):
     """
 
     def __repr__(self):
+        """Return the field's index and register count."""
         return f"({self.index}, {self.count})"
 
 
@@ -43,6 +44,7 @@ class ContiguousDataBlock:
     """
 
     def __init__(self):
+        """Initialize an empty block and its last-register index."""
         self._parts = []
         self._last_idx = -1
 
@@ -68,15 +70,19 @@ class ContiguousDataBlock:
         self._last_idx = -1
 
     def __iter__(self):
+        """Iterate over the parts in this block."""
         return iter(self._parts)
 
     def __getitem__(self, index):
+        """Return the part at the requested position."""
         return self._parts[index]
 
     def __len__(self):
+        """Return the number of parts in this block."""
         return len(self._parts)
 
     def __repr__(self):
+        """Return a representation of the block and its parts."""
         parts_str = ", ".join(repr(part) for part in self._parts)
         return f"(index={self.first_index}, count={self.overall_count}, " \
             + f"parts=[{parts_str}])"
@@ -258,25 +264,31 @@ class ContiguousDataBlockList:
         self._blocks = []
 
     def __iter__(self):
+        """Iterate over the blocks in order."""
         return iter(self._blocks)
 
     def __getitem__(self, index):
+        """Return the block at the requested position."""
         return self._blocks[index]
 
     def __len__(self):
+        """Return the number of blocks."""
         return len(self._blocks)
 
     def __repr__(self):
+        """Return a representation of the block list and its register type."""
         blocks_str = ", ".join(repr(block) for block in self._blocks)
         return f"(type_name={self._type_name}, read_not_write={self._read_not_write}, " \
             + f"blocks=[{blocks_str}])"
 
     @property
     def type_name(self):
+        """Return the register type represented by this block list."""
         return self._type_name
 
     @property
     def read_not_write(self):
+        """Return whether these blocks are scheduled for reading."""
         return self._read_not_write
 
     def collect(self, definition, field):
