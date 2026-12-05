@@ -213,78 +213,74 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
         """
         return LuxtronikAllData(None, None, None, None, None, self.version, safe)
 
-    def read_all(self, data=None):
+    def read_all(self, read_data=None):
         """
         Read the data of all fields within the data vector collection
         that match the configured controller version.
 
         Args:
-            data (LuxtronikAllData | None): Optional existing data vector collection.
+            read_data (LuxtronikAllData | None): Optional existing data vector collection.
                 If None is provided, a new instance is created.
 
         Returns:
             LuxtronikAllData: The passed / created data vector collection.
         """
-        if not isinstance(data, LuxtronikAllData):
-            data = self.create_all_data(True)
+        if not isinstance(read_data, LuxtronikAllData):
+            read_data = self.create_all_data(True)
 
         with self.lock:
-            LuxtronikSocketInterface.read(self, data)
-            LuxtronikSmartHomeInterface.read(self, data)
-        return data
+            LuxtronikSocketInterface.read(self, read_data)
+            LuxtronikSmartHomeInterface.read(self, read_data)
+        return read_data
 
-    def read(self, data=None):
+    def read(self, read_data=None):
         """
         Calls `read_all()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
         """
-        return self.read_all(data)
+        return self.read_all(read_data)
 
-    def write_all(self, data):
+    def write_all(self, write_data):
         """
         Write the data of all fields within the data vector or data vector collection
         that match the configured controller version.
 
         Args:
-            data (LuxtronikAllData | LuxtronikData | LuxtronikSmartHomeData |
+            write_data (LuxtronikAllData | LuxtronikData | LuxtronikSmartHomeData |
                 Parameters | Holdings): The data vector collection or data vector containing field data.
                 If None is provided, the write is aborted.
 
         Returns:
-            bool: False for unsupported input. For `Parameters` and `LuxtronikData`,
-                True after invoking the CFI write, regardless of its result.
-                For `Holdings` and smart home data, the SHI write result.
+            bool: False for unsupported input. True in case the write was attempted.
         """
-        if isinstance(data, Parameters):
+        if isinstance(write_data, Parameters):
             with self.lock:
-                LuxtronikSocketInterface.write(self, data)
-                shi_result = True
-        elif isinstance(data, Holdings):
+                return LuxtronikSocketInterface.write_parameters(self, write_data)
+        elif isinstance(write_data, Holdings):
             with self.lock:
-                shi_result = LuxtronikSmartHomeInterface.write_holdings(self, data)
+                return LuxtronikSmartHomeInterface.write_holdings(self, write_data)
         # Because of LuxtronikAllData(LuxtronikSmartHomeData) we must use type(..)
-        elif type(data) is LuxtronikSmartHomeData:
+        elif type(write_data) is LuxtronikSmartHomeData:
             with self.lock:
-                shi_result = LuxtronikSmartHomeInterface.write(self, data)
-        elif type(data) is LuxtronikData:
+                return LuxtronikSmartHomeInterface.write(self, write_data)
+        elif type(write_data) is LuxtronikData:
             with self.lock:
-                LuxtronikSocketInterface.write(self, data.parameters)
-                shi_result = True
-        elif isinstance(data, LuxtronikAllData):
+                return LuxtronikSocketInterface.write(self, write_data)
+        elif isinstance(write_data, LuxtronikAllData):
             with self.lock:
-                LuxtronikSocketInterface.write(self, data.parameters)
-                shi_result = LuxtronikSmartHomeInterface.write(self, data)
+                result = LuxtronikSocketInterface.write(self, write_data)
+                result = LuxtronikSmartHomeInterface.write(self, write_data) and result
+                return result
         else:
             LOGGER.warning("Abort write! No data to write provided.")
             return False
-        return shi_result
 
-    def write(self, data):
+    def write(self, write_data):
         """
         Calls `write_all()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
         """
-        return self.write_all(data)
+        return self.write_all(write_data)
 
     def write_and_read(self, write_data, read_data=None):
         """
@@ -303,8 +299,7 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
         """
         with self.lock:
             self.write_all(write_data)
-            data = self.read_all(read_data)
-        return data
+            return self.read_all(read_data)
 
 
 class Luxtronik(LuxtronikAllData):
@@ -342,39 +337,39 @@ class Luxtronik(LuxtronikAllData):
         return self._interface
 
     def read(self):
-        """Attempt to read all data vectors and return this wrapper instance."""
+        """Attempt to read all data vectors and return this wrapper instance, and return it."""
         return self._interface.read(self)
 
     def read_parameters(self):
-        """Read parameters into this wrapper's parameter data vector."""
+        """Read parameters into this wrapper's parameter data vector, and return it."""
         return self._interface.read_parameters(self.parameters)
 
     def read_calculations(self):
-        """Read calculations into this wrapper's calculations data vector."""
+        """Read calculations into this wrapper's calculations data vector, and return it."""
         return self._interface.read_calculations(self.calculations)
 
     def read_visibilities(self):
-        """Read visibilities into this wrapper's visibilities data vector."""
+        """Read visibilities into this wrapper's visibilities data vector, and return it."""
         return self._interface.read_visibilities(self.visibilities)
 
     def read_holdings(self):
-        """Read holdings into this wrapper's holdings data vector."""
+        """Read holdings into this wrapper's holdings data vector, and return it."""
         return self._interface.read_holdings(self.holdings)
 
     def read_inputs(self):
-        """Read inputs into this wrapper's inputs data vector."""
+        """Read inputs into this wrapper's inputs data vector, and return it."""
         return self._interface.read_inputs(self.inputs)
 
-    def write(self, data=None):
+    def write(self, write_data=None):
         """Write this wrapper's data or the supplied object; return True on success."""
-        if data is None:
+        if write_data is None:
             return self._interface.write(self)
         else:
-            return self._interface.write(data)
+            return self._interface.write(write_data)
 
-    def write_and_read(self, data=None):
+    def write_and_read(self, write_data=None):
         """Write data, refresh this wrapper, and return it."""
-        if data is None:
+        if write_data is None:
             return self._interface.write_and_read(self, self)
         else:
-            return self._interface.write_and_read(data, self)
+            return self._interface.write_and_read(write_data, self)

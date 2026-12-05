@@ -63,3 +63,7 @@ class FakeShiInterface(LuxtronikSmartHomeInterface):
     def write_holdings(self, holdings):
         FakeShiInterface.write_counter += 1
         return True
+
+    def write_and_read(self, write_data, read_data=None):
+        FakeShiInterface.write_counter += 1
+        return self.read(read_data)

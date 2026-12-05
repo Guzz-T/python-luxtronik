@@ -129,6 +129,14 @@ class DataVector:
             safe (bool): If true, prevent fields marked as
                 not secure from being written to.
         """
+        if isinstance(version, bool):
+            LOGGER.warning("A boolean value for 'version' is invalid. "
+                "Maybe the outdated constructor signature 'DataVector(safe)' was used? "
+                f"Use value {version} for parameter 'safe'."
+            )
+            version = LUXTRONIK_VERSION_IGNORE
+            safe = version
+
         self._init_instance(version, safe)
 
         # Create fields depending on the given version

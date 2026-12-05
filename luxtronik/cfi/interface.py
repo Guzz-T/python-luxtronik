@@ -281,21 +281,21 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
 # Read methods ################################################################
 
-    def read(self, data=None):
+    def read(self, read_data=None):
         """
         Read all available data from the heat pump into the provided data vector collection.
         The data vector collection is returned, including when it was created by this method.
 
         Args:
-            data (LuxtronikData | None): Existing data vector collection to update.
+            read_data (LuxtronikData | None): Existing data vector collection to update.
 
         Returns:
-            LuxtronikData | None: The updated or newly created data vector collection,
-                or None if the connection or read operation failed.
+            LuxtronikData: The updated or newly created data vector collection.
         """
-        if data is None:
-            data = LuxtronikData(None, None, None, self.__version, True)
-        return self._with_lock_and_connect(self._read, data)
+        if not isinstance(read_data, LuxtronikData):
+            read_data = LuxtronikData(None, None, None, self.__version, True)
+        self._with_lock_and_connect(self._read, read_data)
+        return read_data
 
     def read_parameters(self, parameters=None):
         """
@@ -305,12 +305,12 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             parameters (Parameters | None): Existing parameter data vector to update.
 
         Returns:
-            Parameters | None: The updated or newly created parameter data vector, or None if
-                the connection or read operation failed.
+            Parameters: The updated or newly created parameter data vector.
         """
-        if parameters is None:
+        if not isinstance(parameters, Parameters):
             parameters = Parameters(self.__version)
-        return self._with_lock_and_connect(self._read_parameters, parameters)
+        self._with_lock_and_connect(self._read_parameters, parameters)
+        return parameters
 
     def read_calculations(self, calculations=None):
         """
@@ -320,12 +320,12 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             calculations (Calculations | None): Existing calculation data vector to update.
 
         Returns:
-            Calculations | None: The updated or newly created calculation data vector, or None if
-                the connection or read operation failed.
+            Calculations: The updated or newly created calculation data vector.
         """
-        if calculations is None:
+        if not isinstance(calculations, Calculations):
             calculations = Calculations(self.__version)
-        return self._with_lock_and_connect(self._read_calculations, calculations)
+        self._with_lock_and_connect(self._read_calculations, calculations)
+        return calculations
 
     def read_visibilities(self, visibilities=None):
         """
@@ -335,12 +335,12 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             visibilities (Visibilities | None): Existing visibility data vector to update.
 
         Returns:
-            Visibilities | None: The updated or newly created visibility data vector, or None if
-                the connection or read operation failed.
+            Visibilities: The updated or newly created visibility data vector.
         """
-        if visibilities is None:
+        if not isinstance(visibilities, Visibilities):
             visibilities = Visibilities(self.__version)
-        return self._with_lock_and_connect(self._read_visibilities, visibilities)
+        self._with_lock_and_connect(self._read_visibilities, visibilities)
+        return visibilities
 
 # Write methods ###############################################################
 
@@ -357,65 +357,102 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             safe (bool): If True, reject writes to fields not marked writable.
 
         Returns:
-            bool | None: True if the parameter was written successfully, False if
-                the write was rejected or failed, or None if the socket operation
-                could not be completed.
+            bool: True if the parameter was written successfully, False if
+                the write was rejected or failed.
         """
-        return self._with_lock_and_connect(self._write_parameter, def_field_name_or_idx, value, safe)
+        result = self._with_lock_and_connect(self._write_parameter, def_field_name_or_idx, value, safe)
+        return result if result is not None else False
 
-    def write(self, parameters):
+    def write_parameters(self, parameters):
         """
         Write all pending parameters to the heat pump.
 
         Args:
-            parameters (Parameters): Parameter data vector containing values to write.
-        """
-        self._with_lock_and_connect(self._write, parameters)
+            parameters (LuxtronikData): Parameter data vector containing values to write.
 
-    def write_and_read(self, parameters, data=None):
+        Returns:
+            bool: True if the write operation was executed, otherwise False.
+        """
+        if not isinstance(parameters, Parameters):
+            LOGGER.error("Provided data is not a Parameters instance.")
+            return False
+
+        result = self._with_lock_and_connect(self._write, parameters)
+        return result if result is not None else False
+
+    def write(self, write_data):
+        """
+        Write all pending parameters to the heat pump.
+
+        Args:
+            write_data (LuxtronikData): Parameter data vector containing values to write.
+
+        Returns:
+            bool: True if the write operation was executed, otherwise False.
+        """
+        if not isinstance(write_data, LuxtronikData):
+            LOGGER.error("Provided data is not a LuxtronikData instance.")
+            return False
+
+        result = self._with_lock_and_connect(self._write, write_data)
+        return result if result is not None else False
+
+    def write_and_read(self, write_data, read_data=None):
         """
         Write pending parameters, then read all available data.
 
         Args:
-            parameters (Parameters): Parameter data vector containing values to write.
-            data (LuxtronikData | None): Existing data vector collection to update.
+            write_data (LuxtronikData): Parameter data vector containing values to write.
+            read_data (LuxtronikData | None): Existing data vector collection to update.
 
         Returns:
-            LuxtronikData | None: The updated or newly created data vector
-                collection, or None if the socket operation could not be completed.
+            LuxtronikData: The updated or newly created data vector collection.
         """
-        if data is None:
-            data = LuxtronikData(None, None, None, self.__version, True)
-        return self._with_lock_and_connect(self._write_and_read, parameters, data)
+        if not isinstance(read_data, LuxtronikData):
+            read_data = LuxtronikData(None, None, None, self.__version, True)
+
+        if not isinstance(write_data, LuxtronikData):
+            LOGGER.error("Provided data is not a LuxtronikData instance.")
+            return read_data
+
+        self._with_lock_and_connect(self._write_and_read, write_data, read_data)
+        return read_data
 
 # Private methods ###############################################################
 
-    def _read(self, data):
+    def _read(self, read_data):
         """Read parameters, calculations, and visibilities into the data vector collection."""
-        self._read_parameters(data.parameters)
-        self._read_calculations(data.calculations)
-        self._read_visibilities(data.visibilities)
-        return data
+        self._read_parameters(read_data.parameters)
+        self._read_calculations(read_data.calculations)
+        self._read_visibilities(read_data.visibilities)
+        return read_data
 
-    def _write_and_read(self, parameters, data):
+    def _write_and_read(self, write_data, read_data):
         """Write pending parameters, then read all data vectors."""
-        self._write(parameters)
-        return self._read(data)
+        self._write(write_data)
+        return self._read(read_data)
 
-    def _write(self, parameters):
+    def _write(self, write_data):
         """Write pending parameter fields."""
-        if not isinstance(parameters, Parameters):
+        if isinstance(write_data, LuxtronikData):
+            write_data = write_data.parameters
+        if not isinstance(write_data, Parameters):
             LOGGER.error("Only parameters are writable!")
-            return
+            return False
         count = 0
-        for definition, field in parameters.items():
+        result = True
+        for definition, field in write_data.items():
             if definition.version.matches(self.__version) and field.write_pending:
-                if self._do_write_field(LUXTRONIK_PARAMETERS_WRITE, \
-                        definition.index, field, parameters.safe):
+                valid = self._do_write_field(LUXTRONIK_PARAMETERS_WRITE, \
+                        definition.index, field, write_data.safe)
+                if valid:
                     count += 1
+                else:
+                    result = False
         LOGGER.info("%s: Write %d parameters", self.__host, count)
         # Give the heat pump a short time to handle the value changes/calculations:
         time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
+        return result
 
     def _do_write_field(self, cmd, index, field, safe=True):
         """
