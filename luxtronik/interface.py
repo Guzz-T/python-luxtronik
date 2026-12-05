@@ -98,13 +98,13 @@ class LuxtronikBaseInterface(ABC):
         pass
 
     @abstractmethod
-    def read(self, data=None):
+    def read(self, read_data=None):
         """
         Read the data of all fields within the data vector collection
         that match the configured controller version.
 
         Args:
-            data (type of the data vector collection | None): Optional existing data vector collection.
+            read_data (type of the data vector collection | None): Optional existing data vector collection.
                 If None is provided, a new instance is created.
 
         Returns:
@@ -114,13 +114,13 @@ class LuxtronikBaseInterface(ABC):
         pass
 
     @abstractmethod
-    def write(self, data):
+    def write(self, write_data):
         """
         Write the data of all fields within the data vector or data vector collection
         that match the configured controller version.
 
         Args:
-            data (type of the data vector collection or data vector):
+            write_data (type of the data vector collection or data vector):
                 The data vector collection or data vector containing field data.
                 If None is provided, the write is aborted.
 

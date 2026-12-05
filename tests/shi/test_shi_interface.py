@@ -766,7 +766,7 @@ class TestLuxtronikSmartHomeInterface:
         self.interface.collect_data_for_write(h)
         assert len(self.interface._blocks_list) == 7
 
-        self.interface.collect_data(d)
+        self.interface.collect_data(d, d)
         assert len(self.interface._blocks_list) == 10
         assert self.interface._blocks_list[7].type_name == "holding"
         assert not self.interface._blocks_list[7].read_not_write
@@ -775,7 +775,7 @@ class TestLuxtronikSmartHomeInterface:
         assert self.interface._blocks_list[9].type_name == "input"
         assert self.interface._blocks_list[9].read_not_write
 
-        self.interface.collect_data(None)
+        self.interface.collect_data(None, None)
         assert len(self.interface._blocks_list) == 10
 
         self.interface.send()
@@ -886,12 +886,12 @@ class TestLuxtronikSmartHomeInterface:
 
         # write and read vector with error
         field_2.value = 20
-        success = self.interface.write_and_read_holdings(vector)
-        assert not success
+        v = self.interface.write_and_read_holdings(vector)
+        assert v is not vector
 
         # write and read None
-        success = self.interface.write_and_read_holdings(4)
-        assert not success
+        v = self.interface.write_and_read_holdings(4, vector)
+        assert v is vector
 
         FakeModbus.result = True
 
@@ -917,10 +917,10 @@ class TestLuxtronikSmartHomeInterface:
         assert not success
 
         # write and read none
-        success = self.interface.write_and_read_holdings(None)
-        assert not success
-        success = self.interface.write_and_read_holdings(18)
-        assert not success
+        v = self.interface.write_and_read_holdings(None, None)
+        assert isinstance(v, Holdings)
+        v = self.interface.write_and_read_holdings(18, None)
+        assert isinstance(v, Holdings)
 
     def test_create_input(self):
 
@@ -1086,16 +1086,17 @@ class TestLuxtronikSmartHomeInterface:
 
         # write and read data with error
         field_2.value = 20
-        success = self.interface.write_and_read_data(data)
-        assert not success
+        d = self.interface.write_and_read_data(data, data)
+        assert d is data
 
         field_2.value = 20
-        success = self.interface.write_and_read(data)
-        assert not success
+        d = self.interface.write_and_read(data)
+        assert d is not data
+        assert isinstance(d, LuxtronikSmartHomeData)
 
         # write and read None
-        success = self.interface.write_and_read(None)
-        assert not success
+        d = self.interface.write_and_read(None, None)
+        assert isinstance(d, LuxtronikSmartHomeData)
 
         FakeModbus.result = True
 
@@ -1110,12 +1111,12 @@ class TestLuxtronikSmartHomeInterface:
 
         # write and read data
         field_2.value = 20
-        success = self.interface.write_and_read_data(data)
-        assert success
+        d = self.interface.write_and_read_data(data, data)
+        assert d is data
 
         field_2.value = 20
-        success = self.interface.write_and_read(data)
-        assert success
+        success = self.interface.write_and_read(data, data)
+        assert d is data
 
         # write none
         success = self.interface.write_data(None)
@@ -1125,11 +1126,11 @@ class TestLuxtronikSmartHomeInterface:
         assert not success
 
         # write and read none
-        success = self.interface.write_and_read_data(None)
-        assert not success
+        d = self.interface.write_and_read_data(None, None)
+        assert isinstance(d, LuxtronikSmartHomeData)
 
-        success = self.interface.write_and_read(None)
-        assert not success
+        d = self.interface.write_and_read(None, None)
+        assert isinstance(d, LuxtronikSmartHomeData)
 
     def test_raw(self):
         FakeModbus.result = False
