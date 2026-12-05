@@ -724,46 +724,48 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         """
         self._collect_fields(self._blocks_list, inputs, self.inputs, READ)
 
-    def collect_data_for_read(self, data):
+    def collect_data_for_read(self, read_data):
         """
         Schedule fields valid for the configured version from all data vectors
         in the collection for reading.
 
         Args:
-            data (LuxtronikSmartHomeData): The data vector collection containing field data.
+            read_data (LuxtronikSmartHomeData): The data vector collection containing field data.
                 If None is provided, nothing is collected.
         """
-        if not isinstance(data, LuxtronikSmartHomeData):
+        if not isinstance(read_data, LuxtronikSmartHomeData):
             return
-        self.collect_holdings_for_read(data.holdings)
-        self.collect_inputs(data.inputs)
+        self.collect_holdings_for_read(read_data.holdings)
+        self.collect_inputs(read_data.inputs)
 
-    def collect_data_for_write(self, data):
+    def collect_data_for_write(self, write_data):
         """
         Collect pending, writable holdings fields in the data collection that
         are valid for the configured version.
 
         Args:
-            data (LuxtronikSmartHomeData): The data vector collection containing field data.
+            write_data (LuxtronikSmartHomeData): The data vector collection containing field data to write.
                 If None is provided, nothing is collected.
         """
-        if not isinstance(data, LuxtronikSmartHomeData):
+        if not isinstance(write_data, LuxtronikSmartHomeData):
             return
-        self.collect_holdings_for_write(data.holdings)
+        self.collect_holdings_for_write(write_data.holdings)
 
-    def collect_data(self, data):
+    def collect_data(self, write_data, read_data):
         """
         Schedule pending, writable holdings fields valid for the configured
         version for writing, then valid holdings and inputs for reading.
 
         Args:
-            data (LuxtronikSmartHomeData): The data vector collection containing field data.
-                If None is provided, nothing is collected.
+            write_data (LuxtronikSmartHomeData): The data vector collection containing field data to write.
+            read_data (LuxtronikSmartHomeData): The data vector collection containing field data to read.
         """
-        if not isinstance(data, LuxtronikSmartHomeData):
+        if not isinstance(write_data, LuxtronikSmartHomeData):
             return
-        self.collect_data_for_write(data)
-        self.collect_data_for_read(data)
+        if not isinstance(read_data, LuxtronikSmartHomeData):
+            return
+        self.collect_data_for_write(write_data)
+        self.collect_data_for_read(read_data)
 
     def send(self):
         """
@@ -882,9 +884,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         self.send()
         return holdings
 
-    def write_holding(self, def_field_name_or_idx, data=None, safe=True):
+    def write_holding(self, def_field_name_or_idx, value=None, safe=True):
         """
-        Write the provided data, or the field's pending data if no value is supplied.
+        Write the provided value, or the field's pending data if no value is supplied.
 
         The field may correspond to multiple registers and can be specified by
         name (str), register index (int), or directly as a field or definition object.
@@ -895,17 +897,14 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         Args:
             def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
                 Field name, register index, field object or definition object.
-            data (any): Optional value to assign to the field before writing.
+            value (any): Optional value to assign to the field before writing.
             safe (bool): If True, aborts when the field is marked as non-writable.
 
         Returns:
-            Base | None: The written field object, or None if the write failed.
-                None is also returned if the field has no pending data and no
-                value was supplied, or if it cannot be collected.
+            bool: True if the write was successful, False otherwise.
         """
-        field = self.collect_holding_for_write(def_field_name_or_idx, data, safe)
-        success = self.send()
-        return field if success else None
+        self.collect_holding_for_write(def_field_name_or_idx, value, safe)
+        return self.send()
 
     def write_holdings(self, holdings):
         """
@@ -925,24 +924,29 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         self.collect_holdings_for_write(holdings)
         return self.send()
 
-    def write_and_read_holdings(self, holdings):
+    def write_and_read_holdings(self, write_holdings, read_holdings=None):
         """
         Write pending data for writable holdings fields valid for the configured
         version, then read valid holdings fields.
 
         Args:
-            holdings (Holdings): The holdings object containing field data.
-                If None is provided, the write and read is aborted.
+            write_holdings (Holdings): The holdings object containing field data to write.
+            read_holdings (Holdings | None): The holdings object containing field data to read.
 
         Returns:
-            bool: True if no errors occurred, otherwise False.
+            Holdings: The provided or newly created holdings object.
         """
-        if not isinstance(holdings, Holdings):
-            LOGGER.warning("Abort write and read! No data to write provided.")
-            return False
+        if not isinstance(read_holdings, Holdings):
+            read_holdings = self.create_holdings(SAFE)
 
-        self.collect_holdings(holdings)
-        return self.send()
+        if not isinstance(write_holdings, Holdings):
+            LOGGER.warning("Abort write and read! No data to write provided.")
+            return read_holdings
+
+        self.collect_holdings_for_write(write_holdings)
+        self.collect_holdings_for_read(read_holdings)
+        self.send()
+        return read_holdings
 
 
 # Input methods ###############################################################
@@ -1070,62 +1074,69 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         """
         return LuxtronikSmartHomeData.empty(self.__version, safe)
 
-    def read_data(self, data=None):
+    def read_data(self, read_data=None):
         """
         Read fields valid for the configured version in the supplied or newly
         created data vector collection.
 
         Args:
-            data (LuxtronikSmartHomeData | None): Optional existing data vector collection.
+            read_data (LuxtronikSmartHomeData | None): Optional existing data vector collection.
                 If None is provided, a new instance is created.
 
         Returns:
             LuxtronikSmartHomeData: The passed / created data vector collection.
         """
-        if not isinstance(data, LuxtronikSmartHomeData):
-            data = LuxtronikSmartHomeData(None, None, self.__version, SAFE)
+        if not isinstance(read_data, LuxtronikSmartHomeData):
+            read_data = LuxtronikSmartHomeData(None, None, self.__version, SAFE)
 
-        self.collect_data_for_read(data)
+        self.collect_data_for_read(read_data)
         self.send()
-        return data
+        return read_data
 
-    def write_data(self, data):
+    def write_data(self, write_data):
         """
         Write pending data for writable holdings fields valid for the configured
         version in the data vector collection.
 
         Args:
-            data (LuxtronikSmartHomeData): The data vector collection containing field data.
+            write_data (LuxtronikSmartHomeData): The data vector collection containing field data.
                 If None is provided, the write is aborted.
 
         Returns:
             bool: True if no errors occurred, otherwise False.
         """
-        if not isinstance(data, LuxtronikSmartHomeData):
+        if not isinstance(write_data, LuxtronikSmartHomeData):
             LOGGER.warning("Abort write! No data to write provided.")
             return False
 
-        self.collect_data_for_write(data)
+        self.collect_data_for_write(write_data)
         return self.send()
 
-    def write_and_read_data(self, data):
+    def write_and_read_data(self, write_data, read_data=None):
         """
         Write pending data for writable holdings fields valid for the configured
         version, then read valid holdings and inputs in the data vector collection.
 
         Args:
-            data (LuxtronikSmartHomeData): The data vector collection containing field data.
-                If None is provided, the write and read is aborted.
+            write_data (LuxtronikSmartHomeData): The data vector collection containing field data.
+                If None is provided, the write is aborted.
+            read_data (LuxtronikSmartHomeData | None): Optional existing data vector collection.
+                If None is provided, a new instance is created.
 
         Returns:
-            bool: True if no errors occurred, otherwise False.
+            LuxtronikSmartHomeData: The provided or newly created data vector collection.
         """
-        if not isinstance(data, LuxtronikSmartHomeData):
-            LOGGER.warning("Abort write and read! No data to write provided.")
-            return False
+        if not isinstance(read_data, LuxtronikSmartHomeData):
+            read_data = LuxtronikSmartHomeData(None, None, self.__version, SAFE)
 
-        self.collect_data(data)
-        return self.send()
+        if not isinstance(write_data, LuxtronikSmartHomeData):
+            LOGGER.warning("Abort write and read! No data to write provided.")
+            return read_data
+
+        self.collect_data_for_write(write_data)
+        self.collect_data_for_read(read_data)
+        self.send()
+        return read_data
 
 
 # Debug methods ###############################################################
@@ -1193,23 +1204,23 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 # Be careful with method names!
 # Identical named methods could be overridden in a derived class.
 
-    def read(self, data=None):
+    def read(self, read_data=None):
         """
         Calls `read_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
         """
-        return self.read_data(data)
+        return self.read_data(read_data)
 
-    def write(self, data):
+    def write(self, write_data):
         """
         Calls `write_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
         """
-        return self.write_data(data)
+        return self.write_data(write_data)
 
-    def write_and_read(self, data):
+    def write_and_read(self, write_data, read_data=None):
         """
         Calls `write_and_read_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
         """
-        return self.write_and_read_data(data)
+        return self.write_and_read_data(write_data, read_data)

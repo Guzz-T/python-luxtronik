@@ -20,6 +20,8 @@ from tests.fake import (
 @patch("luxtronik.LuxtronikSocketInterface.read_parameters", FakeSocketInterface.read_parameters)
 @patch("luxtronik.LuxtronikSocketInterface.read_visibilities", FakeSocketInterface.read_visibilities)
 @patch("luxtronik.LuxtronikSocketInterface.read_calculations", FakeSocketInterface.read_calculations)
+@patch("luxtronik.LuxtronikSocketInterface.write_parameters", FakeSocketInterface.write_parameters)
+@patch("luxtronik.LuxtronikSocketInterface.write", FakeSocketInterface.write)
 @patch("luxtronik.LuxtronikSmartHomeInterface", FakeShiInterface)
 @patch("luxtronik.LuxtronikSmartHomeInterface.read_inputs", FakeShiInterface.read_inputs)
 @patch("luxtronik.LuxtronikSmartHomeInterface.read_holdings", FakeShiInterface.read_holdings)
@@ -75,7 +77,7 @@ class TestLuxtronik:
 
         p = Parameters()
         result = lux.write_all(p)
-        assert result
+        assert result is True
         assert FakeSocketInterface.write_counter == 1
         assert FakeShiInterface.write_counter == 0
 
@@ -88,7 +90,7 @@ class TestLuxtronik:
 
         h = Holdings()
         result = lux.write_all(h)
-        assert result
+        assert result is True
         assert FakeSocketInterface.write_counter == 2
         assert FakeShiInterface.write_counter == 1
 
@@ -100,12 +102,12 @@ class TestLuxtronik:
 
         a = LuxtronikData()
         result = lux.write(a)
-        assert result
+        assert result is True
         assert FakeSocketInterface.write_counter == 3
         assert FakeShiInterface.write_counter == 2
 
         result = lux.write_all(None)
-        assert not result
+        assert result is False
         assert FakeSocketInterface.write_counter == 3
         assert FakeShiInterface.write_counter == 2
 
