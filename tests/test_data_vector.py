@@ -19,7 +19,7 @@ def_list = [
 TEST_DEFINITIONS = LuxtronikDefinitionsList(def_list, 'foo', 100, 'INT32')
 
 
-class ObsoleteDataVector(DataVector):
+class CustomDataVector(DataVector):
 
     name = "Obsolete"
     definitions = TEST_DEFINITIONS
@@ -40,9 +40,16 @@ class TestDataVector:
     ])
     def test_obsolete(self, name, exception_expected):
         """Test cases for initialization"""
-        obsolete = ObsoleteDataVector()
+        obsolete = CustomDataVector()
         try:
             obsolete.get(name)
             assert not exception_expected
         except KeyError:
             assert exception_expected
+
+    def test_outdated_constructor(self):
+        """Test that the deprecated constructor signature raises a warning"""
+        vector = CustomDataVector(True)
+        assert vector.safe is True
+        vector = CustomDataVector(False)
+        assert vector.safe is False
