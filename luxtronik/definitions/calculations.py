@@ -2761,7 +2761,7 @@ CALCULATIONS_DEFINITIONS_LIST: Final = [
             "Signal to the room thermostat to switch between heating and cooling. "
             "If the expansion board is installed, "
             "this signal comes from calculation 140 `ID_WEB_FP3out`.\n\n"
-            "TODO: Provisional new description based on #180"
+            "TODO: Provisional new description based on Bouni/python-luxtronik#180"
         )
     },
     {
@@ -2785,7 +2785,7 @@ CALCULATIONS_DEFINITIONS_LIST: Final = [
         "unit": '',
         "description": (
             "Time in seconds until cooling is enabled\n\n"
-            "TODO: Provisional new description based on #180"
+            "TODO: Provisional new description based on Bouni/python-luxtronik#180"
         )
     },
     {
