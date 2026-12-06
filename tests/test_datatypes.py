@@ -197,6 +197,72 @@ class TestBase:
     # luxtronik.datatypes.Celsius("").from_heatpump(luxtronik.datatypes.Celsius("").to_heatpump(0.11))
 
 
+class TestMeasurementType:
+    """Test suite for legacy measurement types."""
+
+    def test_measurement_type(self):
+        expected_types = {
+            Base: None,
+            BitMaskBase: None,
+            SelectionBase: None,
+            ScalingBase: None,
+            Celsius: "celsius",
+            Bool: "boolean",
+            Frequency: "Hz",
+            Seconds: "seconds",
+            IPv4Address: "ipaddress",
+            Timestamp: "timestamp",
+            Errorcode: "errorcode",
+            Kelvin: "kelvin",
+            Pressure: "bar",
+            Percent: "percent",
+            Percent2: "percent",
+            Speed: "rpm",
+            Power: "W",
+            PowerKW: "kW",
+            Energy: "energy",
+            Energy2: "energy",
+            Voltage: "voltage",
+            Voltage2: "voltage",
+            Hours: "hours",
+            HoursUInt32: "hours",
+            Hours2: "hours",
+            Minutes: "minutes",
+            Flow: "flow",
+            Level: "level",
+            Count: "count",
+            Character: "character",
+            Version: "version",
+            MajorMinorVersion: "version",
+            FullVersion: "version",
+            Icon: "icon",
+            HeatingMode: "selection",
+            CoolingMode: "selection",
+            HotWaterMode: "selection",
+            PoolMode: "selection",
+            MixedCircuitMode: "selection",
+            SolarMode: "selection",
+            VentilationMode: "selection",
+            HeatpumpCode: "selection",
+            BivalenceLevel: "selection",
+            OperationMode: "selection",
+            SwitchoffFile: "selection",
+            MainMenuStatusLine1: "selection",
+            MainMenuStatusLine2: "selection",
+            SecOperationMode: "selection",
+            AccessLevel: "selection",
+            TimerProgram: "selection",
+            TimeOfDay: "timeofday",
+            TimeOfDay2: "timeofday2",
+            Unknown: None,
+        }
+        for datatype, expected_type in expected_types.items():
+            assert datatype.measurement_type == expected_type
+
+    def test_measurement_type_is_available_on_instances(self):
+        assert Celsius("celsius").measurement_type == "celsius"
+
+
 class TestSelectionBase:
     """Test suite for SelectionBase data type"""
 

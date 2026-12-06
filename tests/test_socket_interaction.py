@@ -3,7 +3,7 @@
 import unittest.mock as mock
 import socket
 
-from luxtronik import Luxtronik, LuxtronikSocketInterface, Parameters, Calculations, Visibilities
+from luxtronik import Luxtronik, LuxtronikData,  LuxtronikSocketInterface, Parameters, Calculations, Visibilities
 from luxtronik.collections import integrate_data
 from tests.fake import (
     fake_create_connection,
@@ -101,19 +101,20 @@ class TestSocketInteraction:
         p[1].write_pending = True
         p[2].raw = 200
         p[2].write_pending = True
-        lux.write(p)
+        lux.write_parameters(p)
         s = FakeSocket.last_instance
         assert s.written_values[1] == 100
         assert s.written_values[2] == 200
         assert not p[1].write_pending
         assert not p[2].write_pending
 
-        p = Parameters()
+        d = LuxtronikData()
+        p = d.parameters
         p[3].raw = 300
         p[3].write_pending = True
         p[4].raw = "test"
         p[4].write_pending = True
-        d = lux.write_and_read(p)
+        d = lux.write_and_read(d, d)
         s = FakeSocket.last_instance
         assert s.written_values[3] == 300
         # Make sure that the non-int value is not written:
@@ -169,7 +170,6 @@ class TestSocketInteraction:
         assert s.written_values[74] == 660 # value in user format
         assert not p.write_pending
         p.raw = 'bar'
-        print(p.raw)
         p.write_pending = True
         result = lux.write_parameter(p) # Value invalid
         s = FakeSocket.last_instance
@@ -191,7 +191,7 @@ class TestSocketInteraction:
         FakeSocket.force_recv_result = b''
 
         p = lux.read_parameters()
-        assert p is None
+        assert isinstance(p, Parameters)
 
         FakeSocket.force_recv_result = None
 
@@ -270,31 +270,31 @@ class TestSocketInteraction:
         lux = LuxtronikSocketInterface(host, port)
 
         p = lux.read_parameters()
-        assert p is not None
+        assert isinstance(p, Parameters)
 
         FakeSocket.create_connection_exception = socket.gaierror
 
         p = lux.read_parameters()
-        assert p is None
+        assert isinstance(p, Parameters)
 
         FakeSocket.create_connection_exception = socket.timeout
 
         p = lux.read_parameters()
-        assert p is None
+        assert isinstance(p, Parameters)
 
         FakeSocket.create_connection_exception = ConnectionRefusedError
 
         p = lux.read_parameters()
-        assert p is None
+        assert isinstance(p, Parameters)
 
         FakeSocket.create_connection_exception = OSError
 
         p = lux.read_parameters()
-        assert p is None
+        assert isinstance(p, Parameters)
 
         FakeSocket.create_connection_exception = ValueError
 
         p = lux.read_parameters()
-        assert p is None
+        assert isinstance(p, Parameters)
 
         FakeSocket.create_connection_exception = None

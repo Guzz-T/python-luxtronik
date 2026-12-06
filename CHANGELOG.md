@@ -23,7 +23,8 @@ is required for this. See the README for further information. [#190]
 - The values to be written are stored directly in the fields instead
 of in a separate queue. [#221, #237]
 - The field objects now provide `datatype_class` and `datatype_unit`
-instead of `measurement_type`
+instead of `measurement_type`. The legacy `measurement_type` is still
+available for the time being. [Guzz-T/python-luxtronik#99]
 - Name and describe SHI inputs of firmware V3.92.3: `calculated_max_flow_temp`
 (`113`), `operating_hours_cooling` (`410`), `operating_hours_solar` (`416`),
 `hot_water_extra_setpoint`, `hot_water_extra_duration` and

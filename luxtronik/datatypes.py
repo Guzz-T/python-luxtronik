@@ -13,6 +13,35 @@ from functools import total_ordering
 
 LOGGER = logging.getLogger(__name__)
 
+_MEASUREMENT_TYPE_BY_DATATYPE = {
+    ("selection", None): "selection",
+    ("temperature", "°C"): "celsius",
+    ("boolean", None): "boolean",
+    ("frequency", "Hz"): "Hz",
+    ("timespan", "s"): "seconds",
+    ("ipv4_address", None): "ipaddress",
+    ("timestamp", None): "timestamp",
+    ("errorcode", None): "errorcode",
+    ("temperature", "K"): "kelvin",
+    ("pressure", "bar"): "bar",
+    ("percent", "%"): "percent",
+    ("speed", "rpm"): "rpm",
+    ("power", "W"): "W",
+    ("power", "kW"): "kW",
+    ("energy", "kWh"): "energy",
+    ("voltage", "V"): "voltage",
+    ("timespan", "h"): "hours",
+    ("timespan", "min"): "minutes",
+    ("flow", "l/h"): "flow",
+    ("level", None): "level",
+    ("count", None): "count",
+    ("character", None): "character",
+    ("version", None): "version",
+    ("icon", None): "icon",
+    ("timeofday", None): "timeofday",
+    ("timeofday2", None): "timeofday2",
+}
+
 
 @total_ordering
 class Base:
@@ -57,8 +86,17 @@ class Base:
 
     @classproperty
     def unit(cls):
-        """Return the data type's unit."""
+        """Return the legacy unit for this data type."""
         return cls.datatype_unit
+
+    @classproperty
+    def measurement_type(cls):
+        """Return the legacy measurement type for this data type."""
+        if cls is SelectionBase:
+            return None
+        return _MEASUREMENT_TYPE_BY_DATATYPE.get(
+            (cls.datatype_class, cls.datatype_unit), None
+        )
 
     @property
     def name(self):
