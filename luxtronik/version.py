@@ -43,6 +43,13 @@ class VER_NONE(metaclass=CustomStrMeta):
 # Version methods
 ###############################################################################
 
+def _normalize_version_tuple(version):
+    """Expand or truncate a tuple of integers to exactly four components."""
+    if not isinstance(version, tuple) or not all(type(part) is int for part in version):
+        return None
+    return (version + (0, 0, 0, 0))[:4]
+
+
 def parse_version(version):
     """
     Parse a version string into a tuple with exactly 4 integers.
@@ -63,16 +70,14 @@ def parse_version(version):
     Returns:
         tuple[int, int, int, int] | None: Parsed version tuple, or None if invalid.
     """
-    if isinstance(version, tuple) and all(type(p) is int for p in version):
-        return (version + (0, 0, 0, 0))[:4]
+    if isinstance(version, tuple):
+        return _normalize_version_tuple(version)
     elif isinstance(version, str):
         version = version.replace('v', '').replace('V', '')
         parts = version.strip().split(VERSION_DELIMITER)
         if not parts or any(not p.isdigit() for p in parts):
             return None
-        nums = [int(p) for p in parts]
-        nums = (nums + [0, 0, 0, 0])[:4]
-        return tuple(nums)
+        return _normalize_version_tuple(tuple(int(part) for part in parts))
     else:
         return None
 
