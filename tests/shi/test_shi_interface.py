@@ -430,6 +430,7 @@ class TestLuxtronikSmartHomeInterface:
         valid = self.interface._prepare_write_field(definition, field, False, None)
         assert not valid
         assert field.raw == 7
+        assert field.write_pending is False
 
         # supported valid write with data
         field.raw = 8
@@ -437,6 +438,7 @@ class TestLuxtronikSmartHomeInterface:
         valid = self.interface._prepare_write_field(definition, field, False, 9)
         assert valid
         assert field.value == 9
+        assert field.write_pending is True
 
         # supported invalid write via data
         field.raw = []
@@ -444,6 +446,7 @@ class TestLuxtronikSmartHomeInterface:
         valid = self.interface._prepare_write_field(definition, field, False, None)
         assert not valid
         assert field.raw == []
+        assert field.write_pending is True
 
         definition = HOLDINGS_DEFINITIONS[3]
         field = definition.create_field()
@@ -877,8 +880,10 @@ class TestLuxtronikSmartHomeInterface:
 
         # write vector with error
         field_2.value = 20
+        assert field_2.write_pending is True
         success = self.interface.write_holdings(vector)
         assert success is False
+        assert field_2.write_pending is False
 
         # write None
         success = self.interface.write_holdings(2)
@@ -886,9 +891,11 @@ class TestLuxtronikSmartHomeInterface:
 
         # write and read vector with error
         field_2.value = 20
+        assert field_2.write_pending is True
         v = self.interface.write_and_read_holdings(vector)
         assert v is not vector
         assert isinstance(v, Holdings)
+        assert field_2.write_pending is False
 
         # write and read None
         v = self.interface.write_and_read_holdings(4, vector)
@@ -903,14 +910,18 @@ class TestLuxtronikSmartHomeInterface:
 
         # write vector
         field_2.value = 20
+        assert field_2.write_pending is True
         success = self.interface.write_holdings(vector)
         assert success is True
+        assert field_2.write_pending is False
 
         # write and read vector
         field_2.value = 20
+        assert field_2.write_pending is True
         v = self.interface.write_and_read_holdings(vector)
         assert v is not vector
         assert isinstance(v, Holdings)
+        assert field_2.write_pending is False
 
         # write none
         success = self.interface.write_holdings(None)
