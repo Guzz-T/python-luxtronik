@@ -311,7 +311,7 @@ def resolve_version_input(version_input=LUXTRONIK_VERSION_DETECT):
     if version_input is VER_NONE:
         return VER_NONE, False
     elif isinstance(version_input, str):
-        version_lower = version_input.lower()
+        version_lower = version_input.strip().lower()
         if version_lower == LUXTRONIK_VERSION_DETECT:
             # Set the second output parameter to True to start auto-detect
             return VER_NONE, True
