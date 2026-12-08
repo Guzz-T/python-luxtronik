@@ -455,7 +455,10 @@ class IPv4Address(Base):
         """Convert a dotted IPv4 address to its packed integer representation."""
         if not isinstance(value, str):
             return None
-        return struct.unpack(">i", socket.inet_aton(value))[0]
+        try:
+            return struct.unpack(">i", socket.inet_aton(value))[0]
+        except OSError:
+            return None
 
 
 class Timestamp(Base):
