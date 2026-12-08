@@ -250,8 +250,12 @@ class SelectionBase(Base):
             code, _ = cls.sanitize_option(code)
             if code == value:
                 return index
-        if value_is_str and value.startswith(cls.unknown_prefix.lower()):
-            return int(value.split(cls.unknown_delimiter.lower())[1])
+        unknown_prefix = cls.unknown_prefix.lower() + cls.unknown_delimiter.lower()
+        if value_is_str and value.startswith(unknown_prefix):
+            try:
+                return int(value[len(unknown_prefix):])
+            except ValueError:
+                return None
         if isinstance(value, (int, float)) or (value_is_str and value.isdigit()):
             return int(value)
         return None
