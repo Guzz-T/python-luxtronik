@@ -565,7 +565,12 @@ class LuxtronikDefinitionsList:
             If multiple definitions have been added for the same index/name,
             the last added takes precedence.
         """
-        definition = LuxtronikDefinition(data_dict, self._name, self._offset)
+        definition = LuxtronikDefinition(
+            data_dict,
+            self._name,
+            self._offset,
+            self._default_data_type
+        )
         if not definition.valid:
             return None
         self._add(definition)

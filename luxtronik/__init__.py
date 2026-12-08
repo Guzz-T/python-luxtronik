@@ -99,21 +99,8 @@ class LuxtronikAllData(LuxtronikData, LuxtronikSmartHomeData):
         """
         obj = cls.__new__(cls)
         version, _ = resolve_version_input(version) # no auto-detect possible here
-        LuxtronikData.empty(
-            obj,
-            Parameters.empty(version, safe),
-            Calculations.empty(version),
-            Visibilities.empty(version),
-            version,
-            safe
-        )
-        LuxtronikSmartHomeData.empty(
-            obj,
-            Holdings.empty(version, safe),
-            Inputs.empty(version),
-            version,
-            safe
-        )
+        LuxtronikData.empty(obj, version, safe)
+        LuxtronikSmartHomeData.empty(obj, version, safe)
         return obj
 
     def get_firmware_version(self):

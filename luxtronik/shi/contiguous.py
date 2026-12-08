@@ -262,6 +262,7 @@ class ContiguousDataBlockList:
     def clear(self):
         """Remove all blocks."""
         self._blocks = []
+        self._can_add = True
 
     def __iter__(self):
         """Iterate over the blocks in order."""
