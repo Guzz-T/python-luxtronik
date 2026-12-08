@@ -21,7 +21,7 @@ def get_port_from_ip_string(args, default_port):
     """Return the custom port string in the IP argument, or the supplied default."""
     vals = args.ip.split(":")
     if len(vals) > 1:
-        return vals[1]
+        return int(vals[1])
     else:
         return default_port
 
