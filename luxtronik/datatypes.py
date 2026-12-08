@@ -480,7 +480,12 @@ class Timestamp(Base):
         """Convert a datetime value to a Unix timestamp."""
         if not isinstance(value, (int, float, datetime.datetime)):
             return None
-        return datetime.datetime.timestamp(value)
+        if not isinstance(value, datetime.datetime):
+            return value
+        epoch = datetime.datetime.fromtimestamp(0)
+        if value.date() == epoch.date():
+            return (value - epoch).total_seconds()
+        return value.timestamp()
 
 
 class Errorcode(SelectionBase):
