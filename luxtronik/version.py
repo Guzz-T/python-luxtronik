@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 import operator
+from typing import Callable
+
 from luxtronik.constants import (
     LUXTRONIK_VERSION_DETECT,
     LUXTRONIK_VERSION_LATEST,
@@ -179,12 +181,28 @@ def get_until_requirement_str(version_str):
     return get_op_func_str(operator.le) + version_str
 
 
+def _normalize_requirement_list(requirements_list):
+    """Convert string, iterable or None input into a list of requirement strings."""
+    if isinstance(requirements_list, str):
+        for delimiter in REQUIREMENT_DELIMITERS:
+            requirements_list = requirements_list.replace(delimiter, "#")
+        return [requirement for requirement in requirements_list.split("#") if requirement]
+    if requirements_list is None:
+        return []
+    if isinstance(requirements_list, list):
+        return requirements_list.copy()
+    try:
+        return list(requirements_list)
+    except TypeError:
+        return []
+
+
 @dataclass(frozen=True)
 class VersionRequirement:
     """One parsed comparison between a controller version and a required version."""
 
-    op_func: callable
-    version_requirement: tuple[int, ...]
+    op_func: Callable | None
+    version_requirement: tuple[int, ...] | None
 
     @classmethod
     def from_string(cls, requirement_str):
@@ -253,13 +271,7 @@ class VersionRequirements:
             When `requirements_list` is a list and `since` or `until` is provided,
             the corresponding requirement is appended to that list.
         """
-        if isinstance(requirements_list, str):
-          for d in REQUIREMENT_DELIMITERS:
-              requirements_list = requirements_list.replace(d, "#")
-          requirements_list = requirements_list.split("#")
-
-        if requirements_list is None:
-            requirements_list = []
+        requirements_list = _normalize_requirement_list(requirements_list)
         if isinstance(since, str) and since:
             requirements_list += [get_since_requirement_str(since)]
         if isinstance(until, str) and until:
