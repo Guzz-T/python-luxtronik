@@ -104,7 +104,7 @@ def parse_version_requirement(requirement_str):
     op_func = None
     for op in VALID_OPERATORS:
         if requirement_str.startswith(op):
-            requirement_str = requirement_str.replace(op, "").strip()
+            requirement_str = requirement_str[len(op):].strip()
             op_func = OPERATORS[op]
 
             version_requirement = parse_version(requirement_str)
@@ -160,7 +160,7 @@ def version_in_range(version, since=None, until=None):
 
 def get_version_str(version_tuple):
     """Format a version tuple or version sentinel as a string."""
-    if version_tuple in {VER_IGNORE, VER_NONE}:
+    if version_tuple is VER_IGNORE or version_tuple is VER_NONE:
         return str(version_tuple)
     return VERSION_DELIMITER.join(map(str, version_tuple))
 
