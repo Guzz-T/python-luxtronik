@@ -299,6 +299,9 @@ class TestSelectionBase:
         assert a.to_heatpump("a") is None
         assert a.to_heatpump("Unknown_214") == 214
         assert a.to_heatpump("unknown_215") == 215
+        assert a.to_heatpump("Unknown_-1") is None
+        assert a.to_heatpump("Unknown_x") is None
+        assert a.to_heatpump("Unknown") is None
         assert a.to_heatpump(0) == 0
         assert a.to_heatpump("1") == 1
         assert a.to_heatpump(2.3) == 2
@@ -683,6 +686,8 @@ class TestIPv4Address:
         assert IPv4Address.to_heatpump("192.168.0.1") == -1062731775
         assert IPv4Address.to_heatpump("255.255.255.0") == -256
         assert IPv4Address.to_heatpump("255.255.255.255") == -1
+        assert IPv4Address.to_heatpump("bad") is None
+        assert IPv4Address.to_heatpump("999.999.999.999") is None
         assert IPv4Address.to_heatpump(1) is None
         assert IPv4Address.to_heatpump(None) is None
 
