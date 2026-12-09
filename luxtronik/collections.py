@@ -344,8 +344,8 @@ class LuxtronikFieldsDictionary:
         if isinstance(def_field_name_or_idx, Base):
             return any(def_field_name_or_idx is field for field in self._field_lookup.values())
         elif isinstance(def_field_name_or_idx, LuxtronikDefinition):
-            # speed-up the look-up by search only the name-dict
-            return def_field_name_or_idx.name in self._def_lookup._name_dict
+            # Speed up lookup by searching directly the field dictionary.
+            return def_field_name_or_idx in self._field_lookup
         else:
             return def_field_name_or_idx in self._def_lookup
 
