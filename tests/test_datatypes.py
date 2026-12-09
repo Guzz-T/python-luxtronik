@@ -725,6 +725,8 @@ class TestTimestamp:
         a = Timestamp("")
         assert a.to_heatpump(None) is None
         assert a.to_heatpump("a") is None
+        assert a.to_heatpump(1) == 1
+        assert a.to_heatpump(1.5) == 1.5
         assert a.to_heatpump(datetime.datetime.fromtimestamp(0)) == 0
         assert a.to_heatpump(datetime.datetime.fromtimestamp(1)) == 1
         # pylint: disable=fixme
