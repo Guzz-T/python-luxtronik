@@ -40,6 +40,7 @@ class TestVersion:
             ("V3.2.1",      (3, 2, 1, 0)),
             ("v1.2.3.4.5",  (1, 2, 3, 4)),
             ("a.b",         None),
+            ("v 3.2",       (3, 2, 0, 0)),
             ("hello",       None),
             ("foo.bar",     None),
             ("1_2",         None),
@@ -285,6 +286,7 @@ class TestResolve:
         [
             ((1, 3, 4),                (1, 3, 4, 0),             False),
             ("5.3.1",                  (5, 3, 1, 0),             False),
+            (" detect ",               VER_NONE,                 True),
             (LUXTRONIK_LATEST_VERSION, LUXTRONIK_LATEST_VERSION, False),
             (LUXTRONIK_VERSION_DETECT, VER_NONE,                 True),
             (LUXTRONIK_VERSION_LATEST, LUXTRONIK_LATEST_VERSION, False),
