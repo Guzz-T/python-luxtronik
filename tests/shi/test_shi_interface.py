@@ -8,7 +8,7 @@ from luxtronik.constants import (
 from luxtronik.collections import get_and_check_def, get_check_and_create_def_field_pair
 from luxtronik.datatypes import Base, Unknown, FullVersion
 from luxtronik.definitions import LuxtronikDefinition
-from luxtronik.version import VER_IGNORE
+from luxtronik.version import VER_IGNORE, VER_NONE
 
 from luxtronik.shi.constants import LUXTRONIK_FIRST_VERSION_WITH_SHI
 
@@ -25,6 +25,7 @@ from luxtronik.shi import (
     HOLDINGS_DEFINITIONS,
     Holdings,
     INPUTS_DEFINITIONS,
+    Inputs,
     LuxtronikSmartHomeData,
     LuxtronikSmartHomeInterface,
     create_modbus_tcp,
@@ -65,7 +66,11 @@ class TestLuxtronikSmartHomeData:
 
         first_version_field = a.inputs['version']
         first_version_field.raw = [0, 8, 15]
+        assert a.get_firmware_version() == "V0.8.15"
         assert a.inputs.get_firmware_version() == "V0.8.15"
+
+    def test_get_firmware_version_without_version_definition(self):
+        assert Inputs(VER_NONE).get_firmware_version() == ""
 
 
 @patch("luxtronik.shi.LuxtronikModbusTcpInterface", FakeModbus)
@@ -78,6 +83,8 @@ class TestLuxtronikSmartHomeInterface:
     def test_init(self):
         assert isinstance(self.interface._LuxtronikSmartHomeInterface__interface, FakeModbus)
         assert self.interface._blocks_list == []
+        assert self.interface.lock is self.interface._LuxtronikSmartHomeInterface__interface._lock
+        assert self.interface.info.host == self.interface._LuxtronikSmartHomeInterface__interface._host
         assert self.interface.version == LUXTRONIK_FIRST_VERSION_WITH_SHI
         assert len(self.interface._filtered_holdings) > 0
         assert len(self.interface._filtered_inputs) > 0
@@ -613,6 +620,27 @@ class TestLuxtronikSmartHomeInterface:
         assert FakeModbus.telegram_list[4].addr == 10000 + 5
         assert FakeModbus.telegram_list[4].count == 2
 
+    def test_collect_fields_filters_unsupported_read_fields(self):
+        data_vector = Holdings.empty(None) # allows unsupported fields
+        supported_field = data_vector.add(2)
+        data_vector.add(3) # not supported, self.interface.version does not match
+        blocks_list = []
+
+        self.interface._collect_fields(blocks_list, data_vector, HOLDINGS_DEFINITIONS, True)
+
+        assert len(blocks_list) == 1
+        assert len(blocks_list[0]) == 1
+        assert len(blocks_list[0][0]) == 1
+        assert blocks_list[0][0][0].field is supported_field
+
+    def test_send_empty_operation_list(self):
+        FakeModbus.result = True
+        interface = LuxtronikSmartHomeInterface(
+            FakeModbus(), LUXTRONIK_FIRST_VERSION_WITH_SHI
+        )
+        assert interface.send()
+        assert FakeModbus.telegram_list == []
+
 
     def test_collect_field2(self):
         self.interface._blocks_list = []
@@ -843,7 +871,8 @@ class TestLuxtronikSmartHomeInterface:
 
         # read empty vector
         vector = self.interface.create_empty_holdings(False)
-        self.interface.read_holdings(vector)
+        r = self.interface.read_holdings(vector)
+        assert r is vector
         assert not vector.safe
         assert vector[2] is None
 
@@ -861,7 +890,8 @@ class TestLuxtronikSmartHomeInterface:
 
         # read empty vector
         vector = self.interface.create_empty_holdings(False)
-        self.interface.read_holdings(vector)
+        r = self.interface.read_holdings(vector)
+        assert r is vector
         assert not vector.safe
         assert vector[2] is None
 
@@ -991,7 +1021,8 @@ class TestLuxtronikSmartHomeInterface:
 
         # read empty vector
         vector = self.interface.create_empty_inputs()
-        self.interface.read_inputs(vector)
+        r = self.interface.read_inputs(vector)
+        assert r is vector
         assert vector.safe
         assert vector[105] is None
 
@@ -1009,7 +1040,8 @@ class TestLuxtronikSmartHomeInterface:
 
         # read empty vector
         vector = self.interface.create_empty_inputs()
-        self.interface.read_inputs(vector)
+        r = self.interface.read_inputs(vector)
+        assert r is vector
         assert vector.safe
         assert vector[105] is None
 
@@ -1054,7 +1086,8 @@ class TestLuxtronikSmartHomeInterface:
 
         # read empty data
         data = self.interface.create_empty_data(False)
-        self.interface.read_data(data)
+        r = self.interface.read_data(data)
+        assert r is data
         assert not data.holdings.safe
         assert data.holdings[2] is None
 
@@ -1062,16 +1095,20 @@ class TestLuxtronikSmartHomeInterface:
 
         # read data
         data = self.interface.read_data()
+        assert isinstance(data, LuxtronikSmartHomeData)
         assert data.holdings.safe
         assert data.holdings[2].raw == 2
 
-        data = self.interface.read()
+        data = self.interface.create_data()
+        r = self.interface.read(data)
+        assert r is data
         assert data.holdings.safe
         assert data.holdings[2].raw == 2
 
         # read empty data
         data = self.interface.create_empty_data(False)
-        self.interface.read_data(data)
+        r = self.interface.read_data(data)
+        assert r is data
         assert not data.holdings.safe
         assert data.holdings[2] is None
 
@@ -1087,15 +1124,15 @@ class TestLuxtronikSmartHomeInterface:
         # write data with error
         field_2.value = 20
         success = self.interface.write_data(data)
-        assert not success
+        assert success is False
 
         field_2.value = 20
         success = self.interface.write(data)
-        assert not success
+        assert success is False
 
         # write None
         success = self.interface.write(None)
-        assert not success
+        assert success is False
 
         # write and read data with error
         field_2.value = 20
@@ -1116,27 +1153,37 @@ class TestLuxtronikSmartHomeInterface:
         # write vector
         field_2.value = 20
         success = self.interface.write_data(data)
-        assert success
+        assert success is True
 
         field_2.value = 20
         success = self.interface.write(data)
-        assert success
+        assert success is True
 
         # write and read data
         field_2.value = 20
         d = self.interface.write_and_read_data(data, data)
+        assert isinstance(d, LuxtronikSmartHomeData)
         assert d is data
 
         field_2.value = 20
-        success = self.interface.write_and_read(data, data)
+        d = self.interface.write_and_read(data, data)
+        assert isinstance(d, LuxtronikSmartHomeData)
         assert d is data
+
+        write_data = self.interface.create_data()
+        write_data.holdings[2].value = 20
+        read_data = self.interface.create_data()
+        d = self.interface.write_and_read(write_data, read_data)
+        assert d is read_data
+        assert read_data.inputs[0].raw is not None
+        assert write_data.inputs[0].raw is None
 
         # write none
         success = self.interface.write_data(None)
-        assert not success
+        assert success is False
 
         success = self.interface.write(None)
-        assert not success
+        assert success is False
 
         # write and read none
         d = self.interface.write_and_read_data(None, None)
@@ -1305,6 +1352,19 @@ class TestLuxtronikSmartHomeInterface:
         assert FakeModbus.telegram_list[7].addr == offset + 4
         assert FakeModbus.telegram_list[7].count == 1
         assert FakeModbus.telegram_list[7].data == [16]
+
+    def test_collect_empty_fields_in_trial_and_error_mode(self):
+        interface = LuxtronikSmartHomeInterface(FakeModbus(), None)
+        holdings = Holdings.empty(None)
+        inputs = Inputs.empty(None)
+        blocks_list = []
+
+        interface._collect_fields(blocks_list, holdings, HOLDINGS_DEFINITIONS, True)
+        interface._collect_fields(blocks_list, holdings, HOLDINGS_DEFINITIONS, False)
+        interface._collect_fields(blocks_list, inputs, INPUTS_DEFINITIONS, True)
+        interface._collect_fields(blocks_list, inputs, INPUTS_DEFINITIONS, False)
+
+        assert blocks_list == []
 
 
     def check_definitions(self, interface):
