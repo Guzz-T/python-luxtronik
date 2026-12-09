@@ -233,8 +233,15 @@ class VersionRequirement:
         """
         return version_fulfill_requirement(current_version, self.op_func, self.version_requirement)
 
+    @property
+    def is_valid(self):
+        """Return true if the op and the version requirement is not None."""
+        return self.op_func is not None and self.version_requirement is not None
+
     def __str__(self):
         """Return this requirement in operator-and-version form."""
+        if not self.is_valid:
+            return ""
         return get_op_func_str(self.op_func) + get_version_str(self.version_requirement)
 
     def __repr__(self):
@@ -279,6 +286,7 @@ class VersionRequirements:
 
         requirements_list = [r for r in requirements_list if r]
         requirements = [VersionRequirement.from_string(r) for r in requirements_list]
+        requirements = [r for r in requirements if r.is_valid]
         return cls(requirements)
 
     def matches(self, current_version):
