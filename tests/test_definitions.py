@@ -72,6 +72,7 @@ class TestDefinition:
         assert definition.offset == 20
         assert definition.addr == 20 + self.TEST_DATA['index']
         assert definition.num_bits == 16
+        assert definition.description == self.TEST_DATA['description']
         vr = VersionRequirements([
             VersionRequirement(operator.ge, (1, 1, 0, 0)),
             VersionRequirement(operator.le, (3, 16, 7, 0))
@@ -110,6 +111,9 @@ class TestDefinition:
         definition = LuxtronikDefinition.unknown(-3, '', 10)
         assert not definition.valid
 
+        definition = LuxtronikDefinition(None, 'Foo', 10)
+        assert not definition.valid
+
         # trigger exception
         try:
             definition = LuxtronikDefinition.unknown(-3, '', 'foo')
@@ -145,10 +149,21 @@ class TestDefinition:
 
 class TestDefinitionsDict:
 
-    def test_add_get(self):
+    def test_initial_state(self):
         def_dict = LuxtronikDefinitionsDictionary()
         assert len(def_dict._index_dict) == 0
         assert len(def_dict._name_dict) == 0
+
+    def test_get_returns_none(self, monkeypatch):
+        def_dict = LuxtronikDefinitionsDictionary()
+        monkeypatch.setattr(
+            "luxtronik.definitions.resolve_name_or_idx_input",
+            lambda name_or_idx: object(),
+        )
+        assert def_dict._get("unsupported") is None
+
+    def test_add_get(self):
+        def_dict = LuxtronikDefinitionsDictionary()
 
         # add unknown definition
         d1 = LuxtronikDefinition.unknown(1, 'def', 0)
@@ -379,6 +394,16 @@ class TestDefinitionsList:
             Keys.NAMES: 1
         })
         assert added_4 is None
+
+    def test_add_uses_list_default_data_type(self):
+        definitions = LuxtronikDefinitionsList([], 'foo', 100, 'INT32')
+        added = definitions.add({
+            Keys.IDX: 5,
+            Keys.NAMES: "baz",
+        })
+        assert added is not None
+        assert added.data_type == 'INT32'
+        assert added.num_bits == 32
 
     def test_repr(self):
         definitions = LuxtronikDefinitionsList(self.def_list, 'foo', 100, '')
