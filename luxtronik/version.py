@@ -165,7 +165,8 @@ def get_version_str(version_tuple):
 
 def get_op_func_str(op):
     """Return the version operator's string representation, with a trailing space."""
-    return OPERATOR_TO_STR[op] + " "
+    op_str = OPERATOR_TO_STR.get(op)
+    return op_str + " " if op_str is not None else ""
 
 
 def get_since_requirement_str(version_str):
