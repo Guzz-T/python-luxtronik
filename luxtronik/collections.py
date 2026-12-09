@@ -116,7 +116,7 @@ def integrate_data(definition, field, raw_data, num_bits, data_offset=-1):
     # Use data_offset if provided, otherwise the index
     data_offset = data_offset if data_offset >= 0 else definition.index
     # Use the information of the definition to extract the raw-value
-    use_bit_offset = definition.bit_offset and definition.num_bits
+    use_bit_offset = definition.bit_offset is not None and definition.num_bits is not None
     if (data_offset + definition.count - 1) >= len(raw_data):
         raw = None
     elif definition.count == 1:
