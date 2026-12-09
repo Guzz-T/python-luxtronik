@@ -548,10 +548,18 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 blocks_list.append(blocks)
         else:
             if (read_not_write == READ):
-                # We can directly use the prepared read-blocks
-                data_vector.update_read_blocks()
-                if len(data_vector._read_blocks) > 0:
-                    blocks_list.append(data_vector._read_blocks)
+                if all(definition.version.matches(self.__version) for definition in data_vector):
+                    # We can directly use the prepared read-blocks
+                    data_vector.update_read_blocks()
+                    if len(data_vector._read_blocks) > 0:
+                        blocks_list.append(data_vector._read_blocks)
+                else:
+                    blocks = ContiguousDataBlockList(definitions.name, read_not_write)
+                    for definition, field in data_vector.data.items():
+                        if definition.version.matches(self.__version):
+                            blocks.collect(definition, field)
+                    if len(blocks) > 0:
+                        blocks_list.append(blocks)
             else:
                 blocks = ContiguousDataBlockList(definitions.name, read_not_write)
                 # Organize data into contiguous blocks
