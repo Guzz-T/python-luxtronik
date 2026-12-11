@@ -4,6 +4,8 @@
 
 import datetime
 
+import pytest
+
 from luxtronik.datatypes import (
     Base,
     BitMaskBase,
@@ -192,6 +194,54 @@ class TestBase:
         b.value = 2
         assert a < b
         assert not (b < a)
+
+    def test_lt_uninitialized_values(self):
+        a = Base("base")
+        b = Base("base")
+        other_type = Bool("bool")
+        other_type.value = 2
+
+        assert not a < b
+        assert a <= b
+        assert a >= b
+        with pytest.raises(TypeError):
+            a < other_type
+        with pytest.raises(TypeError):
+            a <= other_type
+        with pytest.raises(TypeError):
+            a > other_type
+        with pytest.raises(TypeError):
+            a >= other_type
+
+    def test_comparisons_with_non_base_return_not_implemented(self):
+        value = Base("base")
+
+        for method_name in ("__lt__", "__le__", "__gt__", "__ge__"):
+            assert getattr(value, method_name)(object()) is NotImplemented
+
+    def test_comparison_operators_with_values(self):
+        lower = Base("base")
+        lower.raw = 1
+        higher = Base("base")
+        higher.raw = 2
+
+        assert lower <= higher
+        assert higher > lower
+        assert higher >= lower
+        assert not lower > higher
+        assert not higher <= lower
+        assert not lower >= higher
+        assert not lower > Base("empty")
+        assert not Base("empty") > lower
+
+    def test_clear_without_preserving_raw_value(self):
+        value = Base("base")
+        value.raw = 42
+
+        value.clear(preserve_raw_value=False)
+
+        assert value.raw is None
+        assert not value.write_pending
 
     # TODO: Test stability of converting back and forth, i.e.
     # luxtronik.datatypes.Celsius("").from_heatpump(luxtronik.datatypes.Celsius("").to_heatpump(0.11))
