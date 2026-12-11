@@ -249,7 +249,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
     def _try_create_definition(self, def_name_or_idx, definitions):
         """
         Retrieve a matching definition, or create a temporary unknown definition
-        for a numeric index or a parseable unknown-field name. Return None if the
+        for a numeric index or a parseable unknown-field name. The definitions
+        version requirement is ignored. Return None if the
         input cannot be resolved.
 
         Args:
@@ -275,7 +276,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             index = self._get_index_from_name(def_name_or_idx)
             if index is None:
                 LOGGER.debug(
-                    "Cannot determine index from name '{def_name_or_idx}'. " \
+                    f"Cannot determine index from name '{def_name_or_idx}'. " \
                     + "Use format 'Unknown_Input_INDEX'."
                 )
                 return None
@@ -492,7 +493,11 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if def_field_name_or_idx is None:
             return None
 
-        definition, field = get_check_and_create_def_field_pair(def_field_name_or_idx, definitions, self.__version)
+        definition, field = get_check_and_create_def_field_pair(
+            def_field_name_or_idx,
+            definitions,
+            self.__version
+        )
 
         # create temporary definition for trial-and-error-mode
         if self.__version is VER_IGNORE and definition is None and isinstance(def_field_name_or_idx, (int, str)):
@@ -822,7 +827,11 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             Base | None: On success the created field, otherwise None.
 
         """
-        _, field = get_check_and_create_def_field_pair(def_name_or_idx, HOLDINGS_DEFINITIONS, self.__version)
+        _, field = get_check_and_create_def_field_pair(
+            def_name_or_idx,
+            HOLDINGS_DEFINITIONS,
+            self.__version
+        )
         return field
 
     def create_holdings(self, safe=SAFE):
@@ -991,7 +1000,11 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             Base | None: On success the created field, otherwise None.
 
         """
-        _, field = get_check_and_create_def_field_pair(def_name_or_idx, INPUTS_DEFINITIONS, self.__version)
+        _, field = get_check_and_create_def_field_pair(
+            def_name_or_idx,
+            INPUTS_DEFINITIONS,
+            self.__version
+        )
         return field
 
     def create_inputs(self):

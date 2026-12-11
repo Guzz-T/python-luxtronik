@@ -589,7 +589,11 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         Returns:
             bool: True if the write operation was executed, otherwise False.
         """
-        definition, field = get_check_and_create_def_field_pair(def_field_name_or_idx, PARAMETERS_DEFINITIONS, self.__version)
+        definition, field = get_check_and_create_def_field_pair(
+            def_field_name_or_idx,
+            PARAMETERS_DEFINITIONS,
+            self.__version
+        )
 
         if definition is None or field is None:
             name_or_idx = resolve_name_or_idx_input(def_field_name_or_idx)
