@@ -109,6 +109,19 @@ class TestModbusInterface:
 
         FakeModbusClient.can_connect = True
 
+    def test_send_reports_disconnect_failure(self):
+        FakeModbusClient.can_connect = True
+        FakeModbusClient.can_disconnect = False
+        telegram = LuxtronikSmartHomeReadHoldingsTelegram(0, 1)
+
+        try:
+            success = self.modbus_interface.send(telegram)
+            assert success is False
+            assert self.modbus_interface._client._connected
+        finally:
+            FakeModbusClient.can_disconnect = True
+            self.modbus_interface._disconnect()
+
     def test_lock(self):
         # Acquire lock multiple-times, afterwards release all
         assert self.modbus_interface.lock.acquire(blocking=False)
