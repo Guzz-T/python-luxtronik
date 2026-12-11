@@ -268,8 +268,9 @@ def get_check_and_create_def_field_pair(def_field_name_or_idx, definitions, vers
             The matching definition and field, or None for either missing value.
     """
     definition, field = get_and_check_def_field_pair(def_field_name_or_idx, definitions, version)
-    if definition is not None and field is None and definition.valid:
-        field = definition.create_field()
+    if definition is None or field is not None or not definition.valid:
+        return definition, field
+    field = definition.create_field()
     return definition, field
 
 
