@@ -125,6 +125,16 @@ def _extract_raw_data(definition, field, raw_data, num_bits, data_offset):
     return raw
 
 
+def _apply_bit_operations(definition, raw):
+    """Apply bit offset and mask operations to the raw data."""
+    if definition.bit_offset is not None and definition.num_bits is not None:
+        if isinstance(raw, int):
+            raw = (raw >> definition.bit_offset) & ((1 << definition.num_bits) - 1)
+        elif isinstance(raw, list):
+            raise ValueError("Bit operations cannot be applied to a list of raw data chunks.")
+    return raw
+
+
 def integrate_data(definition, field, raw_data, num_bits, data_offset=None):
     """
     Integrate the related parts of the `raw_data` into the field.
@@ -139,10 +149,7 @@ def integrate_data(definition, field, raw_data, num_bits, data_offset=None):
     raw = _extract_raw_data(definition, field, raw_data, num_bits, data_offset)
     raw = raw if definition.check_raw_not_none(raw) else None
 
-    # Perform bit shift operations
-    use_bit_offset = definition.bit_offset is not None and definition.num_bits is not None
-    if use_bit_offset and isinstance(raw, int):
-        raw = (raw >> definition.bit_offset) & ((1 << definition.num_bits) - 1)
+    raw = _apply_bit_operations(definition, raw)
     field.raw = raw
 
 ###############################################################################
