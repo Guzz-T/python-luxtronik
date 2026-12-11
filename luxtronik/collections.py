@@ -102,7 +102,30 @@ def get_data_arr(definition, field, num_bits):
         data = [data]
     return data if len(data) == definition.count else None
 
-def integrate_data(definition, field, raw_data, num_bits, data_offset=-1):
+
+def _extract_raw_data(definition, field, raw_data, num_bits, data_offset):
+    """Extract the definition's register range and combine chunks if needed."""
+    # Use data_offset if provided, otherwise the index
+    if not isinstance(data_offset, int) or data_offset < 0:
+        data_offset = definition.index
+
+    if (data_offset + definition.count - 1) >= len(raw_data):
+        # Not enough data
+        return None
+    if definition.count == 1:
+        return raw_data[data_offset]
+
+    raw = raw_data[data_offset : data_offset + definition.count]
+    if len(raw) != definition.count:
+        # Data lengths are not as expected
+        return None
+    if field.concatenate_multiple_data_chunks:
+        # Usually big-endian (reverse=True) is used
+        return pack_values(raw, num_bits)
+    return raw
+
+
+def integrate_data(definition, field, raw_data, num_bits, data_offset=None):
     """
     Integrate the related parts of the `raw_data` into the field.
 
@@ -113,24 +136,11 @@ def integrate_data(definition, field, raw_data, num_bits, data_offset=-1):
         num_bits (int): Number of bits per register.
         data_offset (int): Optional offset. Defaults to `definition.index`.
     """
-    # Use data_offset if provided, otherwise the index
-    data_offset = data_offset if data_offset >= 0 else definition.index
-    # Use the information of the definition to extract the raw-value
-    use_bit_offset = definition.bit_offset is not None and definition.num_bits is not None
-    if (data_offset + definition.count - 1) >= len(raw_data):
-        raw = None
-    elif definition.count == 1:
-        raw = raw_data[data_offset]
-    else:
-        raw = raw_data[data_offset : data_offset + definition.count]
-        raw = raw if len(raw) == definition.count else None
-        should_pack = field.concatenate_multiple_data_chunks
-        if should_pack and raw is not None :
-            # Usually big-endian (reverse=True) is used
-            raw = pack_values(raw, num_bits)
-
+    raw = _extract_raw_data(definition, field, raw_data, num_bits, data_offset)
     raw = raw if definition.check_raw_not_none(raw) else None
+
     # Perform bit shift operations
+    use_bit_offset = definition.bit_offset is not None and definition.num_bits is not None
     if use_bit_offset and isinstance(raw, int):
         raw = (raw >> definition.bit_offset) & ((1 << definition.num_bits) - 1)
     field.raw = raw
