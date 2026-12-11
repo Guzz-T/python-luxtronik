@@ -1,6 +1,6 @@
 from luxtronik.version import parse_version
 from luxtronik.datatypes import Base, Unknown
-from luxtronik.definitions import Keys, LuxtronikDefinitionsList
+from luxtronik.definitions import Keys, LuxtronikDefinition, LuxtronikDefinitionsList
 from luxtronik.shi.vector import DataVectorSmartHome
 from luxtronik.shi.holdings import Holdings
 from luxtronik.shi.inputs import Inputs
@@ -107,6 +107,9 @@ class TestDataVector:
         assert not field.writeable
         assert type(field) is Base
 
+        field = data_vector.create_field(TEST_DEFINITIONS._definitions[0])
+        assert field.name == 'field_5'
+
         # create not available field (not available)
         field = data_vector.create_field(6)
         assert field is None
@@ -138,6 +141,9 @@ class TestDataVector:
         field = data_vector.create_field(5)
         assert field is None
 
+        field = data_vector.create_field(TEST_DEFINITIONS._definitions[0])
+        assert field is None
+
         # create not available field (not available)
         field = data_vector.create_field(6)
         assert field is None
@@ -166,11 +172,20 @@ class TestDataVector:
         # create not available field (not available)
         field = data_vector.create_field(9)
         assert field is None
+        field = data_vector.create_field(TEST_DEFINITIONS._definitions[3])
+        assert field is None
 
     def test_add(self):
         data_vector = DataVectorTest.empty(parse_version("1.1.2"))
         assert len(data_vector) == 0
         data_vector._read_blocks_up_to_date
+
+        unregistered_definition = LuxtronikDefinition({
+            Keys.IDX: 20,
+            Keys.NAMES: ["unregistered"],
+        }, "foo", 100)
+        assert data_vector.add(unregistered_definition) is None
+        assert len(data_vector) == 0
 
         # Add available index
         field = data_vector.add(5)
@@ -311,6 +326,11 @@ class TestDataVector:
         assert field_5.write_pending
         assert field_9.value == [2, 8]
         assert field_9.write_pending
+
+        # set via field object
+        data_vector.set(field_5, [4, 3])
+        assert field_5.value == [4, 3]
+        assert field_5.write_pending
 
         # set via field
         field_5.value = [4, 3]
