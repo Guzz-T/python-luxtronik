@@ -47,6 +47,21 @@ class TestLuxtronik:
         data = lux.create_all_data()
         assert type(data) is LuxtronikAllData
 
+        data = lux.create_data()
+        assert type(data) is LuxtronikAllData
+
+    def test_if_read_version(self):
+        lux = LuxtronikInterface('host', 1234, 5678, 'ignore')
+        expected_version = (1, 2, 3, 4)
+
+        with patch(
+            "luxtronik.LuxtronikSocketInterface.read_version",
+            return_value=expected_version,
+        ) as read_version:
+            assert lux.read_version() == expected_version
+
+        read_version.assert_called_once_with(lux)
+
     def test_if_read_all(self):
         FakeSocketInterface.reset()
         FakeShiInterface.reset()
@@ -63,7 +78,7 @@ class TestLuxtronik:
         assert FakeShiInterface.read_counter == 2
 
         data2 = lux.read(data1)
-        assert data1 == data2
+        assert data2 is data1
         assert FakeSocketInterface.read_counter == 6
         assert FakeShiInterface.read_counter == 4
 
@@ -83,7 +98,7 @@ class TestLuxtronik:
 
         d = LuxtronikAllData()
         data = lux.write_and_read(p, d)
-        assert data == d
+        assert data is d
         assert data.inputs[0].raw == 3
         assert FakeSocketInterface.write_counter == 2
         assert FakeShiInterface.write_counter == 0
@@ -96,7 +111,7 @@ class TestLuxtronik:
 
         s = LuxtronikSmartHomeData()
         result = lux.write(s)
-        assert result
+        assert result is True
         assert FakeSocketInterface.write_counter == 2
         assert FakeShiInterface.write_counter == 2
 
@@ -113,10 +128,37 @@ class TestLuxtronik:
 
         d = LuxtronikAllData()
         data = lux.write_and_read(d, d)
-        assert data == d
+        assert data is d
         assert data.inputs[0].raw == 3
         assert FakeSocketInterface.write_counter == 4
         assert FakeShiInterface.write_counter == 3
+
+    def test_write_propagates_cfi_and_shi_failures(self, monkeypatch):
+        lux = LuxtronikInterface('host', 1234, 5678, 'ignore')
+        monkeypatch.setattr(FakeSocketInterface, "write", lambda self, data: False)
+        assert lux.write(LuxtronikAllData()) is False
+
+        monkeypatch.setattr(FakeSocketInterface, "write_parameters", lambda self, data: False)
+        assert lux.write(Parameters()) is False
+
+        monkeypatch.setattr(FakeShiInterface, "write_holdings", lambda self, data: False)
+        assert lux.write(Holdings()) is False
+
+    def test_write_and_read_returns_data_when_read_data_is_omitted(self):
+        lux = LuxtronikInterface('host', 1234, 5678, 'ignore')
+
+        result = lux.write_and_read(Parameters())
+
+        assert isinstance(result, LuxtronikAllData)
+        assert result.inputs[0].raw == 3
+
+    def test_write_and_read_returns_data_when_read_fails(self, monkeypatch):
+        lux = LuxtronikInterface('host', 1234, 5678, 'ignore')
+        monkeypatch.setattr(FakeSocketInterface, "read", lambda self, data: None)
+
+        result = lux.write_and_read(Parameters())
+
+        assert isinstance(result, LuxtronikAllData)
 
     def test_lux_init(self):
         lux = Luxtronik('host', 1234, 5678)
@@ -135,7 +177,7 @@ class TestLuxtronik:
         # 2x via the data initialization
         assert FakeShiInterface.read_counter == 2
 
-        lux.read()
+        assert lux.read() is lux
         assert lux.parameters.get(0).raw == 2
         assert lux.inputs[0].raw == 3
         assert FakeSocketInterface.read_counter == 1 + 3 + 3
@@ -254,7 +296,7 @@ class TestLuxtronik:
         assert FakeShiInterface.read_counter == 2
 
         result = lux.write_and_read()
-        assert result
+        assert result is lux
         assert FakeSocketInterface.write_counter == 1
         assert FakeSocketInterface.read_counter == 1 + 3 + 3
         assert FakeShiInterface.write_counter == 1
@@ -262,7 +304,7 @@ class TestLuxtronik:
 
         data = LuxtronikAllData()
         result = lux.write_and_read(data)
-        assert result
+        assert result is lux
         assert FakeSocketInterface.write_counter == 2
         assert FakeSocketInterface.read_counter == 1 + 3 + 3 + 3
         assert FakeShiInterface.write_counter == 2
