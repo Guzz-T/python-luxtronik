@@ -14,13 +14,13 @@ LOGGER = logging.getLogger(__name__)
 # Common methods
 ###############################################################################
 
-def pack_values(values, num_bits, reverse=True):
+def pack_values(values, num_bits_per_chunk, reverse=True):
     """
     Packs a list of data chunks into one integer.
 
     Args:
         values (list[int]): raw data; distributed across multiple registers.
-        num_bits (int): Number of bits per chunk.
+        num_bits_per_chunk (int): Number of bits per chunk.
         reverse (bool): Use big-endian/MSB-first if true,
             otherwise use little-endian/LSB-first order.
 
@@ -31,7 +31,7 @@ def pack_values(values, num_bits, reverse=True):
         The smart home interface uses a chunk size of 16 bits.
     """
     count = len(values)
-    mask = (1 << num_bits) - 1
+    mask = (1 << num_bits_per_chunk) - 1
 
     result = 0
     for idx, value in enumerate(values):
@@ -39,18 +39,18 @@ def pack_values(values, num_bits, reverse=True):
         # reversed index: highest chunk first
         bit_index = (count - 1 - idx) if reverse else idx
 
-        result |= (value & mask) << (num_bits * bit_index)
+        result |= (value & mask) << (num_bits_per_chunk * bit_index)
 
     return result
 
-def unpack_values(packed, count, num_bits, reverse=True):
+def unpack_values(packed, count, num_bits_per_chunk, reverse=True):
     """
     Unpacks 'count' chunks from a packed integer.
 
     Args:
         packed (int): Packed raw data as a single integer value.
         count (int): Number of chunks to unpack.
-        num_bits (int): Number of bits per chunk.
+        num_bits_per_chunk (int): Number of bits per chunk.
         reverse (bool): Use big-endian/MSB-first if true,
             otherwise use little-endian/LSB-first order.
 
@@ -61,26 +61,26 @@ def unpack_values(packed, count, num_bits, reverse=True):
         The smart home interface uses a chunk size of 16 bits.
     """
     values = []
-    mask = (1 << num_bits) - 1
+    mask = (1 << num_bits_per_chunk) - 1
 
     for idx in range(count):
         # normal: idx = 0..n-1
         # reversed: highest chunk first
         bit_index = (count - 1 - idx) if reverse else idx
 
-        chunk = (packed >> (num_bits * bit_index)) & mask
+        chunk = (packed >> (num_bits_per_chunk * bit_index)) & mask
         values.append(chunk)
 
     return values
 
-def get_data_arr(definition, field, num_bits):
+def get_data_arr(definition, field, num_bits_per_register):
     """
     Normalize the field's data to a list of the correct size.
 
     Args:
         definition (LuxtronikDefinition): Meta-data of the field.
         field (Base): Field object containing the data to retrieve.
-        num_bits (int): Number of bits per register.
+        num_bits_per_register (int): Number of bits per register.
 
     Returns:
         list[int] | None: List of length `definition.count`,
@@ -97,13 +97,13 @@ def get_data_arr(definition, field, num_bits):
         and definition.count > 1
     if should_unpack and not isinstance(data, list):
         # Usually big-endian (reverse=True) is used
-        data = unpack_values(data, definition.count, num_bits)
+        data = unpack_values(data, definition.count, num_bits_per_register)
     if not isinstance(data, list):
         data = [data]
     return data if len(data) == definition.count else None
 
 
-def _extract_raw_data(definition, field, raw_data, num_bits, data_offset):
+def _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_offset):
     """Extract the definition's register range and combine chunks if needed."""
     # Use data_offset if provided, otherwise the index
     if not isinstance(data_offset, int) or data_offset < 0:
@@ -121,7 +121,7 @@ def _extract_raw_data(definition, field, raw_data, num_bits, data_offset):
         return None
     if field.concatenate_multiple_data_chunks:
         # Usually big-endian (reverse=True) is used
-        return pack_values(raw, num_bits)
+        return pack_values(raw, num_bits_per_register)
     return raw
 
 
@@ -135,7 +135,7 @@ def _apply_bit_operations(definition, raw):
     return raw
 
 
-def integrate_data(definition, field, raw_data, num_bits, data_offset=None):
+def integrate_data(definition, field, raw_data, num_bits_per_register, data_offset=None):
     """
     Integrate the related parts of the `raw_data` into the field.
 
@@ -143,10 +143,10 @@ def integrate_data(definition, field, raw_data, num_bits, data_offset=None):
         definition (LuxtronikDefinition): Meta-data of the field.
         field (Base): Field object where to integrate the data.
         raw_data (list): Source array of register values.
-        num_bits (int): Number of bits per register.
+        num_bits_per_register (int): Number of bits per register.
         data_offset (int): Optional offset. Defaults to `definition.index`.
     """
-    raw = _extract_raw_data(definition, field, raw_data, num_bits, data_offset)
+    raw = _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_offset)
     raw = raw if definition.check_raw_not_none(raw) else None
 
     raw = _apply_bit_operations(definition, raw)
