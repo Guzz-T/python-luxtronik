@@ -8,8 +8,6 @@ import struct
 from luxtronik.common import classproperty
 from luxtronik.constants import LUXTRONIK_PRESERVE_LAST_VALUE
 
-from functools import total_ordering
-
 
 LOGGER = logging.getLogger(__name__)
 
@@ -43,7 +41,6 @@ _MEASUREMENT_TYPE_BY_DATATYPE = {
 }
 
 
-@total_ordering
 class Base:
     """Base data type, no conversions."""
 
@@ -155,26 +152,51 @@ class Base:
             return str(value)
         return str(self.raw)
 
-    def __eq__(self, other):
-        """Test whether two data type objects are equal."""
-
-        if not isinstance(other, Base):
-            return False
-
+    def _has_comparable_type(self, other):
+        """Return whether both objects have the same data category and unit."""
         return (
-            self._raw == other._raw
+            isinstance(other, Base)
             and self.datatype_class == other.datatype_class
             and self.datatype_unit == other.datatype_unit
         )
+
+    def __eq__(self, other):
+        """Test whether two data type objects are equal."""
+        if not self._has_comparable_type(other):
+            return NotImplemented
+        return self._raw == other._raw
 
     def __lt__(self, other):
         """Return whether this data type object contains a lower value than the other."""
-
+        if not self._has_comparable_type(other):
+            return NotImplemented
         return (
-            self._raw < other._raw
-            and self.datatype_class == other.datatype_class
-            and self.datatype_unit == other.datatype_unit
+            self._raw is not None
+            and other._raw is not None
+            and self._raw < other._raw
         )
+
+    def __le__(self, other):
+        """Return whether this data type object contains a lower value than the other."""
+        if not self._has_comparable_type(other):
+            return NotImplemented
+        return (self < other) or (self == other)
+
+    def __gt__(self, other):
+        """Return whether this data type object contains a higher value than the other."""
+        if not self._has_comparable_type(other):
+            return NotImplemented
+        return (
+            self._raw is not None
+            and other._raw is not None
+            and self._raw > other._raw
+        )
+
+    def __ge__(self, other):
+        """Return whether this data type object contains a higher value than the other."""
+        if not self._has_comparable_type(other):
+            return NotImplemented
+        return (self > other) or (self == other)
 
     def clear(self, preserve_raw_value=LUXTRONIK_PRESERVE_LAST_VALUE):
         """
@@ -183,7 +205,6 @@ class Base:
         self.write_pending = False
         if not preserve_raw_value:
             self._raw = None
-
 
     def check_for_write(self, safe=True):
         """
