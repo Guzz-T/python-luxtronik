@@ -529,46 +529,49 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         LOGGER.debug(f"{self.__host} - Write: Index {idx}")
         return (command == cmd) and (index == idx)
 
-    def _read_parameters(self, parameters):
+    def _read_vector(self, vector, cmd, name, read_func, has_status=False):
         data = []
-        self._send_ints(LUXTRONIK_PARAMETERS_READ, 0)
+        self._send_ints(cmd, 0)
         cmd = self._read_int()
         LOGGER.debug("%s: Command %s", self.__host, cmd)
+        if has_status:
+            stat = self._read_int()
+            LOGGER.debug("%s: Stat %s", self.__host, stat)
         length = self._read_int()
         LOGGER.debug("%s: Length %s", self.__host, length)
         for _ in range(0, length):
-            data.append(self._read_int())
-        LOGGER.info("%s: Read %d parameters", self.__host, length)
-        self._parse(parameters, data)
-        return parameters
+            data.append(read_func())
+        LOGGER.info("%s: Read %d %s", self.__host, length, name)
+        self._parse(vector, data)
+        return vector
+
+    def _read_parameters(self, parameters):
+        """Read parameter register values into the supplied parameter data vector."""
+        return self._read_vector(
+            parameters,
+            LUXTRONIK_PARAMETERS_READ,
+            "parameters",
+            self._read_int,
+        )
 
     def _read_calculations(self, calculations):
-        data = []
-        self._send_ints(LUXTRONIK_CALCULATIONS_READ, 0)
-        cmd = self._read_int()
-        LOGGER.debug("%s: Command %s", self.__host, cmd)
-        stat = self._read_int()
-        LOGGER.debug("%s: Stat %s", self.__host, stat)
-        length = self._read_int()
-        LOGGER.debug("%s: Length %s", self.__host, length)
-        for _ in range(0, length):
-            data.append(self._read_int())
-        LOGGER.info("%s: Read %d calculations", self.__host, length)
-        self._parse(calculations, data)
-        return calculations
+        """Read calculation values into the supplied calculation data vector."""
+        return self._read_vector(
+            calculations,
+            LUXTRONIK_CALCULATIONS_READ,
+            "calculations",
+            self._read_int,
+            has_status=True,
+        )
 
     def _read_visibilities(self, visibilities):
-        data = []
-        self._send_ints(LUXTRONIK_VISIBILITIES_READ, 0)
-        cmd = self._read_int()
-        LOGGER.debug("%s: Command %s", self.__host, cmd)
-        length = self._read_int()
-        LOGGER.debug("%s: Length %s", self.__host, length)
-        for _ in range(0, length):
-            data.append(self._read_char())
-        LOGGER.info("%s: Read %d visibilities", self.__host, length)
-        self._parse(visibilities, data)
-        return visibilities
+        """Read visibility values into the supplied visibility data vector."""
+        return self._read_vector(
+            visibilities,
+            LUXTRONIK_VISIBILITIES_READ,
+            "visibilities",
+            self._read_char,
+        )
 
     def _write_parameter(self, def_field_name_or_idx, value=None, safe=True):
         """
