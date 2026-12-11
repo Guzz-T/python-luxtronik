@@ -142,6 +142,7 @@ def integrate_data(definition, field, raw_data, num_bits, data_offset=-1):
 def get_and_check_def(def_name_or_idx, definitions, version=VER_IGNORE):
     """
     Retrieve a definition by name or index that is supported by the controller version.
+    Return the given definition only, if it is contained in the definitions.
 
     Args:
         def_name_or_idx (LuxtronikDefinition | str | int):
@@ -156,6 +157,8 @@ def get_and_check_def(def_name_or_idx, definitions, version=VER_IGNORE):
             if lookup fails or the definition does not support the version.
     """
     if isinstance(def_name_or_idx, LuxtronikDefinition):
+        if def_name_or_idx not in definitions:
+            return None
         definition = def_name_or_idx
     else:
         name_or_idx = def_name_or_idx
@@ -173,7 +176,7 @@ def get_and_check_def_field_pair(def_field_name_or_idx, definitions, version=VER
     that is supported by the controller version.
 
     If `def_field_name_or_idx`
-    - is a definition -> use the given definition
+    - is a definition -> use the given definition, if it is contained in the definitions
     - is a field -> lookup the definition by the field's name
     - is a name -> lookup the definition by name
     - is an index -> lookup the definition by index
