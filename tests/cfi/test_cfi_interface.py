@@ -141,16 +141,24 @@ class TestLuxtronikSocketInterface:
         assert interface._with_lock_and_connect(gaierror) is None
         assert interface._socket is None
 
-        def timeout():
-            raise socket.timeout("timed out")
-
-        assert interface._with_lock_and_connect(timeout) is None
-        assert interface._socket is None
-
         def RefusedError():
             raise ConnectionRefusedError("RefusedError")
 
         assert interface._with_lock_and_connect(RefusedError) is None
+        assert interface._socket is None
+
+        def Exception():
+            raise Exception("Exception")
+
+        assert interface._with_lock_and_connect(Exception) is None
+        assert interface._socket is None
+
+        monkeypatch.setattr(interface, "_connect", lambda: SocketContext())
+
+        def timeout():
+            raise socket.timeout("timed out")
+
+        assert interface._with_lock_and_connect(timeout) is None
         assert interface._socket is None
 
         def OSError():

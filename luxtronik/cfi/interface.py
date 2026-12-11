@@ -243,6 +243,23 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         """See LuxtronikBaseInterface.create_data description"""
         return LuxtronikData(None, None, None, self.__version, safe)
 
+    def _connect(self):
+        """Create a socket connection, logging connection failures."""
+        try:
+            return socket.create_connection((self.__host, self.__port))
+        except socket.gaierror as e:
+            LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
+                self.__host, self.__port, f"Address-related error: {e}")
+            return None
+        except ConnectionRefusedError as e:
+            LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
+                self.__host, self.__port, f"Connection refused: {e}")
+            return None
+        except Exception as e:
+            LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
+                self.__host, self.__port, f"Connection error: {e}")
+            return None
+
     def _with_lock_and_connect(self, func, *args, **kwargs):
         """
         Invoke a read/write function after connecting, while holding the host lock.
@@ -255,29 +272,29 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             operation fails.
         """
         with self.__lock:
+            sock = self._connect()
+            if sock is None:
+                return None
+
             try:
-                ret_val = None
-                with socket.create_connection((self.__host, self.__port)) as sock:
+                with sock:
                     self._socket = sock
                     LOGGER.info("Connected to CFI of Luxtronik heat pump %s:%s", self.__host, self.__port)
-                    ret_val = func(*args, **kwargs)
-            except socket.gaierror as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
-                    self.__host, self.__port, f"Address-related error: {e}")
+                    return func(*args, **kwargs)
             except socket.timeout as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
-                    self.__host, self.__port, f"Connection timed out: {e}")
-            except ConnectionRefusedError as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
-                    self.__host, self.__port, f"Connection refused: {e}")
+                LOGGER.error("Socket operation with Luxtronik heat pump %s:%s timed out: %s.",
+                    self.__host, self.__port, e)
+                return None
             except OSError as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
-                    self.__host, self.__port, f"OS error during connect: {e}")
+                LOGGER.error("Socket operation with Luxtronik heat pump %s:%s failed: %s.",
+                    self.__host, self.__port, e)
+                return None
             except Exception as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
+                LOGGER.error("Socket operation with Luxtronik heat pump %s:%s failed. %s.",
                     self.__host, self.__port, f"Unknown exception: {e}")
-        self._socket = None
-        return ret_val
+                return None
+            finally:
+                self._socket = None
 
 # Read methods ################################################################
 
