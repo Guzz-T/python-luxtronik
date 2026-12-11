@@ -352,7 +352,7 @@ class LuxtronikModbusTcpInterface:
 
                     success &= valid
                     was_write = is_write
-                self._disconnect()
+                success &= self._disconnect()
 
                 # Wait a short time after a write
                 if was_write:
