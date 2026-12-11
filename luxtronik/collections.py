@@ -2,6 +2,10 @@
 
 import logging
 
+from luxtronik.constants import (
+    LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE,
+    LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE,
+)
 from luxtronik.datatypes import Base
 from luxtronik.definitions import LuxtronikDefinition, LuxtronikDefinitionsDictionary
 from luxtronik.version import VER_IGNORE
@@ -130,9 +134,29 @@ def _apply_bit_operations(definition, raw):
     if definition.bit_offset is not None and definition.num_bits is not None:
         if isinstance(raw, int):
             raw = (raw >> definition.bit_offset) & ((1 << definition.num_bits) - 1)
-        elif isinstance(raw, list):
-            raise ValueError("Bit operations cannot be applied to a list of raw data chunks.")
+        else:
+            raise ValueError("Bit operations cannot be applied to other than an integer.")
     return raw
+
+
+def _is_unavailable_marker(definition, raw):
+    """
+    Check whether the raw value is a recognized unavailable marker.
+
+    Args:
+        definition (LuxtronikDefinition): Definition with metadata for the raw value.
+        raw (int): Raw-value to check.
+
+    Returns:
+        bool: Whether the raw value is a recognized unavailable marker.
+    """
+    # TODO: Check if there are other magic values
+    if isinstance(raw, int):
+        if definition._data_type in ['INT16', 'UINT16']:
+            return raw == LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE
+        if definition._data_type in ['INT32', 'UINT32']:
+            return raw == LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE
+    return False
 
 
 def integrate_data(definition, field, raw_data, num_bits_per_register, data_offset=None):
@@ -147,8 +171,9 @@ def integrate_data(definition, field, raw_data, num_bits_per_register, data_offs
         data_offset (int): Optional offset. Defaults to `definition.index`.
     """
     raw = _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_offset)
-    raw = raw if definition.check_raw_not_none(raw) else None
-
+    if _is_unavailable_marker(definition, raw):
+        field.raw = None
+        return
     raw = _apply_bit_operations(definition, raw)
     field.raw = raw
 

@@ -10,8 +10,6 @@ but can be expanded by the user.
 import logging
 
 from luxtronik.constants import (
-    LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE,
-    LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE,
     LUXTRONIK_VERSION_IGNORE
 )
 from luxtronik.definitions.keys import Keys
@@ -229,24 +227,6 @@ class LuxtronikDefinition:
             Base | None: Field instance or None if invalid.
         """
         return self.field_type(self.names, self.writeable) if self.valid else None
-
-    def check_raw_not_none(self, raw):
-        """
-        Check whether the raw value represents an unavailable-field marker.
-
-        Args:
-            raw (int): Raw-value to check.
-
-        Returns:
-            bool: Whether the raw value is not a recognized unavailable marker.
-        """
-        # TODO: Check if there are other magic values
-        if isinstance(raw, int):
-            if self._data_type in ['INT16', 'UINT16']:
-                return raw != LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE
-            if self._data_type in ['INT32', 'UINT32']:
-                return raw != LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE
-        return True
 
 ###############################################################################
 # Helper methods
