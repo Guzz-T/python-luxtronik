@@ -89,6 +89,11 @@ class TestLuxtronikSmartHomeInterface:
         assert len(self.interface._filtered_holdings) > 0
         assert len(self.interface._filtered_inputs) > 0
 
+    def test_collect_data_rejects_invalid_read_data(self):
+        write_data = self.interface.create_data()
+
+        assert self.interface.collect_data(write_data, object()) is None
+
     def test_prepare_field_for_unknown_operation(self):
         assert self.interface._prepare_field_for_collection(None, None, None, True, None)
 

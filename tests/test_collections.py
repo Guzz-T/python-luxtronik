@@ -1,6 +1,8 @@
 import pytest
+from types import SimpleNamespace
 
 from luxtronik.collections import (
+    _apply_bit_operations,
     get_data_arr,
     integrate_data,
     pack_values,
@@ -23,6 +25,13 @@ from luxtronik.version import VER_IGNORE
 ###############################################################################
 # Tests
 ###############################################################################
+
+
+def test_apply_bit_operations_rejects_non_integer_raw():
+    definition = SimpleNamespace(bit_offset=2, num_bits=4)
+
+    with pytest.raises(ValueError, match="cannot be applied"):
+        _apply_bit_operations(definition, "not-an-integer")
 
 def_13 = LuxtronikDefinition({
     'index': 13,

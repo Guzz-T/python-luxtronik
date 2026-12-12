@@ -45,6 +45,11 @@ class TestLuxtronikConfigData:
 
 class TestLuxtronikSocketInterface:
 
+    def test_write_rejects_non_parameters(self):
+        interface = LuxtronikSocketInterface("host", 1234, (3, 2))
+
+        assert interface._write(object()) is False
+
     def test_auto_detect(self, monkeypatch):
         detected_version = (1, 2, 3, 4)
         monkeypatch.setattr(
