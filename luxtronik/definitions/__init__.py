@@ -57,6 +57,13 @@ class LuxtronikDefinition:
         names = [str(name).strip() for name in names if str(name).strip()]
         return names or ["_invalid_"]
 
+    @classmethod
+    def _resolve_data_type(cls, configured_type, default_type):
+        """Return the configured data type or the supplied default."""
+        if configured_type not in cls.VALID_DATA_TYPES or configured_type == "":
+            return default_type
+        return configured_type
+
     def __init__(self, data_dict, type_name, offset, data_type=""):
         """
         Initialize a definition from a data dictionary.
@@ -94,11 +101,7 @@ class LuxtronikDefinition:
             self._offset = int(offset)
             self._addr = self._offset + self._index
 
-            # Determine the data type. Use default one if none is provided.
-            self._data_type = data_dict[Keys.DATATYPE]
-            if self._data_type not in self.VALID_DATA_TYPES or self._data_type == "":
-                self._data_type = data_type
-
+            self._data_type = self._resolve_data_type(data_dict[Keys.DATATYPE], data_type)
             self._bit_offset = data_dict[Keys.BIT_OFFS]
 
             # Determine the bit count. Extract from the data type if not given.
