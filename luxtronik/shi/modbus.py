@@ -317,6 +317,20 @@ class LuxtronikModbusTcpInterface:
             valid = self._read_register(reg_cb, telegram)
         return valid, is_write
 
+    def _process_telegrams(self, telegrams):
+        """Process each non-empty telegram and return its final write state."""
+        success = True
+        was_write = False
+        for telegram in telegrams:
+            if telegram.count <= 0:
+                continue
+            valid, was_write = self._process_telegram(telegram, was_write)
+            success &= valid
+        if was_write:
+            # Allow the heat pump to process the changes
+            time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
+        return success
+
     def send(self, telegrams):
         """
         Read/write holdings/inputs registers for one or more telegrams.
@@ -362,18 +376,6 @@ class LuxtronikModbusTcpInterface:
         success = False
         with self._lock:
             if self._connect():
-                success = True
-                was_write = False
-                for t in _telegrams:
-                    if t.count <= 0:
-                        continue
-                    valid, was_write = self._process_telegram(t, was_write)
-                    success &= valid
+                success = self._process_telegrams(_telegrams)
                 success &= self._disconnect()
-
-                # Wait a short time after a write
-                if was_write:
-                    # Allow the heat pump to process the changes
-                    time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
-
         return success
