@@ -47,6 +47,15 @@ class LuxtronikDefinition:
     # In this case, all functions based on it will be disabled.
     VALID_DATA_TYPES = ("", "UINT16", "UINT32", "UINT64", "INT16", "INT32", "INT64")
 
+    @staticmethod
+    def _normalize_names(names):
+        """Return a cleaned name list, using a fallback if the list is empty."""
+        if names is None:
+            names = []
+        if not isinstance(names, list):
+            names = [str(names)]
+        names = [str(name).strip() for name in names if str(name).strip()]
+        return names or ["_invalid_"]
 
     def __init__(self, data_dict, type_name, offset, data_type=""):
         """
@@ -73,13 +82,7 @@ class LuxtronikDefinition:
             self._count = int(data_dict[Keys.COUNT])
             self._field_type = data_dict[Keys.TYPE]
             self._writeable = bool(data_dict[Keys.WRT])
-            names = data_dict[Keys.NAMES]
-            if not isinstance(names, list):
-                names = [str(names)]
-            names = [str(name).strip() for name in names if str(name).strip()]
-            if not names:
-                names = ["_invalid_"]
-            self._names = names
+            self._names = self._normalize_names(data_dict[Keys.NAMES])
             self._successor = data_dict[Keys.SUCCESSOR]
             since = str(data_dict[Keys.SINCE])
             until = str(data_dict[Keys.UNTIL])
