@@ -554,6 +554,23 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         blocks_list.append(blocks)
         return field
 
+    def _collect_fields_without_version_filter(
+        self, blocks_list, data_vector, definitions, read_not_write
+    ):
+        """Collect every read field, or only writable fields, in trial mode."""
+        blocks = ContiguousDataBlockList(definitions.name, read_not_write)
+        if (read_not_write == READ):
+            for definition, field in data_vector.data.items():
+                # _prepare_read_field will never fail, no need to call it
+                #if self._prepare_read_field(definition, field):
+                blocks.append_single(definition, field)
+        else:
+            for definition, field in data_vector.data.items():
+                if self._prepare_write_field(definition, field, data_vector.safe, None):
+                    blocks.append_single(definition, field)
+        if len(blocks) > 0:
+            blocks_list.append(blocks)
+
     def _collect_fields(self, blocks_list, data_vector, definitions, read_not_write):
         """
         Add all fields to the blocks list.
@@ -574,40 +591,33 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         if self.__version is VER_IGNORE:
             # Trial-and-error mode: Add a block for every field
-            blocks = ContiguousDataBlockList(definitions.name, read_not_write)
-            if (read_not_write == READ):
-                for definition, field in data_vector.data.items():
-                    # _prepare_read_field will never fail, no need to call it
-                    #if self._prepare_read_field(definition, field):
-                    blocks.append_single(definition, field)
-            else:
-                for definition, field in data_vector.data.items():
-                    if self._prepare_write_field(definition, field, data_vector.safe, None):
-                        blocks.append_single(definition, field)
-            if len(blocks) > 0:
-                blocks_list.append(blocks)
-        else:
-            if (read_not_write == READ):
-                if all(definition.version.matches(self.__version) for definition in data_vector):
-                    # We can directly use the prepared read-blocks
-                    data_vector.update_read_blocks()
-                    if len(data_vector._read_blocks) > 0:
-                        blocks_list.append(data_vector._read_blocks)
-                else:
-                    blocks = ContiguousDataBlockList(definitions.name, read_not_write)
-                    for definition, field in data_vector.data.items():
-                        if definition.version.matches(self.__version):
-                            blocks.collect(definition, field)
-                    if len(blocks) > 0:
-                        blocks_list.append(blocks)
+            self._collect_fields_without_version_filter(
+                blocks_list, data_vector, definitions, read_not_write
+            )
+            return
+
+
+        if (read_not_write == READ):
+            if all(definition.version.matches(self.__version) for definition in data_vector):
+                # We can directly use the prepared read-blocks
+                data_vector.update_read_blocks()
+                if len(data_vector._read_blocks) > 0:
+                    blocks_list.append(data_vector._read_blocks)
             else:
                 blocks = ContiguousDataBlockList(definitions.name, read_not_write)
-                # Organize data into contiguous blocks
                 for definition, field in data_vector.data.items():
-                    if self._prepare_write_field(definition, field, data_vector.safe, None):
+                    if definition.version.matches(self.__version):
                         blocks.collect(definition, field)
                 if len(blocks) > 0:
                     blocks_list.append(blocks)
+        else:
+            blocks = ContiguousDataBlockList(definitions.name, read_not_write)
+            # Organize data into contiguous blocks
+            for definition, field in data_vector.data.items():
+                if self._prepare_write_field(definition, field, data_vector.safe, None):
+                    blocks.collect(definition, field)
+            if len(blocks) > 0:
+                blocks_list.append(blocks)
 
     def _send_and_integrate(self, blocks_list):
         """
