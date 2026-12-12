@@ -293,6 +293,30 @@ class LuxtronikModbusTcpInterface:
                 )
         return total_count
 
+    def _process_telegram(self, telegram, was_write):
+        """Process one telegram and return its result and operation type."""
+        if isinstance(telegram, LuxtronikSmartHomeReadHoldingsTelegram):
+            reg_cb = self._client.read_holding_registers
+            is_write = False
+        elif isinstance(telegram, LuxtronikSmartHomeReadInputsTelegram):
+            reg_cb = self._client.read_input_registers
+            is_write = False
+        elif isinstance(telegram, LuxtronikSmartHomeWriteHoldingsTelegram):
+            reg_cb = self._client.write_multiple_registers
+            is_write = True
+        else:
+            LOGGER.error("Unsupported telegram type: %s", type(telegram).__name__)
+            return False, was_write
+
+        if not is_write and was_write:
+            time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
+
+        if is_write:
+            valid = self._write_register(reg_cb, telegram)
+        else:
+            valid = self._read_register(reg_cb, telegram)
+        return valid, is_write
+
     def send(self, telegrams):
         """
         Read/write holdings/inputs registers for one or more telegrams.
@@ -343,34 +367,8 @@ class LuxtronikModbusTcpInterface:
                 for t in _telegrams:
                     if t.count <= 0:
                         continue
-
-                    # Process telegram type
-                    if isinstance(t, LuxtronikSmartHomeReadHoldingsTelegram):
-                        reg_cb = self._client.read_holding_registers
-                        is_write = False
-                    elif isinstance(t, LuxtronikSmartHomeReadInputsTelegram):
-                        reg_cb = self._client.read_input_registers
-                        is_write = False
-                    elif isinstance(t, LuxtronikSmartHomeWriteHoldingsTelegram):
-                        reg_cb = self._client.write_multiple_registers
-                        is_write = True
-                    else:
-                        # this should never happen
-                        assert False, "Telegram type not supported"
-
-                    # Wait a short time when switching from write to read
-                    if not is_write and was_write:
-                        # Allow the heat pump to process the changes
-                        time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
-
-                    # Perform read or write operation
-                    if is_write:
-                        valid = self._write_register(reg_cb, t)
-                    else:
-                        valid = self._read_register(reg_cb, t)
-
+                    valid, was_write = self._process_telegram(t, was_write)
                     success &= valid
-                    was_write = is_write
                 success &= self._disconnect()
 
                 # Wait a short time after a write
