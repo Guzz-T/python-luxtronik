@@ -477,6 +477,35 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         return True
 
+    def _resolve_field_for_collection(self, def_field_name_or_idx, definitions):
+        """
+        Resolve a field and create a temporary field for trial mode when needed.
+
+        Args:
+            def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
+                Field name, register index, field object, or definition object.
+            definitions (LuxtronikDefinitionsList): Definitions for the field type.
+
+        Returns:
+            tuple[LuxtronikDefinition | None, Base | None]: The resolved definition
+                and field, or None values when they cannot be resolved.
+        """
+        definition, field = get_check_and_create_def_field_pair(
+            def_field_name_or_idx,
+            definitions,
+            self.__version,
+        )
+        if (
+            self.__version is VER_IGNORE
+            and definition is None
+            and isinstance(def_field_name_or_idx, (int, str))
+        ):
+            definition = self._try_create_definition(def_field_name_or_idx, definitions)
+            if definition is None:
+                return None, None
+            field = definition.create_field()
+        return definition, field
+
     def _collect_field(self, blocks_list, def_field_name_or_idx, definitions, \
         read_not_write, safe, data):
         """
@@ -505,19 +534,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if def_field_name_or_idx is None:
             return None
 
-        definition, field = get_check_and_create_def_field_pair(
-            def_field_name_or_idx,
-            definitions,
-            self.__version
-        )
-
-        # create temporary definition for trial-and-error-mode
-        if self.__version is VER_IGNORE and definition is None and isinstance(def_field_name_or_idx, (int, str)):
-            definition = self._try_create_definition(def_field_name_or_idx, definitions)
-            if definition is None:
-                return None
-            field = definition.create_field()
-
+        definition, field = self._resolve_field_for_collection(def_field_name_or_idx, definitions)
         if definition is None:
             return None
 
