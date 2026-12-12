@@ -91,7 +91,10 @@ class LuxtronikDefinition:
         self.report_successor = True
         self.report_outdated_name = True
         try:
-            data_dict = self.DEFAULT_DATA | data_dict
+            if not isinstance(data_dict, dict):
+                data_dict = self.DEFAULT_DATA
+            else:
+                data_dict = self.DEFAULT_DATA | data_dict
             index = int(data_dict[Keys.IDX])
             self._valid = index >= 0
             self._index = index if self._valid else 0
