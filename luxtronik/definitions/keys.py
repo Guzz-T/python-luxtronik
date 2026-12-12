@@ -51,7 +51,7 @@ class Keys(str, Enum):
     NAMES = (
         "names",
         "optional",
-        [],
+        None,
         "A list of human-readable names. The first name is preferred. "
         "The other names are also accepted, but using one triggers a warning. "
         "A single string can be used instead of a list."
