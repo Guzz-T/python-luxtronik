@@ -292,6 +292,16 @@ class LuxtronikDefinitionsDictionary:
             return any(def_name_or_idx is d for d in self._name_dict.values())
         return self._get(def_name_or_idx) is not None
 
+    def _report_successor(self, definition, name_or_idx):
+        """Log an outdated-definition warning once when a successor is defined."""
+        if definition.successor is None or not definition.report_successor:
+            return
+        definition.report_successor = False
+        LOGGER.warning(
+            f"'{definition.type_name}' definition for '{name_or_idx}' is outdated "
+            f"and will be removed soon! Please use '{definition.successor}' instead."
+        )
+
     def add(self, definition):
         """
         Add a definition to internal lookup tables.
@@ -323,17 +333,12 @@ class LuxtronikDefinitionsDictionary:
         Note:
             If multiple definitions added for the same index/name, the last added takes precedence.
         """
-        d = self._get(name_or_idx)
-        if d is None:
+        definition = self._get(name_or_idx)
+        if definition is None:
             LOGGER.debug(f"Definition for '{name_or_idx}' not found")
-        else:
-            # Report a successor only once per definition instance
-            # to avoid generating too many warnings
-            if d.successor is not None and d.report_successor:
-                d.report_successor = False
-                LOGGER.warning(f"'{d.type_name}' definition for '{name_or_idx}' is outdated and will " \
-                    + f"be removed soon! Please use '{d.successor}' instead.")
-        return d if d is not None else default
+            return default
+        self._report_successor(definition, name_or_idx)
+        return definition
 
     def _get(self, name_or_idx):
         """
