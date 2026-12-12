@@ -122,6 +122,12 @@ class TestModbusInterface:
             FakeModbusClient.can_disconnect = True
             self.modbus_interface._disconnect()
 
+    def test_negative_register_count_is_rejected(self):
+        telegram = LuxtronikSmartHomeReadHoldingsTelegram(0, -1)
+
+        assert not self.modbus_interface.send(telegram)
+        assert not self.modbus_interface._client._connected
+
     def test_lock(self):
         # Acquire lock multiple-times, afterwards release all
         assert self.modbus_interface.lock.acquire(blocking=False)

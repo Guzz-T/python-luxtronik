@@ -274,6 +274,25 @@ class LuxtronikModbusTcpInterface:
                 return None
             return telegrams
 
+    @staticmethod
+    def _prepare_telegrams(telegrams):
+        """Prepare telegram data and return the total register count."""
+        total_count = 0
+        for telegram in telegrams:
+            telegram.prepare()
+            if telegram.count < 0:
+                LOGGER.warning(
+                    f"Invalid register count {telegram.count} for address {telegram.addr}."
+                )
+                return None
+            if telegram.count > 0:
+                total_count += telegram.count
+            else:
+                LOGGER.debug(
+                    f"No data requested/provided: addr={telegram.addr}, count={telegram.count}"
+                )
+        return total_count
+
     def send(self, telegrams):
         """
         Read/write holdings/inputs registers for one or more telegrams.
@@ -305,21 +324,13 @@ class LuxtronikModbusTcpInterface:
             Exceptions from the Modbus client's connection open or close operations
                 may propagate.
         """
-        # Normalize to a list of telegrams or validate input
         _telegrams = self._normalize_telegrams(telegrams)
         if _telegrams is None:
             return False
 
-        # Prepare data arrays and count total registers
-        total_count = 0
-        for t in _telegrams:
-            t.prepare()
-            if t.count > 0:
-                total_count += t.count
-            else:
-                LOGGER.debug(f"No data requested/provided: addr={t.addr}, count={t.count}")
-
-        # Exit the function if no operation is necessary
+        total_count = self._prepare_telegrams(_telegrams)
+        if total_count is None:
+            return False
         if total_count <= 0:
             return True
 
