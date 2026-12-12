@@ -89,6 +89,16 @@ class TestLuxtronikSmartHomeInterface:
         assert len(self.interface._filtered_holdings) > 0
         assert len(self.interface._filtered_inputs) > 0
 
+    def test_prepare_field_for_unknown_operation(self):
+        assert self.interface._prepare_field_for_collection(None, None, None, True, None)
+
+    def test_log_unknown_telegram_count(self):
+        telegram = type("UnknownTelegram", (), {"count": 1})()
+        with patch("luxtronik.shi.interface.LOGGER.info") as log_info:
+            self.interface._log_telegram_counts([telegram])
+
+        assert any("Write 1 unknowns?" in call.args[0] for call in log_info.call_args_list)
+
     def test_get(self):
         assert self.interface.holdings is HOLDINGS_DEFINITIONS
         assert self.interface.holdings is self.interface.get_holdings(True)
