@@ -353,15 +353,12 @@ class LuxtronikDefinitionsDictionary:
         Note:
             If multiple definitions added for the same index/name, the last added takes precedence.
         """
-        d = None
         name_or_idx = resolve_name_or_idx_input(name_or_idx)
         if isinstance(name_or_idx, int):
-            index = name_or_idx
-            d = self._get_definition_by_idx(index)
+            return self._get_definition_by_idx(name_or_idx)
         if isinstance(name_or_idx, str):
-            name = name_or_idx
-            d = self._get_definition_by_name(name)
-        return d
+            return self._get_definition_by_name(name_or_idx)
+        return None
 
     def _get_definition_by_idx(self, idx):
         """
