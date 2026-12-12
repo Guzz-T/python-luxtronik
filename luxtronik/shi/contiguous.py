@@ -181,6 +181,32 @@ class ContiguousDataBlock:
 
         return True
 
+    @classmethod
+    def _merge_part_data(cls, data_arr, part, data_offset, total):
+        """Insert one part's data into its corresponding block positions."""
+        data = part.get_data_arr(LUXTRONIK_SHI_REGISTER_BIT_SIZE)
+        if data is None:
+            LOGGER.error(f"No data provided for part {part}")
+            return False
+
+        end = data_offset + part.count
+        if end > total:
+            LOGGER.error(f"Part {part} would overflow block (end={end}, total={total})")
+            return False
+
+        valid = True
+        for i, value in enumerate(data):
+            slot = data_offset + i
+            if data_arr[slot] is None:
+                data_arr[slot] = value
+            else:
+                valid = False
+                LOGGER.debug(
+                    f"Overlapping write detected for slot {slot}: " \
+                    + f"existing={data_arr[slot]}, new={value}, part={part}"
+                )
+        return valid
+
     def get_data_arr(self):
         """
         Build a data array to write from parts' fields.
@@ -198,30 +224,8 @@ class ContiguousDataBlock:
         valid = True
         for part in self._parts:
             data_offset = part.index - first
-            data = part.get_data_arr(LUXTRONIK_SHI_REGISTER_BIT_SIZE)
-
-            if data is None:
+            if not self._merge_part_data(data_arr, part, data_offset, total):
                 valid = False
-                LOGGER.error(f"No data provided for part {part}")
-                continue
-
-            end = data_offset + part.count
-            if end > total:
-                valid = False
-                LOGGER.error(f"Part {part} would overflow block (end={end}, total={total})")
-                continue
-
-            # Integrate data only if not already done (first data wins)
-            for i, value in enumerate(data):
-                slot = data_offset + i
-                if data_arr[slot] is None:
-                    data_arr[slot] = value
-                else:
-                    valid = False
-                    LOGGER.debug(
-                        f"Overlapping write detected for slot {slot}: " \
-                        + f"existing={data_arr[slot]}, new={value}, part={part}"
-                    )
 
         if not valid:
             return None
