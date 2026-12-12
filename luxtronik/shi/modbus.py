@@ -331,6 +331,20 @@ class LuxtronikModbusTcpInterface:
             time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
         return success
 
+    def _send_telegrams(self, telegrams):
+        """Connect, process telegrams, and disconnect."""
+        with self._lock:
+            if not self._connect():
+                return False
+            try:
+                success = self._process_telegrams(telegrams)
+            finally:
+                disconnected = self._disconnect()
+
+            success &= disconnected
+
+        return success
+
     def send(self, telegrams):
         """
         Read/write holdings/inputs registers for one or more telegrams.
@@ -372,10 +386,4 @@ class LuxtronikModbusTcpInterface:
         if total_count <= 0:
             return True
 
-        # Acquire lock, connect and read/write data. Disconnect afterwards.
-        success = False
-        with self._lock:
-            if self._connect():
-                success = self._process_telegrams(_telegrams)
-                success &= self._disconnect()
-        return success
+        return self._send_telegrams(_telegrams)
