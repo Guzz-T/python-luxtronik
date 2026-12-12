@@ -34,7 +34,11 @@ def debug_shi():
         LUXTRONIK_DEFAULT_MODBUS_PORT,
         False
     )
-    parser.add_argument("cmd", type=str, help="Command to execute. Currently supported: {SUPPORTED_CMDS}.")
+    parser.add_argument(
+        "cmd",
+        type=str,
+        help=f"Command to execute. Currently supported: {', '.join(SUPPORTED_CMDS)}."
+    )
     parser.add_argument("target", help="The target to read or write. May be an index or a name.")
     parser.add_argument("value", nargs="?", default=None, help="Value to be written")
     args = parser.parse_args()
