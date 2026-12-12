@@ -246,6 +246,33 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             return int(parts[2])
         return None
 
+    def _get_temporary_definition_index(self, name_or_idx):
+        """
+        Get a register index from an integer, numeric string, or unknown-field name.
+
+        Args:
+            def_name_or_idx (str | int): Field name or register index.
+
+        Returns:
+            int | None: The extracted index, or None if the input is unsupported.
+        """
+        if isinstance(name_or_idx, int):
+            return name_or_idx
+        if not isinstance(name_or_idx, str):
+            return None
+        if name_or_idx.isdigit():
+            return int(name_or_idx)
+        if not name_or_idx.lower().startswith("unknown_"):
+            return None
+
+        index = self._get_index_from_name(name_or_idx)
+        if index is None:
+            LOGGER.debug(
+                f"Cannot determine index from name '{name_or_idx}'. "
+                "Use format 'Unknown_Input_INDEX'."
+            )
+        return index
+
     def _try_create_definition(self, def_name_or_idx, definitions):
         """
         Retrieve a matching definition, or create a temporary unknown definition
@@ -271,24 +298,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             f"Definition for {def_name_or_idx} not found. Attempting to create a temporary one."
         )
 
-        # Handle unknown names like 'Unknown_Input_105'
-        if isinstance(def_name_or_idx, str) and def_name_or_idx.lower().startswith("unknown_"):
-            index = self._get_index_from_name(def_name_or_idx)
-            if index is None:
-                LOGGER.debug(
-                    f"Cannot determine index from name '{def_name_or_idx}'. " \
-                    + "Use format 'Unknown_Input_INDEX'."
-                )
-                return None
+        index = self._get_temporary_definition_index(def_name_or_idx)
+        if index is not None:
             return definitions.create_unknown_definition(index)
-
-        if isinstance(def_name_or_idx, str) and def_name_or_idx.isdigit():
-            index = int(def_name_or_idx)
-            return definitions.create_unknown_definition(index)
-
-        # Handle integer indices
-        if isinstance(def_name_or_idx, int):
-            return definitions.create_unknown_definition(def_name_or_idx)
 
         LOGGER.debug(f"Could not find or generate a definition for {def_name_or_idx}.")
         return None
