@@ -571,6 +571,31 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if len(blocks) > 0:
             blocks_list.append(blocks)
 
+    def _collect_versioned_read_fields(self, blocks_list, data_vector, definitions):
+        """Add supported fields to read to the contiguous blocks."""
+        if all(definition.version.matches(self.__version) for definition in data_vector):
+            # We can directly use the prepared read-blocks
+            data_vector.update_read_blocks()
+            if len(data_vector._read_blocks) > 0:
+                blocks_list.append(data_vector._read_blocks)
+        else:
+            blocks = ContiguousDataBlockList(definitions.name, True)
+            for definition, field in data_vector.data.items():
+                if definition.version.matches(self.__version):
+                    blocks.collect(definition, field)
+            if len(blocks) > 0:
+                blocks_list.append(blocks)
+
+    def _collect_versioned_write_fields(self, blocks_list, data_vector, definitions):
+        """Add supported writable fields to the contiguous blocks."""
+        blocks = ContiguousDataBlockList(definitions.name, False)
+        # Organize data into contiguous blocks
+        for definition, field in data_vector.data.items():
+            if self._prepare_write_field(definition, field, data_vector.safe, None):
+                blocks.collect(definition, field)
+        if len(blocks) > 0:
+            blocks_list.append(blocks)
+
     def _collect_fields(self, blocks_list, data_vector, definitions, read_not_write):
         """
         Add all fields to the blocks list.
@@ -596,28 +621,10 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             )
             return
 
-
         if (read_not_write == READ):
-            if all(definition.version.matches(self.__version) for definition in data_vector):
-                # We can directly use the prepared read-blocks
-                data_vector.update_read_blocks()
-                if len(data_vector._read_blocks) > 0:
-                    blocks_list.append(data_vector._read_blocks)
-            else:
-                blocks = ContiguousDataBlockList(definitions.name, read_not_write)
-                for definition, field in data_vector.data.items():
-                    if definition.version.matches(self.__version):
-                        blocks.collect(definition, field)
-                if len(blocks) > 0:
-                    blocks_list.append(blocks)
+            self._collect_versioned_read_fields(blocks_list, data_vector, definitions)
         else:
-            blocks = ContiguousDataBlockList(definitions.name, read_not_write)
-            # Organize data into contiguous blocks
-            for definition, field in data_vector.data.items():
-                if self._prepare_write_field(definition, field, data_vector.safe, None):
-                    blocks.collect(definition, field)
-            if len(blocks) > 0:
-                blocks_list.append(blocks)
+            self._collect_versioned_write_fields(blocks_list, data_vector, definitions)
 
     def _send_and_integrate(self, blocks_list):
         """
