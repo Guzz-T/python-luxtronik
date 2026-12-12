@@ -5,6 +5,7 @@ import time
 from pyModbusTCP.client import ModbusClient
 
 from luxtronik.common import get_host_lock
+from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.shi.constants import (
     LUXTRONIK_DEFAULT_MODBUS_PORT,
     LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
@@ -64,11 +65,21 @@ class LuxtronikModbusTcpInterface:
             auto_open=False,
             auto_close=False,
         )
+        self._info = LuxtronikInterfaceInfo(
+            'Modbus',
+            host,
+            port
+        )
 
     @property
     def lock(self):
         """Return the shared lock associated with this heat pump host."""
         return self._lock
+
+    @property
+    def info(self):
+        """Return metadata identifying this modbus interface."""
+        return self._info
 
 
 # Connection methods ##########################################################

@@ -1,13 +1,13 @@
 """Base classes and connection metadata shared by Luxtronik interfaces."""
 
 from abc import ABC, abstractmethod
-from luxtronik.version import get_version_str
+from luxtronik.version import VER_IGNORE, get_version_str
 
 
 class LuxtronikInterfaceInfo:
     """Connection metadata used to identify a Luxtronik interface."""
 
-    def __init__(self, _type, host, port, version):
+    def __init__(self, _type, host, port, version=VER_IGNORE):
         """Store the interface type, endpoint, and controller version."""
         self.type = _type
         self.host = host
@@ -21,12 +21,12 @@ class LuxtronikInterfaceInfo:
     @property
     def short_desc(self):
         """Return the host name or address."""
-        return f"{self.host}"
+        return f"{self.type}/{self.host}"
 
     @property
     def long_desc(self):
         """Return the interface type, endpoint, and version as a string."""
-        return f"{self.type}={self.host}:{self.port}/{get_version_str(self.version)}"
+        return f"{self.type}/{self.host}:{self.port}/{get_version_str(self.version)}"
 
 
 class LuxtronikBaseInterface(ABC):

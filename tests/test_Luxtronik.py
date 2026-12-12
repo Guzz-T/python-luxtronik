@@ -31,7 +31,7 @@ class TestLuxtronik:
     def test_if_init(self):
         lux = LuxtronikInterface('host', 1234, 5678)
 
-        assert lux.info.long_desc == "Lux=host:1234;5678/3.99.11.0"
+        assert lux.info.long_desc == "Lux/host:1234;5678/3.99.11.0"
         assert lux.version == (3, 99, 11, 0)
 
     def test_if_lock(self):
