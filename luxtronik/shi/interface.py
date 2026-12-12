@@ -506,6 +506,14 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             field = definition.create_field()
         return definition, field
 
+    def _prepare_field_for_collection(self, definition, field, read_not_write, safe, data):
+        """Validate a resolved field for its requested read or write operation."""
+        if read_not_write == READ:
+            return self._prepare_read_field(definition, field)
+        if read_not_write == WRITE:
+            return self._prepare_write_field(definition, field, safe, data)
+        return True
+
     def _collect_field(self, blocks_list, def_field_name_or_idx, definitions, \
         read_not_write, safe, data):
         """
@@ -538,9 +546,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if definition is None:
             return None
 
-        if (read_not_write == READ) and not self._prepare_read_field(definition, field):
-            return None
-        if (read_not_write == WRITE) and not self._prepare_write_field(definition, field, safe, data):
+        if not self._prepare_field_for_collection(definition, field, read_not_write, safe, data):
             return None
 
         blocks = ContiguousDataBlockList(definitions.name, read_not_write)
