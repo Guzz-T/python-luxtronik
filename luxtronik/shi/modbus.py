@@ -259,6 +259,21 @@ class LuxtronikModbusTcpInterface:
 
 # List methods ################################################################
 
+    def _normalize_telegrams(self, telegrams):
+            """Validate telegram input and return it as a list."""
+            if isinstance(telegrams, tuple(LuxtronikSmartHomeTelegrams)):
+                return [telegrams]
+            if not isinstance(telegrams, list) or not all(
+                isinstance(telegram, tuple(LuxtronikSmartHomeTelegrams))
+                for telegram in telegrams
+            ):
+                LOGGER.warning(
+                    f"Invalid argument '{telegrams}': expected a "
+                    "LuxtronikSmartHomeTelegram or a list of them."
+                )
+                return None
+            return telegrams
+
     def send(self, telegrams):
         """
         Read/write holdings/inputs registers for one or more telegrams.
@@ -291,15 +306,8 @@ class LuxtronikModbusTcpInterface:
                 may propagate.
         """
         # Normalize to a list of telegrams or validate input
-        _telegrams = telegrams
-        if isinstance(_telegrams, tuple(LuxtronikSmartHomeTelegrams)):
-            _telegrams = [_telegrams]
-        elif (
-            not isinstance(_telegrams, list)
-            or not all(isinstance(t, tuple(LuxtronikSmartHomeTelegrams)) for t in _telegrams)
-        ):
-            LOGGER.warning(f"Invalid argument '{telegrams}': expected a " \
-                + "LuxtronikSmartHomeTelegram or a list of them.")
+        _telegrams = self._normalize_telegrams(telegrams)
+        if _telegrams is None:
             return False
 
         # Prepare data arrays and count total registers
