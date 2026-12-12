@@ -64,6 +64,15 @@ class LuxtronikDefinition:
             return default_type
         return configured_type
 
+    @classmethod
+    def _get_num_bits(cls, data_type, bit_count):
+        """Return an explicit bit count or derive it from the data type."""
+        if bit_count:
+            return bit_count
+        if data_type:
+            return int(data_type.replace('U', '').replace('INT', ''))
+        return 0
+
     def __init__(self, data_dict, type_name, offset, data_type=""):
         """
         Initialize a definition from a data dictionary.
@@ -103,14 +112,7 @@ class LuxtronikDefinition:
 
             self._data_type = self._resolve_data_type(data_dict[Keys.DATATYPE], data_type)
             self._bit_offset = data_dict[Keys.BIT_OFFS]
-
-            # Determine the bit count. Extract from the data type if not given.
-            bit_count = data_dict[Keys.BIT_CNT]
-            if bit_count:
-                self._num_bits = bit_count
-            else:
-                self._num_bits = int(self._data_type.replace('U', '').replace('INT', '')) \
-                    if self._data_type != "" else 0
+            self._num_bits = self._get_num_bits(self._data_type, data_dict[Keys.BIT_CNT])
         except Exception as e:
             self._valid = False
             self._index = 0
