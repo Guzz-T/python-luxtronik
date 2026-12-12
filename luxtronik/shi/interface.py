@@ -626,24 +626,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         else:
             self._collect_versioned_write_fields(blocks_list, data_vector, definitions)
 
-    def _send_and_integrate(self, blocks_list):
-        """
-        Generate all necessary telegrams and then send them.
-        Subsequently, the retrieved data is integrated into the provided fields.
-
-        Args:
-            blocks_list (list[ContiguousDataBlockList]):
-                List of contiguous block lists.
-
-        Returns:
-            bool: True if no errors occurred, otherwise False.
-        """
-        # Convert the list of contiguous blocks to telegrams
-        telegrams_data = self._create_telegrams(blocks_list)
-        # Send all telegrams. The retrieved data is returned within the telegrams
-        telegrams = [data[1] for data in telegrams_data]
-        success = self.__interface.send(telegrams)
-        # Report send/received data
+    def _log_telegram_counts(self, telegrams):
+        """Log the number of registers read or written."""
         count = {'hr': 0, 'hw': 0, 'ir': 0, 'u': 0}
         for t in telegrams:
             if isinstance(t, LuxtronikSmartHomeReadHoldingsTelegram):
@@ -662,6 +646,25 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             LOGGER.info(f"{self.__info.short_desc}: Write {count['hw']} holdings")
         if count['u'] > 0:
             LOGGER.info(f"{self.__info.short_desc}: Write {count['u']} unknowns?")
+
+    def _send_and_integrate(self, blocks_list):
+        """
+        Generate all necessary telegrams and then send them.
+        Subsequently, the retrieved data is integrated into the provided fields.
+
+        Args:
+            blocks_list (list[ContiguousDataBlockList]):
+                List of contiguous block lists.
+
+        Returns:
+            bool: True if no errors occurred, otherwise False.
+        """
+        # Convert the list of contiguous blocks to telegrams
+        telegrams_data = self._create_telegrams(blocks_list)
+        # Send all telegrams. The retrieved data is returned within the telegrams
+        telegrams = [data[1] for data in telegrams_data]
+        success = self.__interface.send(telegrams)
+        self._log_telegram_counts(telegrams)
         # Transfer the data from the telegrams into the fields
         success &= self._integrate_data(telegrams_data)
         return success
