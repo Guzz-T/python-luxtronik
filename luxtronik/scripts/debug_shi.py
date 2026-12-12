@@ -7,25 +7,16 @@ Script to debug the smart home interface of a Luxtronik controller
 import logging
 
 from luxtronik.shi import create_modbus_tcp, LUXTRONIK_DEFAULT_MODBUS_PORT
-from luxtronik.scripts import create_default_args_parser, get_port_from_ip_string
+from luxtronik.scripts import (
+    create_default_args_parser,
+    get_port_from_ip_string,
+    try_text_to_number
+)
 
 logging.basicConfig(level=logging.DEBUG)
 
 SUPPORTED_CMDS = ["write-holding", "read-holding", "read-input"]
 
-
-def try_text_to_number(text):
-    """Attempt to convert input text to a number, retaining it if conversion fails."""
-    value = text
-    try:
-        value = float(value)
-    except ValueError:
-        pass
-    try:
-        value = int(value)
-    except ValueError:
-        pass
-    return value
 
 def debug_shi():
     """Parse command-line arguments and execute a smart home interface operation."""

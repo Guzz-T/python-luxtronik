@@ -7,25 +7,16 @@ Script to debug the config interface of a Luxtronik controller
 import logging
 
 from luxtronik import LuxtronikSocketInterface, LUXTRONIK_DEFAULT_CFI_PORT
-from luxtronik.scripts import create_default_args_parser, get_port_from_ip_string
+from luxtronik.scripts import (
+    create_default_args_parser,
+    get_port_from_ip_string,
+    try_text_to_number
+)
 
 logging.basicConfig(level=logging.DEBUG)
 
 SUPPORTED_CMDS = ["write-param", "read-param", "read-calc", "read-visi"]
 
-
-def try_text_to_number(text):
-    """Attempt to convert input text to a number, retaining it if conversion fails."""
-    value = text
-    try:
-        value = float(value)
-    except ValueError:
-        pass
-    try:
-        value = int(value)
-    except ValueError:
-        pass
-    return value
 
 def debug_cfi():
     """Parse command-line arguments and execute a config interface operation."""

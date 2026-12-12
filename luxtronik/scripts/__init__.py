@@ -65,3 +65,16 @@ def update_changes(changes, prev_data_vector, this_data_vector):
             changes[key] = get_watch_row(short_name, definition.index, prev_field, this_field)
         elif key in changes:
             changes[key] = get_watch_row(short_name, definition.index, prev_field, None)
+
+def try_text_to_number(text):
+    """Attempt to convert input text to a number, retaining it if conversion fails."""
+    value = text
+    try:
+        value = float(value)
+    except ValueError:
+        pass
+    try:
+        value = int(value)
+    except ValueError:
+        pass
+    return value
