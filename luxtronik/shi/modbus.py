@@ -94,9 +94,8 @@ class LuxtronikModbusTcpInterface:
                 + f"{self._client.last_error_as_txt}")
             self._client.close()
             return False
-        else:
-            LOGGER.info(f"Connected to SHI of Luxtronik heat pump {self._host}:{self._port}")
 
+        LOGGER.info(f"Connected to SHI of Luxtronik heat pump {self._host}:{self._port}")
         return True
 
     def _disconnect(self):
@@ -120,6 +119,7 @@ class LuxtronikModbusTcpInterface:
                 + f"{self._client.last_error_as_txt}")
             return False
 
+        LOGGER.info(f"Disconnected from SHI of Luxtronik heat pump {self._host}:{self._port}")
         return True
 
 
