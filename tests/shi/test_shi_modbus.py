@@ -302,9 +302,5 @@ class TestModbusInterface:
 
     def test_not_defined(self):
         telegram = DummyTelegram(0, 1)
-
-        try:
-            self.modbus_interface.send(telegram)
-            assert False
-        except Exception:
-            pass
+        assert not self.modbus_interface.send(telegram)
+        assert not self.modbus_interface._client._connected
