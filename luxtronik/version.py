@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 import operator
-from typing import Callable
+from typing import Callable, Optional
 
 from luxtronik.constants import (
     LUXTRONIK_VERSION_DETECT,
@@ -202,8 +202,8 @@ class VersionRequirement:
     """One parsed comparison between a controller version and a required version."""
 
     ver_str: str
-    op_func: Callable | None
-    version_requirement: tuple[int, ...] | None
+    op_func: Optional[Callable]
+    version_requirement: Optional[tuple[int, ...]]
 
     @classmethod
     def from_string(cls, requirement_str):

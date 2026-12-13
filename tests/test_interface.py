@@ -1,10 +1,24 @@
+from dataclasses import FrozenInstanceError
+
+import pytest
+
 from luxtronik.interface import LuxtronikBaseInterface, LuxtronikInterfaceInfo
+from luxtronik.version import VER_IGNORE
 
 
 def test_interface_info_string_uses_long_description():
     info = LuxtronikInterfaceInfo("Lux", "heat-pump", "8889", (3, 1, 2, 0))
 
     assert str(info) == info.long_desc
+
+def test_interface_info_is_immutable():
+    info = LuxtronikInterfaceInfo("Lux", "heat-pump", 8889)
+
+    assert info.type == "Lux"
+    assert info.version is VER_IGNORE
+
+    with pytest.raises(FrozenInstanceError):
+        info.host = "other"
 
 
 def test_abstract_interface_stubs_return_none():
