@@ -104,6 +104,7 @@ class LuxtronikDefinition:
         until = str(data_dict[Keys.UNTIL]) # str or None
         version = str(data_dict[Keys.VERSION]) # str or None
         self._version = VersionRequirements.from_list(version, since, until)
+        self._valid &= self._version.is_valid
         self._description = str(data_dict[Keys.DESC]) # str
         self._data_type = str(data_dict[Keys.DATATYPE]) # str
         bit_offset = data_dict[Keys.BIT_OFFS] # int or None

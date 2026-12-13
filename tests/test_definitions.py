@@ -73,8 +73,8 @@ class TestDefinition:
         assert definition.num_bits == 16
         assert definition.description == self.TEST_DATA['description']
         vr = VersionRequirements([
-            VersionRequirement(operator.ge, (1, 1, 0, 0)),
-            VersionRequirement(operator.le, (3, 16, 7, 0))
+            VersionRequirement("", operator.ge, (1, 1, 0, 0)),
+            VersionRequirement("", operator.le, (3, 16, 7, 0))
         ])
         assert definition.version == vr
 
