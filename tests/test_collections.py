@@ -520,3 +520,64 @@ class TestLuxtronikFieldsDictionary:
 
     class MyTestClass:
         pass
+
+
+class TestTrackedDict:
+
+    def test_init_and_read_operations(self):
+        tracked = TrackedDict({"first": 1}, second=2)
+        initial_hash = tracked.hash
+
+        assert dict(tracked) == {"first": 1, "second": 2}
+        assert tracked["first"] == 1
+        assert list(tracked) == ["first", "second"]
+        assert len(tracked) == 2
+        assert isinstance(initial_hash, str)
+        assert initial_hash
+        assert tracked.hash == initial_hash
+        assert repr(tracked).startswith("TrackedDict({")
+
+    def test_item_assignment_and_deletion_update_hash(self):
+        tracked = TrackedDict()
+        initial_hash = tracked.hash
+
+        tracked["key"] = "value"
+        assigned_hash = tracked.hash
+        assert assigned_hash != initial_hash
+        assert tracked["key"] == "value"
+
+        del tracked["key"]
+        assert tracked.hash != assigned_hash
+        assert len(tracked) == 0
+
+    def test_mutable_mapping_methods_update_hash(self):
+        tracked = TrackedDict()
+
+        previous_hash = tracked.hash
+        tracked.update({"first": 1})
+        assert tracked.hash != previous_hash
+
+        previous_hash = tracked.hash
+        assert tracked.setdefault("second", 2) == 2
+        assert tracked.hash != previous_hash
+
+        previous_hash = tracked.hash
+        assert tracked.setdefault("second", 3) == 2
+        assert tracked.hash == previous_hash
+
+        previous_hash = tracked.hash
+        assert tracked.pop("first") == 1
+        assert tracked.hash != previous_hash
+
+        tracked["third"] = 3
+        previous_hash = tracked.hash
+        popped = tracked.popitem()
+        assert popped in (("second", 2), ("third", 3))
+        assert popped[0] not in tracked
+        assert tracked.hash != previous_hash
+
+        tracked["fourth"] = 4
+        previous_hash = tracked.hash
+        tracked.clear()
+        assert tracked.hash != previous_hash
+        assert len(tracked) == 0
