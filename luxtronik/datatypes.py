@@ -41,6 +41,15 @@ _MEASUREMENT_TYPE_BY_DATATYPE = {
 }
 
 
+def _normalize_name_sequence(names):
+    """Convert supported name input forms to a tuple."""
+    if names is None:
+        return ()
+    if isinstance(names, (list, tuple)):
+        return tuple(names)
+    return (names,)
+
+
 class Base:
     """Base data type, no conversions."""
 
@@ -55,17 +64,14 @@ class Base:
 
     @staticmethod
     def _resolve_names(names):
-        """Resolve the names parameter to a list of non-empty strings."""
-        if isinstance(names, list):
-            name_list = names
-        else:
-            name_list = [names]
+        """Resolve the names parameter to a tuple of non-empty strings."""
+        name_tuple = _normalize_name_sequence(names)
         if (
-            len(name_list) <= 0 or not \
-            all(isinstance(name, str) and name != "" for name in name_list)
+            not name_tuple
+            or not all(isinstance(name, str) and name != "" for name in name_tuple)
         ):
             raise ValueError("Names must be non-empty strings")
-        return name_list
+        return name_tuple
 
     def __init__(self, names, writeable=False):
         """Initialize the base data field class. Set the initial raw value to None"""

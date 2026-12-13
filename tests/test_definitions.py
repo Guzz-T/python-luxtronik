@@ -61,7 +61,7 @@ class TestDefinition:
         assert definition.count == self.TEST_DATA['count']
         assert definition.field_type == self.TEST_DATA['type']
         assert definition.writeable == self.TEST_DATA['writeable']
-        assert definition.names == names
+        assert definition.names == tuple(names)
         assert definition.name == names[0]
         assert definition.successor == 'abcd'
         assert definition.data_type == 'INT16'
@@ -87,10 +87,33 @@ class TestDefinition:
         assert definition.name == '_invalid_'
         assert not definition.writeable
 
+    def test_names_are_stored_and_returned_as_tuple(self):
+        definition = LuxtronikDefinition(self.TEST_DATA, 'Bar', 20)
+
+        assert isinstance(definition._names, tuple)
+        assert definition.names is definition._names
+        assert definition.names == tuple(self.TEST_DATA['names'])
+        assert definition.create_field()._names == tuple(self.TEST_DATA['names'])
+
+    @pytest.mark.parametrize(
+        "names, expected",
+        [
+            (["first", "second"], ("first", "second")),
+            (("first", "second"), ("first", "second")),
+            ("first", ("first",)),
+            (None, (LuxtronikDefinition.INVALID_NAME,)),
+        ],
+    )
+    def test_names_accept_supported_input_types(self, names, expected):
+        definition = LuxtronikDefinition({"index": 1, "names": names}, "Bar", 20)
+
+        assert definition._names == expected
+        assert definition.names == expected
+
     def test_init_unknown(self):
         definition = LuxtronikDefinition.unknown(2, 'Foo', 30)
 
-        names = ['unknown_foo_2']
+        names = ('unknown_foo_2',)
         assert definition.index == 2
         assert definition.count == self.DEFAULT_DATA['count']
         assert definition.field_type == self.DEFAULT_DATA['type']
@@ -340,7 +363,7 @@ class TestDefinitionsList:
         assert definition.count == 1
         assert definition.field_type is Unknown
         assert not definition.writeable
-        assert definition.names == ['unknown_foo_4']
+        assert definition.names == ('unknown_foo_4',)
         assert definition.valid
         assert definition.type_name == 'foo'
         assert definition.offset == 100

@@ -111,6 +111,19 @@ class TestBase:
 
         assert base.name == "foo"
 
+    @pytest.mark.parametrize(
+        "names, expected",
+        [
+            ("foo", ("foo",)),
+            (["foo", "bar"], ("foo", "bar")),
+            (("foo", "bar"), ("foo", "bar")),
+        ],
+    )
+    def test_names_are_stored_as_tuple(self, names, expected):
+        base = Base(names)
+
+        assert base._names == expected
+
     def test_empty_name(self):
         """Test cases for name property"""
         with pytest.raises(ValueError):
