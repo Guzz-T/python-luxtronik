@@ -251,7 +251,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         Get a register index from an integer, numeric string, or unknown-field name.
 
         Args:
-            def_name_or_idx (str | int): Field name or register index.
+            name_or_idx (str | int): Field name or register index.
 
         Returns:
             int | None: The extracted index, or None if the input is unsupported.

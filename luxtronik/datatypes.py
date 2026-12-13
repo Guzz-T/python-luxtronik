@@ -186,7 +186,7 @@ class Base:
         )
 
     def __le__(self, other):
-        """Return whether this data type object contains a lower value than the other."""
+        """Return whether this data type object's value is less than or equal to the other's."""
         if not self._has_comparable_type(other):
             return NotImplemented
         return (self < other) or (self == other)
@@ -202,7 +202,7 @@ class Base:
         )
 
     def __ge__(self, other):
-        """Return whether this data type object contains a higher value than the other."""
+        """Return whether this data type object's value is greater than or equal to the other's."""
         if not self._has_comparable_type(other):
             return NotImplemented
         return (self > other) or (self == other)
