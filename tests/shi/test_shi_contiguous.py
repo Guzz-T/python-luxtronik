@@ -332,6 +332,18 @@ class TestContiguousDataBlockList:
         blocks.clear()
         assert len(blocks) == 0
 
+    def test_clear_resets_collect_state(self):
+        blocks = ContiguousDataBlockList('foo', True)
+        blocks.append_single(def_a, None)
+
+        blocks.clear()
+        block = ContiguousDataBlock.create_and_add(def_a, None)
+        blocks.append(block)
+        blocks.collect(def_b, None)
+
+        assert len(blocks) == 1
+        assert len(blocks[0]) == 2
+
     def test_collect(self):
         blocks = ContiguousDataBlockList('foo', True)
         # First block

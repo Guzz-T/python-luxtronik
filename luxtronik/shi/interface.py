@@ -246,10 +246,38 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             return int(parts[2])
         return None
 
+    def _get_temporary_definition_index(self, name_or_idx):
+        """
+        Get a register index from an integer, numeric string, or unknown-field name.
+
+        Args:
+            def_name_or_idx (str | int): Field name or register index.
+
+        Returns:
+            int | None: The extracted index, or None if the input is unsupported.
+        """
+        if isinstance(name_or_idx, int):
+            return name_or_idx
+        if not isinstance(name_or_idx, str):
+            return None
+        if name_or_idx.isdigit():
+            return int(name_or_idx)
+        if not name_or_idx.lower().startswith("unknown_"):
+            return None
+
+        index = self._get_index_from_name(name_or_idx)
+        if index is None:
+            LOGGER.debug(
+                f"Cannot determine index from name '{name_or_idx}'. "
+                "Use format 'Unknown_Input_INDEX'."
+            )
+        return index
+
     def _try_create_definition(self, def_name_or_idx, definitions):
         """
         Retrieve a matching definition, or create a temporary unknown definition
-        for a numeric index or a parseable unknown-field name. Return None if the
+        for a numeric index or a parseable unknown-field name. The definitions
+        version requirement is ignored. Return None if the
         input cannot be resolved.
 
         Args:
@@ -270,24 +298,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             f"Definition for {def_name_or_idx} not found. Attempting to create a temporary one."
         )
 
-        # Handle unknown names like 'Unknown_Input_105'
-        if isinstance(def_name_or_idx, str) and def_name_or_idx.lower().startswith("unknown_"):
-            index = self._get_index_from_name(def_name_or_idx)
-            if index is None:
-                LOGGER.debug(
-                    "Cannot determine index from name '{def_name_or_idx}'. " \
-                    + "Use format 'Unknown_Input_INDEX'."
-                )
-                return None
+        index = self._get_temporary_definition_index(def_name_or_idx)
+        if index is not None:
             return definitions.create_unknown_definition(index)
-
-        if isinstance(def_name_or_idx, str) and def_name_or_idx.isdigit():
-            index = int(def_name_or_idx)
-            return definitions.create_unknown_definition(index)
-
-        # Handle integer indices
-        if isinstance(def_name_or_idx, int):
-            return definitions.create_unknown_definition(def_name_or_idx)
 
         LOGGER.debug(f"Could not find or generate a definition for {def_name_or_idx}.")
         return None
@@ -464,6 +477,43 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         return True
 
+    def _resolve_field_for_collection(self, def_field_name_or_idx, definitions):
+        """
+        Resolve a field and create a temporary field for trial mode when needed.
+
+        Args:
+            def_field_name_or_idx (LuxtronikDefinition | Base | str | int):
+                Field name, register index, field object, or definition object.
+            definitions (LuxtronikDefinitionsList): Definitions for the field type.
+
+        Returns:
+            tuple[LuxtronikDefinition | None, Base | None]: The resolved definition
+                and field, or None values when they cannot be resolved.
+        """
+        definition, field = get_check_and_create_def_field_pair(
+            def_field_name_or_idx,
+            definitions,
+            self.__version,
+        )
+        if (
+            self.__version is VER_IGNORE
+            and definition is None
+            and isinstance(def_field_name_or_idx, (int, str))
+        ):
+            definition = self._try_create_definition(def_field_name_or_idx, definitions)
+            if definition is None:
+                return None, None
+            field = definition.create_field()
+        return definition, field
+
+    def _prepare_field_for_collection(self, definition, field, read_not_write, safe, data):
+        """Validate a resolved field for its requested read or write operation."""
+        if read_not_write == READ:
+            return self._prepare_read_field(definition, field)
+        if read_not_write == WRITE:
+            return self._prepare_write_field(definition, field, safe, data)
+        return True
+
     def _collect_field(self, blocks_list, def_field_name_or_idx, definitions, \
         read_not_write, safe, data):
         """
@@ -492,27 +542,59 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if def_field_name_or_idx is None:
             return None
 
-        definition, field = get_check_and_create_def_field_pair(def_field_name_or_idx, definitions, self.__version)
-
-        # create temporary definition for trial-and-error-mode
-        if self.__version is VER_IGNORE and definition is None and isinstance(def_field_name_or_idx, (int, str)):
-            definition = self._try_create_definition(def_field_name_or_idx, definitions)
-            if definition is None:
-                return None
-            field = definition.create_field()
-
+        definition, field = self._resolve_field_for_collection(def_field_name_or_idx, definitions)
         if definition is None:
             return None
 
-        if (read_not_write == READ) and not self._prepare_read_field(definition, field):
-            return None
-        if (read_not_write == WRITE) and not self._prepare_write_field(definition, field, safe, data):
+        if not self._prepare_field_for_collection(definition, field, read_not_write, safe, data):
             return None
 
         blocks = ContiguousDataBlockList(definitions.name, read_not_write)
         blocks.append_single(definition, field)
         blocks_list.append(blocks)
         return field
+
+    def _collect_fields_without_version_filter(
+        self, blocks_list, data_vector, definitions, read_not_write
+    ):
+        """Collect every read field, or only writable fields, in trial mode."""
+        blocks = ContiguousDataBlockList(definitions.name, read_not_write)
+        if (read_not_write == READ):
+            for definition, field in data_vector.data.items():
+                # _prepare_read_field will never fail, no need to call it
+                #if self._prepare_read_field(definition, field):
+                blocks.append_single(definition, field)
+        else:
+            for definition, field in data_vector.data.items():
+                if self._prepare_write_field(definition, field, data_vector.safe, None):
+                    blocks.append_single(definition, field)
+        if len(blocks) > 0:
+            blocks_list.append(blocks)
+
+    def _collect_versioned_read_fields(self, blocks_list, data_vector, definitions):
+        """Add supported fields to read to the contiguous blocks."""
+        if all(definition.version.matches(self.__version) for definition in data_vector):
+            # We can directly use the prepared read-blocks
+            data_vector.update_read_blocks()
+            if len(data_vector._read_blocks) > 0:
+                blocks_list.append(data_vector._read_blocks)
+        else:
+            blocks = ContiguousDataBlockList(definitions.name, True)
+            for definition, field in data_vector.data.items():
+                if definition.version.matches(self.__version):
+                    blocks.collect(definition, field)
+            if len(blocks) > 0:
+                blocks_list.append(blocks)
+
+    def _collect_versioned_write_fields(self, blocks_list, data_vector, definitions):
+        """Add supported writable fields to the contiguous blocks."""
+        blocks = ContiguousDataBlockList(definitions.name, False)
+        # Organize data into contiguous blocks
+        for definition, field in data_vector.data.items():
+            if self._prepare_write_field(definition, field, data_vector.safe, None):
+                blocks.collect(definition, field)
+        if len(blocks) > 0:
+            blocks_list.append(blocks)
 
     def _collect_fields(self, blocks_list, data_vector, definitions, read_not_write):
         """
@@ -534,51 +616,18 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         if self.__version is VER_IGNORE:
             # Trial-and-error mode: Add a block for every field
-            blocks = ContiguousDataBlockList(definitions.name, read_not_write)
-            if (read_not_write == READ):
-                for definition, field in data_vector.data.items():
-                    # _prepare_read_field will never fail, no need to call it
-                    #if self._prepare_read_field(definition, field):
-                    blocks.append_single(definition, field)
-            else:
-                for definition, field in data_vector.data.items():
-                    if self._prepare_write_field(definition, field, data_vector.safe, None):
-                        blocks.append_single(definition, field)
-            if len(blocks) > 0:
-                blocks_list.append(blocks)
+            self._collect_fields_without_version_filter(
+                blocks_list, data_vector, definitions, read_not_write
+            )
+            return
+
+        if (read_not_write == READ):
+            self._collect_versioned_read_fields(blocks_list, data_vector, definitions)
         else:
-            if (read_not_write == READ):
-                # We can directly use the prepared read-blocks
-                data_vector.update_read_blocks()
-                if len(data_vector._read_blocks) > 0:
-                    blocks_list.append(data_vector._read_blocks)
-            else:
-                blocks = ContiguousDataBlockList(definitions.name, read_not_write)
-                # Organize data into contiguous blocks
-                for definition, field in data_vector.data.items():
-                    if self._prepare_write_field(definition, field, data_vector.safe, None):
-                        blocks.collect(definition, field)
-                if len(blocks) > 0:
-                    blocks_list.append(blocks)
+            self._collect_versioned_write_fields(blocks_list, data_vector, definitions)
 
-    def _send_and_integrate(self, blocks_list):
-        """
-        Generate all necessary telegrams and then send them.
-        Subsequently, the retrieved data is integrated into the provided fields.
-
-        Args:
-            blocks_list (list[ContiguousDataBlockList]):
-                List of contiguous block lists.
-
-        Returns:
-            bool: True if no errors occurred, otherwise False.
-        """
-        # Convert the list of contiguous blocks to telegrams
-        telegrams_data = self._create_telegrams(blocks_list)
-        # Send all telegrams. The retrieved data is returned within the telegrams
-        telegrams = [data[1] for data in telegrams_data]
-        success = self.__interface.send(telegrams)
-        # Report send/received data
+    def _log_telegram_counts(self, telegrams):
+        """Log the number of registers read or written."""
         count = {'hr': 0, 'hw': 0, 'ir': 0, 'u': 0}
         for t in telegrams:
             if isinstance(t, LuxtronikSmartHomeReadHoldingsTelegram):
@@ -597,6 +646,25 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             LOGGER.info(f"{self.__info.short_desc}: Write {count['hw']} holdings")
         if count['u'] > 0:
             LOGGER.info(f"{self.__info.short_desc}: Write {count['u']} unknowns?")
+
+    def _send_and_integrate(self, blocks_list):
+        """
+        Generate all necessary telegrams and then send them.
+        Subsequently, the retrieved data is integrated into the provided fields.
+
+        Args:
+            blocks_list (list[ContiguousDataBlockList]):
+                List of contiguous block lists.
+
+        Returns:
+            bool: True if no errors occurred, otherwise False.
+        """
+        # Convert the list of contiguous blocks to telegrams
+        telegrams_data = self._create_telegrams(blocks_list)
+        # Send all telegrams. The retrieved data is returned within the telegrams
+        telegrams = [data[1] for data in telegrams_data]
+        success = self.__interface.send(telegrams)
+        self._log_telegram_counts(telegrams)
         # Transfer the data from the telegrams into the fields
         success &= self._integrate_data(telegrams_data)
         return success
@@ -814,7 +882,11 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             Base | None: On success the created field, otherwise None.
 
         """
-        _, field = get_check_and_create_def_field_pair(def_name_or_idx, HOLDINGS_DEFINITIONS, self.__version)
+        _, field = get_check_and_create_def_field_pair(
+            def_name_or_idx,
+            HOLDINGS_DEFINITIONS,
+            self.__version
+        )
         return field
 
     def create_holdings(self, safe=SAFE):
@@ -983,7 +1055,11 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             Base | None: On success the created field, otherwise None.
 
         """
-        _, field = get_check_and_create_def_field_pair(def_name_or_idx, INPUTS_DEFINITIONS, self.__version)
+        _, field = get_check_and_create_def_field_pair(
+            def_name_or_idx,
+            INPUTS_DEFINITIONS,
+            self.__version
+        )
         return field
 
     def create_inputs(self):

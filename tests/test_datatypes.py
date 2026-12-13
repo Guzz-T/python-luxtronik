@@ -4,6 +4,8 @@
 
 import datetime
 
+import pytest
+
 from luxtronik.datatypes import (
     Base,
     BitMaskBase,
@@ -193,6 +195,54 @@ class TestBase:
         assert a < b
         assert not (b < a)
 
+    def test_lt_uninitialized_values(self):
+        a = Base("base")
+        b = Base("base")
+        other_type = Bool("bool")
+        other_type.value = 2
+
+        assert not a < b
+        assert a <= b
+        assert a >= b
+        with pytest.raises(TypeError):
+            a < other_type
+        with pytest.raises(TypeError):
+            a <= other_type
+        with pytest.raises(TypeError):
+            a > other_type
+        with pytest.raises(TypeError):
+            a >= other_type
+
+    def test_comparisons_with_non_base_return_not_implemented(self):
+        value = Base("base")
+
+        for method_name in ("__lt__", "__le__", "__gt__", "__ge__"):
+            assert getattr(value, method_name)(object()) is NotImplemented
+
+    def test_comparison_operators_with_values(self):
+        lower = Base("base")
+        lower.raw = 1
+        higher = Base("base")
+        higher.raw = 2
+
+        assert lower <= higher
+        assert higher > lower
+        assert higher >= lower
+        assert not lower > higher
+        assert not higher <= lower
+        assert not lower >= higher
+        assert not lower > Base("empty")
+        assert not Base("empty") > lower
+
+    def test_clear_without_preserving_raw_value(self):
+        value = Base("base")
+        value.raw = 42
+
+        value.clear(preserve_raw_value=False)
+
+        assert value.raw is None
+        assert not value.write_pending
+
     # TODO: Test stability of converting back and forth, i.e.
     # luxtronik.datatypes.Celsius("").from_heatpump(luxtronik.datatypes.Celsius("").to_heatpump(0.11))
 
@@ -299,6 +349,9 @@ class TestSelectionBase:
         assert a.to_heatpump("a") is None
         assert a.to_heatpump("Unknown_214") == 214
         assert a.to_heatpump("unknown_215") == 215
+        assert a.to_heatpump("Unknown_-1") is None
+        assert a.to_heatpump("Unknown_x") is None
+        assert a.to_heatpump("Unknown") is None
         assert a.to_heatpump(0) == 0
         assert a.to_heatpump("1") == 1
         assert a.to_heatpump(2.3) == 2
@@ -683,6 +736,8 @@ class TestIPv4Address:
         assert IPv4Address.to_heatpump("192.168.0.1") == -1062731775
         assert IPv4Address.to_heatpump("255.255.255.0") == -256
         assert IPv4Address.to_heatpump("255.255.255.255") == -1
+        assert IPv4Address.to_heatpump("bad") is None
+        assert IPv4Address.to_heatpump("999.999.999.999") is None
         assert IPv4Address.to_heatpump(1) is None
         assert IPv4Address.to_heatpump(None) is None
 
@@ -720,6 +775,8 @@ class TestTimestamp:
         a = Timestamp("")
         assert a.to_heatpump(None) is None
         assert a.to_heatpump("a") is None
+        assert a.to_heatpump(1) == 1
+        assert a.to_heatpump(1.5) == 1.5
         assert a.to_heatpump(datetime.datetime.fromtimestamp(0)) == 0
         assert a.to_heatpump(datetime.datetime.fromtimestamp(1)) == 1
         # pylint: disable=fixme

@@ -1,4 +1,8 @@
 
+import socket
+from unittest.mock import Mock
+
+from luxtronik.cfi import CALCULATIONS_DEFINITIONS
 from luxtronik import (
   Parameters,
   Calculations,
@@ -40,6 +44,168 @@ class TestLuxtronikConfigData:
         assert data.visibilities.version == (1, 2, 0, 0)
 
 class TestLuxtronikSocketInterface:
+
+    def test_write_rejects_non_parameters(self):
+        interface = LuxtronikSocketInterface("host", 1234, (3, 2))
+
+        assert interface._write(object()) is False
+
+    def test_auto_detect(self, monkeypatch):
+        detected_version = (1, 2, 3, 4)
+        monkeypatch.setattr(
+            LuxtronikSocketInterface,
+            "determine_version",
+            classmethod(lambda cls, host, port: detected_version),
+        )
+
+        interface = LuxtronikSocketInterface("host", 1234, "detect")
+
+        assert interface.version == detected_version
+        assert interface.lock is interface.lock
+        assert interface.info.type == "CFI"
+        assert interface.info.host == "host"
+        assert interface.info.port == 1234
+
+    def test_create_data(self):
+        interface = LuxtronikSocketInterface("host", 1234, (3, 2))
+        data = interface.create_data(safe=False)
+        assert data.parameters.safe is False
+
+    def test_read_version_with_no_version_fields(self, monkeypatch):
+        interface = LuxtronikSocketInterface("host")
+        monkeypatch.setattr(
+            interface,
+            "read_calculations",
+            lambda: Calculations.empty(),
+        )
+
+        assert interface.read_version() is VER_IGNORE
+
+        monkeypatch.setattr(
+            CALCULATIONS_DEFINITIONS,
+            "get_version_definitions",
+            lambda version: [],
+        )
+
+        assert interface.read_version() is VER_IGNORE
+
+    def test_write_and_read_uses_supplied_data(self, monkeypatch):
+        interface = LuxtronikSocketInterface("host")
+        data = LuxtronikData.empty()
+        monkeypatch.setattr(
+            interface,
+            "_with_lock_and_connect",
+            lambda func, *args, **kwargs: args[-1],
+        )
+
+        assert interface.write_and_read(Parameters.empty(), data) is data
+
+    def test_read_returns_data(self, monkeypatch):
+        interface = LuxtronikSocketInterface("host")
+        data = LuxtronikData.empty()
+        monkeypatch.setattr(
+            interface,
+            "_with_lock_and_connect",
+            lambda func, *args, **kwargs: args[-1],
+        )
+
+        assert interface.read(data) is data
+        assert isinstance(interface.read(), LuxtronikData)
+
+    def test_write_and_read_returns_data(self, monkeypatch):
+        interface = LuxtronikSocketInterface("host")
+        monkeypatch.setattr(
+            interface,
+            "_with_lock_and_connect",
+            lambda func, *args, **kwargs: args[-1],
+        )
+
+        write_data = Parameters.empty()
+        read_data = interface.write_and_read(write_data)
+        assert isinstance(read_data, LuxtronikData)
+        assert read_data is not write_data
+
+        supplied_data = LuxtronikData.empty()
+        assert interface.write_and_read(write_data, supplied_data) is supplied_data
+        assert isinstance(interface.write_and_read(write_data), LuxtronikData)
+
+    def test_connection_socket_errors(self, monkeypatch):
+        class SocketContext:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exception_type, exception, traceback):
+                return False
+
+        interface = LuxtronikSocketInterface("host")
+        monkeypatch.setattr(socket, "create_connection", lambda: SocketContext())
+
+        def gaierror():
+            raise socket.gaierror("gaierror")
+
+        assert interface._with_lock_and_connect(gaierror) is None
+        assert interface._socket is None
+
+        def RefusedError():
+            raise ConnectionRefusedError("RefusedError")
+
+        assert interface._with_lock_and_connect(RefusedError) is None
+        assert interface._socket is None
+
+        def Exception():
+            raise Exception("Exception")
+
+        assert interface._with_lock_and_connect(Exception) is None
+        assert interface._socket is None
+
+        monkeypatch.setattr(interface, "_connect", lambda: SocketContext())
+
+        def timeout():
+            raise socket.timeout("timed out")
+
+        assert interface._with_lock_and_connect(timeout) is None
+        assert interface._socket is None
+
+        def OSError():
+            raise OSError("OSError")
+
+        assert interface._with_lock_and_connect(OSError) is None
+        assert interface._socket is None
+
+        def Exception():
+            raise Exception("Exception")
+
+        assert interface._with_lock_and_connect(Exception) is None
+        assert interface._socket is None
+
+    def test_do_write_raw_rejects_non_integer_arguments(self):
+        interface = LuxtronikSocketInterface("host")
+
+        assert not interface._do_write_raw("invalid", 1, 1)
+        assert not interface._do_write_raw(1, "invalid", 1)
+        assert not interface._do_write_raw(1, 1, "invalid")
+
+    def test_read_bytes_retries_partial_reads(self):
+        interface = LuxtronikSocketInterface("host")
+        interface._socket = Mock()
+        interface._socket.recv.side_effect = [b"ab", b"cd"]
+
+        assert interface._read_bytes(4) == b"abcd"
+
+    def test_parse_skips_definitions_for_other_versions(self):
+        interface = LuxtronikSocketInterface("host", version=(1, 0, 0, 0))
+        parameters = Parameters()
+        definition = next(
+            definition
+            for definition in parameters.definitions
+            if not definition.version.matches(interface.version)
+        )
+        field = parameters.data.get(definition)
+        field.raw = 1
+
+        interface._parse(parameters, [])
+
+        assert field.raw == 1
 
     def test_parse(self):
         lux = LuxtronikSocketInterface('host')

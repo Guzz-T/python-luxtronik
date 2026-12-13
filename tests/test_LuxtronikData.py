@@ -129,3 +129,22 @@ class TestLuxtronikAllData:
         assert c.calculations != calc
         assert c.visibilities != visi
         assert c.inputs != inpu
+
+    def test_empty(self):
+        data = LuxtronikAllData.empty((1, 2, 3, 4), safe=False)
+
+        assert len(data.parameters) == 0
+        assert len(data.calculations) == 0
+        assert len(data.visibilities) == 0
+        assert len(data.holdings) == 0
+        assert len(data.inputs) == 0
+        assert data.parameters.version == (1, 2, 3, 4)
+        assert data.holdings.version == (1, 2, 3, 4)
+        assert not data.parameters.safe
+        assert not data.holdings.safe
+        assert data.inputs.safe
+
+    def test_get_firmware_version(self):
+        data = LuxtronikAllData()
+
+        assert data.get_firmware_version() == data.calculations.get_firmware_version()

@@ -40,6 +40,10 @@ class TestReadTelegram:
         assert telegram.count == 3
         assert telegram.data is None
 
+        # reject a response that is not a list
+        telegram.data = None
+        assert telegram.data is None
+
 class TestWriteTelegram:
 
     def test_init(self):

@@ -10,8 +10,6 @@ but can be expanded by the user.
 import logging
 
 from luxtronik.constants import (
-    LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE,
-    LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE,
     LUXTRONIK_VERSION_IGNORE
 )
 from luxtronik.definitions.keys import Keys
@@ -49,6 +47,31 @@ class LuxtronikDefinition:
     # In this case, all functions based on it will be disabled.
     VALID_DATA_TYPES = ("", "UINT16", "UINT32", "UINT64", "INT16", "INT32", "INT64")
 
+    @staticmethod
+    def _normalize_names(names):
+        """Return a cleaned name list, using a fallback if the list is empty."""
+        if names is None:
+            names = []
+        if not isinstance(names, list):
+            names = [str(names)]
+        names = [str(name).strip() for name in names if str(name).strip()]
+        return names or ["_invalid_"]
+
+    @classmethod
+    def _resolve_data_type(cls, configured_type, default_type):
+        """Return the configured data type or the supplied default."""
+        if configured_type not in cls.VALID_DATA_TYPES or configured_type == "":
+            return default_type
+        return configured_type
+
+    @classmethod
+    def _get_num_bits(cls, data_type, bit_count):
+        """Return an explicit bit count or derive it from the data type."""
+        if bit_count:
+            return bit_count
+        if data_type:
+            return int(data_type.replace('U', '').replace('INT', ''))
+        return 0
 
     def __init__(self, data_dict, type_name, offset, data_type=""):
         """
@@ -68,20 +91,17 @@ class LuxtronikDefinition:
         self.report_successor = True
         self.report_outdated_name = True
         try:
-            data_dict = self.DEFAULT_DATA | data_dict
+            if not isinstance(data_dict, dict):
+                data_dict = self.DEFAULT_DATA
+            else:
+                data_dict = self.DEFAULT_DATA | data_dict
             index = int(data_dict[Keys.IDX])
             self._valid = index >= 0
             self._index = index if self._valid else 0
             self._count = int(data_dict[Keys.COUNT])
             self._field_type = data_dict[Keys.TYPE]
             self._writeable = bool(data_dict[Keys.WRT])
-            names = data_dict[Keys.NAMES]
-            if not isinstance(names, list):
-                names = [str(names)]
-            names = [str(name).strip() for name in names if str(name).strip()]
-            if not names:
-                names = ["_invalid_"]
-            self._names = names
+            self._names = self._normalize_names(data_dict[Keys.NAMES])
             self._successor = data_dict[Keys.SUCCESSOR]
             since = str(data_dict[Keys.SINCE])
             until = str(data_dict[Keys.UNTIL])
@@ -93,20 +113,9 @@ class LuxtronikDefinition:
             self._offset = int(offset)
             self._addr = self._offset + self._index
 
-            # Determine the data type. Use default one if none is provided.
-            self._data_type = data_dict[Keys.DATATYPE]
-            if self._data_type not in self.VALID_DATA_TYPES or self._data_type == "":
-                self._data_type = data_type
-
+            self._data_type = self._resolve_data_type(data_dict[Keys.DATATYPE], data_type)
             self._bit_offset = data_dict[Keys.BIT_OFFS]
-
-            # Determine the bit count. Extract from the data type if not given.
-            bit_count = data_dict[Keys.BIT_CNT]
-            if bit_count:
-                self._num_bits = bit_count
-            else:
-                self._num_bits = int(self._data_type.replace('U', '').replace('INT', '')) \
-                    if self._data_type != "" else 0
+            self._num_bits = self._get_num_bits(self._data_type, data_dict[Keys.BIT_CNT])
         except Exception as e:
             self._valid = False
             self._index = 0
@@ -230,24 +239,6 @@ class LuxtronikDefinition:
         """
         return self.field_type(self.names, self.writeable) if self.valid else None
 
-    def check_raw_not_none(self, raw):
-        """
-        Check whether the raw value represents an unavailable-field marker.
-
-        Args:
-            raw (int): Raw-value to check.
-
-        Returns:
-            bool: Whether the raw value is not a recognized unavailable marker.
-        """
-        # TODO: Check if there are other magic values
-        if isinstance(raw, int):
-            if self._data_type in ['INT16', 'UINT16']:
-                return raw != LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE
-            if self._data_type in ['INT32', 'UINT32']:
-                return raw != LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE
-        return True
-
 ###############################################################################
 # Helper methods
 ###############################################################################
@@ -301,6 +292,16 @@ class LuxtronikDefinitionsDictionary:
             return any(def_name_or_idx is d for d in self._name_dict.values())
         return self._get(def_name_or_idx) is not None
 
+    def _report_successor(self, definition, name_or_idx):
+        """Log an outdated-definition warning once when a successor is defined."""
+        if definition.successor is None or not definition.report_successor:
+            return
+        definition.report_successor = False
+        LOGGER.warning(
+            f"'{definition.type_name}' definition for '{name_or_idx}' is outdated "
+            f"and will be removed soon! Please use '{definition.successor}' instead."
+        )
+
     def add(self, definition):
         """
         Add a definition to internal lookup tables.
@@ -332,17 +333,12 @@ class LuxtronikDefinitionsDictionary:
         Note:
             If multiple definitions added for the same index/name, the last added takes precedence.
         """
-        d = self._get(name_or_idx)
-        if d is None:
+        definition = self._get(name_or_idx)
+        if definition is None:
             LOGGER.debug(f"Definition for '{name_or_idx}' not found")
-        else:
-            # Report a successor only once per definition instance
-            # to avoid generating too many warnings
-            if d.successor is not None and d.report_successor:
-                d.report_successor = False
-                LOGGER.warning(f"'{d.type_name}' definition for '{name_or_idx}' is outdated and will " \
-                    + f"be removed soon! Please use '{d.successor}' instead.")
-        return d if d is not None else default
+            return default
+        self._report_successor(definition, name_or_idx)
+        return definition
 
     def _get(self, name_or_idx):
         """
@@ -357,15 +353,12 @@ class LuxtronikDefinitionsDictionary:
         Note:
             If multiple definitions added for the same index/name, the last added takes precedence.
         """
-        d = None
         name_or_idx = resolve_name_or_idx_input(name_or_idx)
         if isinstance(name_or_idx, int):
-            index = name_or_idx
-            d = self._get_definition_by_idx(index)
+            return self._get_definition_by_idx(name_or_idx)
         if isinstance(name_or_idx, str):
-            name = name_or_idx
-            d = self._get_definition_by_name(name)
-        return d
+            return self._get_definition_by_name(name_or_idx)
+        return None
 
     def _get_definition_by_idx(self, idx):
         """

@@ -133,6 +133,19 @@ def test_collect_responses_with_valid_data(mock_socket):
 
     assert results == [("192.168.1.100", 1234)]
 
+def test_collect_responses_ignores_magic_and_invalid_responses(mock_socket):
+    mock_server = mock_socket.return_value
+    mock_server.recvfrom.side_effect = [
+        (LUXTRONIK_DISCOVERY_MAGIC_PACKET.encode(), ("192.168.1.100", 5678)),
+        (f"{LUXTRONIK_DISCOVERY_RESPONSE_PREFIX}invalid".encode(), ("192.168.1.101", 5678)),
+        socket.timeout,
+    ]
+
+    with mock.patch("luxtronik.discover.parse_response", return_value=None):
+        results = collect_responses(mock_server)
+
+    assert results == []
+
 
 def test_discover(mock_socket):
     """Test the discover function."""

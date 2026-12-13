@@ -243,6 +243,23 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         """See LuxtronikBaseInterface.create_data description"""
         return LuxtronikData(None, None, None, self.__version, safe)
 
+    def _connect(self):
+        """Create a socket connection, logging connection failures."""
+        try:
+            return socket.create_connection((self.__host, self.__port))
+        except socket.gaierror as e:
+            LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
+                self.__host, self.__port, f"Address-related error: {e}")
+            return None
+        except ConnectionRefusedError as e:
+            LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
+                self.__host, self.__port, f"Connection refused: {e}")
+            return None
+        except Exception as e:
+            LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
+                self.__host, self.__port, f"Connection error: {e}")
+            return None
+
     def _with_lock_and_connect(self, func, *args, **kwargs):
         """
         Invoke a read/write function after connecting, while holding the host lock.
@@ -255,29 +272,29 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             operation fails.
         """
         with self.__lock:
+            sock = self._connect()
+            if sock is None:
+                return None
+
             try:
-                ret_val = None
-                with socket.create_connection((self.__host, self.__port)) as sock:
+                with sock:
                     self._socket = sock
                     LOGGER.info("Connected to CFI of Luxtronik heat pump %s:%s", self.__host, self.__port)
-                    ret_val = func(*args, **kwargs)
-            except socket.gaierror as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
-                    self.__host, self.__port, f"Address-related error: {e}")
+                    return func(*args, **kwargs)
             except socket.timeout as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
-                    self.__host, self.__port, f"Connection timed out: {e}")
-            except ConnectionRefusedError as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
-                    self.__host, self.__port, f"Connection refused: {e}")
+                LOGGER.error("Socket operation with Luxtronik heat pump %s:%s timed out: %s.",
+                    self.__host, self.__port, e)
+                return None
             except OSError as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
-                    self.__host, self.__port, f"OS error during connect: {e}")
+                LOGGER.error("Socket operation with Luxtronik heat pump %s:%s failed: %s.",
+                    self.__host, self.__port, e)
+                return None
             except Exception as e:
-                LOGGER.error("Failed to connect to Luxtronik heat pump %s:%s. %s.",
+                LOGGER.error("Socket operation with Luxtronik heat pump %s:%s failed. %s.",
                     self.__host, self.__port, f"Unknown exception: {e}")
-        self._socket = None
-        return ret_val
+                return None
+            finally:
+                self._socket = None
 
 # Read methods ################################################################
 
@@ -512,46 +529,49 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         LOGGER.debug(f"{self.__host} - Write: Index {idx}")
         return (command == cmd) and (index == idx)
 
-    def _read_parameters(self, parameters):
+    def _read_vector(self, vector, cmd, name, read_func, has_status=False):
         data = []
-        self._send_ints(LUXTRONIK_PARAMETERS_READ, 0)
+        self._send_ints(cmd, 0)
         cmd = self._read_int()
         LOGGER.debug("%s: Command %s", self.__host, cmd)
+        if has_status:
+            stat = self._read_int()
+            LOGGER.debug("%s: Stat %s", self.__host, stat)
         length = self._read_int()
         LOGGER.debug("%s: Length %s", self.__host, length)
         for _ in range(0, length):
-            data.append(self._read_int())
-        LOGGER.info("%s: Read %d parameters", self.__host, length)
-        self._parse(parameters, data)
-        return parameters
+            data.append(read_func())
+        LOGGER.info("%s: Read %d %s", self.__host, length, name)
+        self._parse(vector, data)
+        return vector
+
+    def _read_parameters(self, parameters):
+        """Read parameter register values into the supplied parameter data vector."""
+        return self._read_vector(
+            parameters,
+            LUXTRONIK_PARAMETERS_READ,
+            "parameters",
+            self._read_int,
+        )
 
     def _read_calculations(self, calculations):
-        data = []
-        self._send_ints(LUXTRONIK_CALCULATIONS_READ, 0)
-        cmd = self._read_int()
-        LOGGER.debug("%s: Command %s", self.__host, cmd)
-        stat = self._read_int()
-        LOGGER.debug("%s: Stat %s", self.__host, stat)
-        length = self._read_int()
-        LOGGER.debug("%s: Length %s", self.__host, length)
-        for _ in range(0, length):
-            data.append(self._read_int())
-        LOGGER.info("%s: Read %d calculations", self.__host, length)
-        self._parse(calculations, data)
-        return calculations
+        """Read calculation values into the supplied calculation data vector."""
+        return self._read_vector(
+            calculations,
+            LUXTRONIK_CALCULATIONS_READ,
+            "calculations",
+            self._read_int,
+            has_status=True,
+        )
 
     def _read_visibilities(self, visibilities):
-        data = []
-        self._send_ints(LUXTRONIK_VISIBILITIES_READ, 0)
-        cmd = self._read_int()
-        LOGGER.debug("%s: Command %s", self.__host, cmd)
-        length = self._read_int()
-        LOGGER.debug("%s: Length %s", self.__host, length)
-        for _ in range(0, length):
-            data.append(self._read_char())
-        LOGGER.info("%s: Read %d visibilities", self.__host, length)
-        self._parse(visibilities, data)
-        return visibilities
+        """Read visibility values into the supplied visibility data vector."""
+        return self._read_vector(
+            visibilities,
+            LUXTRONIK_VISIBILITIES_READ,
+            "visibilities",
+            self._read_char,
+        )
 
     def _write_parameter(self, def_field_name_or_idx, value=None, safe=True):
         """
@@ -569,7 +589,11 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         Returns:
             bool: True if the write operation was executed, otherwise False.
         """
-        definition, field = get_check_and_create_def_field_pair(def_field_name_or_idx, PARAMETERS_DEFINITIONS, self.__version)
+        definition, field = get_check_and_create_def_field_pair(
+            def_field_name_or_idx,
+            PARAMETERS_DEFINITIONS,
+            self.__version
+        )
 
         if definition is None or field is None:
             name_or_idx = resolve_name_or_idx_input(def_field_name_or_idx)

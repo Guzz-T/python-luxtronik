@@ -2,6 +2,10 @@
 
 import logging
 
+from luxtronik.constants import (
+    LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE,
+    LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE,
+)
 from luxtronik.datatypes import Base
 from luxtronik.definitions import LuxtronikDefinition, LuxtronikDefinitionsDictionary
 from luxtronik.version import VER_IGNORE
@@ -14,13 +18,13 @@ LOGGER = logging.getLogger(__name__)
 # Common methods
 ###############################################################################
 
-def pack_values(values, num_bits, reverse=True):
+def pack_values(values, num_bits_per_chunk, reverse=True):
     """
     Packs a list of data chunks into one integer.
 
     Args:
         values (list[int]): raw data; distributed across multiple registers.
-        num_bits (int): Number of bits per chunk.
+        num_bits_per_chunk (int): Number of bits per chunk.
         reverse (bool): Use big-endian/MSB-first if true,
             otherwise use little-endian/LSB-first order.
 
@@ -31,7 +35,7 @@ def pack_values(values, num_bits, reverse=True):
         The smart home interface uses a chunk size of 16 bits.
     """
     count = len(values)
-    mask = (1 << num_bits) - 1
+    mask = (1 << num_bits_per_chunk) - 1
 
     result = 0
     for idx, value in enumerate(values):
@@ -39,18 +43,18 @@ def pack_values(values, num_bits, reverse=True):
         # reversed index: highest chunk first
         bit_index = (count - 1 - idx) if reverse else idx
 
-        result |= (value & mask) << (num_bits * bit_index)
+        result |= (value & mask) << (num_bits_per_chunk * bit_index)
 
     return result
 
-def unpack_values(packed, count, num_bits, reverse=True):
+def unpack_values(packed, count, num_bits_per_chunk, reverse=True):
     """
     Unpacks 'count' chunks from a packed integer.
 
     Args:
         packed (int): Packed raw data as a single integer value.
         count (int): Number of chunks to unpack.
-        num_bits (int): Number of bits per chunk.
+        num_bits_per_chunk (int): Number of bits per chunk.
         reverse (bool): Use big-endian/MSB-first if true,
             otherwise use little-endian/LSB-first order.
 
@@ -61,26 +65,26 @@ def unpack_values(packed, count, num_bits, reverse=True):
         The smart home interface uses a chunk size of 16 bits.
     """
     values = []
-    mask = (1 << num_bits) - 1
+    mask = (1 << num_bits_per_chunk) - 1
 
     for idx in range(count):
         # normal: idx = 0..n-1
         # reversed: highest chunk first
         bit_index = (count - 1 - idx) if reverse else idx
 
-        chunk = (packed >> (num_bits * bit_index)) & mask
+        chunk = (packed >> (num_bits_per_chunk * bit_index)) & mask
         values.append(chunk)
 
     return values
 
-def get_data_arr(definition, field, num_bits):
+def get_data_arr(definition, field, num_bits_per_register):
     """
     Normalize the field's data to a list of the correct size.
 
     Args:
         definition (LuxtronikDefinition): Meta-data of the field.
         field (Base): Field object containing the data to retrieve.
-        num_bits (int): Number of bits per register.
+        num_bits_per_register (int): Number of bits per register.
 
     Returns:
         list[int] | None: List of length `definition.count`,
@@ -97,12 +101,65 @@ def get_data_arr(definition, field, num_bits):
         and definition.count > 1
     if should_unpack and not isinstance(data, list):
         # Usually big-endian (reverse=True) is used
-        data = unpack_values(data, definition.count, num_bits)
+        data = unpack_values(data, definition.count, num_bits_per_register)
     if not isinstance(data, list):
         data = [data]
     return data if len(data) == definition.count else None
 
-def integrate_data(definition, field, raw_data, num_bits, data_offset=-1):
+
+def _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_offset):
+    """Extract the definition's register range and combine chunks if needed."""
+    # Use data_offset if provided, otherwise the index
+    if not isinstance(data_offset, int) or data_offset < 0:
+        data_offset = definition.index
+
+    if (data_offset + definition.count - 1) >= len(raw_data):
+        # Not enough data
+        return None
+    if definition.count == 1:
+        return raw_data[data_offset]
+
+    raw = raw_data[data_offset : data_offset + definition.count]
+    if len(raw) != definition.count:
+        # Data lengths are not as expected
+        return None
+    if field.concatenate_multiple_data_chunks:
+        # Usually big-endian (reverse=True) is used
+        return pack_values(raw, num_bits_per_register)
+    return raw
+
+
+def _apply_bit_operations(definition, raw):
+    """Apply bit offset and mask operations to the raw data."""
+    if definition.bit_offset is not None and definition.num_bits is not None:
+        if isinstance(raw, int):
+            raw = (raw >> definition.bit_offset) & ((1 << definition.num_bits) - 1)
+        else:
+            raise ValueError("Bit operations cannot be applied to other than an integer.")
+    return raw
+
+
+def _is_unavailable_marker(definition, raw):
+    """
+    Check whether the raw value is a recognized unavailable marker.
+
+    Args:
+        definition (LuxtronikDefinition): Definition with metadata for the raw value.
+        raw (int): Raw-value to check.
+
+    Returns:
+        bool: Whether the raw value is a recognized unavailable marker.
+    """
+    # TODO: Check if there are other magic values
+    if isinstance(raw, int):
+        if definition._data_type in ['INT16', 'UINT16']:
+            return raw == LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE
+        if definition._data_type in ['INT32', 'UINT32']:
+            return raw == LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE
+    return False
+
+
+def integrate_data(definition, field, raw_data, num_bits_per_register, data_offset=None):
     """
     Integrate the related parts of the `raw_data` into the field.
 
@@ -110,29 +167,14 @@ def integrate_data(definition, field, raw_data, num_bits, data_offset=-1):
         definition (LuxtronikDefinition): Meta-data of the field.
         field (Base): Field object where to integrate the data.
         raw_data (list): Source array of register values.
-        num_bits (int): Number of bits per register.
+        num_bits_per_register (int): Number of bits per register.
         data_offset (int): Optional offset. Defaults to `definition.index`.
     """
-    # Use data_offset if provided, otherwise the index
-    data_offset = data_offset if data_offset >= 0 else definition.index
-    # Use the information of the definition to extract the raw-value
-    use_bit_offset = definition.bit_offset and definition.num_bits
-    if (data_offset + definition.count - 1) >= len(raw_data):
-        raw = None
-    elif definition.count == 1:
-        raw = raw_data[data_offset]
-    else:
-        raw = raw_data[data_offset : data_offset + definition.count]
-        raw = raw if len(raw) == definition.count else None
-        should_pack = field.concatenate_multiple_data_chunks
-        if should_pack and raw is not None :
-            # Usually big-endian (reverse=True) is used
-            raw = pack_values(raw, num_bits)
-
-    raw = raw if definition.check_raw_not_none(raw) else None
-    # Perform bit shift operations
-    if use_bit_offset and isinstance(raw, int):
-        raw = (raw >> definition.bit_offset) & ((1 << definition.num_bits) - 1)
+    raw = _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_offset)
+    if _is_unavailable_marker(definition, raw):
+        field.raw = None
+        return
+    raw = _apply_bit_operations(definition, raw)
     field.raw = raw
 
 ###############################################################################
@@ -142,6 +184,7 @@ def integrate_data(definition, field, raw_data, num_bits, data_offset=-1):
 def get_and_check_def(def_name_or_idx, definitions, version=VER_IGNORE):
     """
     Retrieve a definition by name or index that is supported by the controller version.
+    Return the given definition only, if it is contained in the definitions.
 
     Args:
         def_name_or_idx (LuxtronikDefinition | str | int):
@@ -156,6 +199,8 @@ def get_and_check_def(def_name_or_idx, definitions, version=VER_IGNORE):
             if lookup fails or the definition does not support the version.
     """
     if isinstance(def_name_or_idx, LuxtronikDefinition):
+        if def_name_or_idx not in definitions:
+            return None
         definition = def_name_or_idx
     else:
         name_or_idx = def_name_or_idx
@@ -173,7 +218,7 @@ def get_and_check_def_field_pair(def_field_name_or_idx, definitions, version=VER
     that is supported by the controller version.
 
     If `def_field_name_or_idx`
-    - is a definition -> use the given definition
+    - is a definition -> use the given definition, if it is contained in the definitions
     - is a field -> lookup the definition by the field's name
     - is a name -> lookup the definition by name
     - is an index -> lookup the definition by index
@@ -223,8 +268,9 @@ def get_check_and_create_def_field_pair(def_field_name_or_idx, definitions, vers
             The matching definition and field, or None for either missing value.
     """
     definition, field = get_and_check_def_field_pair(def_field_name_or_idx, definitions, version)
-    if definition is not None and field is None and definition.valid:
-        field = definition.create_field()
+    if definition is None or field is not None or not definition.valid:
+        return definition, field
+    field = definition.create_field()
     return definition, field
 
 
@@ -344,8 +390,8 @@ class LuxtronikFieldsDictionary:
         if isinstance(def_field_name_or_idx, Base):
             return any(def_field_name_or_idx is field for field in self._field_lookup.values())
         elif isinstance(def_field_name_or_idx, LuxtronikDefinition):
-            # speed-up the look-up by search only the name-dict
-            return def_field_name_or_idx.name in self._def_lookup._name_dict
+            # Speed up lookup by searching directly the field dictionary.
+            return def_field_name_or_idx in self._field_lookup
         else:
             return def_field_name_or_idx in self._def_lookup
 

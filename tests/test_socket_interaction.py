@@ -3,7 +3,14 @@
 import unittest.mock as mock
 import socket
 
-from luxtronik import Luxtronik, LuxtronikData,  LuxtronikSocketInterface, Parameters, Calculations, Visibilities
+from luxtronik import (
+    Luxtronik,
+    LuxtronikData,
+    LuxtronikSocketInterface,
+    Parameters,
+    Calculations,
+    Visibilities,
+)
 from luxtronik.collections import integrate_data
 from tests.fake import (
     fake_create_connection,
@@ -91,6 +98,7 @@ class TestSocketInteraction:
 
         # Now, for the read() routine
         data = lux.read()
+        assert isinstance(data, LuxtronikData)
         s = FakeSocket.last_instance
         assert len(s._buffer) == 0
         assert self.check_luxtronik_data(data)
@@ -101,12 +109,25 @@ class TestSocketInteraction:
         p[1].write_pending = True
         p[2].raw = 200
         p[2].write_pending = True
-        lux.write_parameters(p)
+        success = lux.write_parameters(p)
+        assert success is True
         s = FakeSocket.last_instance
         assert s.written_values[1] == 100
         assert s.written_values[2] == 200
         assert not p[1].write_pending
         assert not p[2].write_pending
+
+        invalid_parameters = Parameters()
+        invalid_parameters[1].raw = "invalid"
+        invalid_parameters[1].write_pending = True
+        success = lux.write_parameters(invalid_parameters)
+        assert success is False
+        assert invalid_parameters[1].write_pending is False
+
+        success = lux.write_parameters(None)
+        assert success is False
+        success = lux.write(None)
+        assert success is False
 
         d = LuxtronikData()
         p = d.parameters
@@ -115,6 +136,7 @@ class TestSocketInteraction:
         p[4].raw = "test"
         p[4].write_pending = True
         d = lux.write_and_read(d, d)
+        assert isinstance(d, LuxtronikData)
         s = FakeSocket.last_instance
         assert s.written_values[3] == 300
         # Make sure that the non-int value is not written:
@@ -291,6 +313,9 @@ class TestSocketInteraction:
 
         p = lux.read_parameters()
         assert isinstance(p, Parameters)
+
+        success = lux.write_parameter(74, 89)
+        assert success is False
 
         FakeSocket.create_connection_exception = ValueError
 

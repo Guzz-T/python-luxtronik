@@ -71,7 +71,11 @@ class DataVector:
         Returns:
             Base | None: The created field, or None if not found or not valid.
         """
-        _, field = get_check_and_create_def_field_pair(def_name_or_idx, cls.definitions, VER_IGNORE)
+        _, field = get_check_and_create_def_field_pair(
+            def_name_or_idx,
+            cls.definitions,
+            VER_IGNORE
+        )
         return field
 
     def create_field(self, def_name_or_idx):
@@ -94,7 +98,7 @@ class DataVector:
         definition, _ = get_and_check_def_field_pair(
             def_name_or_idx,
             self._data.def_dict,
-            VER_IGNORE
+            self._version
         )
         if definition is not None and definition.valid:
             return definition.create_field()
@@ -257,7 +261,7 @@ class DataVector:
         definition, field = get_and_check_def_field_pair(
             def_field_name_or_idx,
             self.definitions,
-            VER_IGNORE)
+            self._version)
         if definition is None:
             return None
 
@@ -267,13 +271,11 @@ class DataVector:
             return existing_field
 
         # Add a (new) field
-        if definition.version.matches(self._version):
-            if field is None:
-                field = definition.create_field()
-            self._read_blocks_up_to_date = False
-            self._data.add_sorted(definition, field)
-            return field
-        return None
+        if field is None:
+            field = definition.create_field()
+        self._read_blocks_up_to_date = False
+        self._data.add_sorted(definition, field)
+        return field
 
 
 # Get and set methods #########################################################
