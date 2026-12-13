@@ -201,6 +201,7 @@ def _normalize_requirement_list(requirements_list):
 class VersionRequirement:
     """One parsed comparison between a controller version and a required version."""
 
+    ver_str: str
     op_func: Callable | None
     version_requirement: tuple[int, ...] | None
 
@@ -216,7 +217,7 @@ class VersionRequirement:
             VersionRequirement: The created requirement object
         """
         op_func, version_requirement = parse_version_requirement(requirement_str)
-        return cls(op_func, version_requirement)
+        return cls(requirement_str, op_func, version_requirement)
 
     def matches(self, current_version):
         """
@@ -231,6 +232,8 @@ class VersionRequirement:
         Returns:
             bool: True if version fulfills this requirement.
         """
+        if not self.is_valid:
+            return False
         return version_fulfill_requirement(current_version, self.op_func, self.version_requirement)
 
     @property
@@ -241,7 +244,9 @@ class VersionRequirement:
     def __str__(self):
         """Return this requirement in operator-and-version form."""
         if not self.is_valid:
-            return ""
+            if self.ver_str is None:
+                return "invalid"
+            return f"invalid ({self.ver_str})"
         return get_op_func_str(self.op_func) + get_version_str(self.version_requirement)
 
     def __repr__(self):
@@ -286,8 +291,12 @@ class VersionRequirements:
 
         requirements_list = [r for r in requirements_list if r]
         requirements = [VersionRequirement.from_string(r) for r in requirements_list]
-        requirements = [r for r in requirements if r.is_valid]
         return cls(requirements)
+
+    @property
+    def is_valid(self):
+        """Return true if all the ops and the version requirements are not None."""
+        return all(req.is_valid for req in self.requirements)
 
     def matches(self, current_version):
         """Return whether every requirement matches; `VER_IGNORE` matches and `VER_NONE` does not."""

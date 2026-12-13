@@ -19,6 +19,7 @@ from luxtronik.version import (
     resolve_version_input
 )
 from luxtronik.datatypes import (
+    Base,
     FullVersion,
     Version,
     MajorMinorVersion
@@ -47,31 +48,68 @@ class LuxtronikDefinition:
     # In this case, all functions based on it will be disabled.
     VALID_DATA_TYPES = ("", "UINT16", "UINT32", "UINT64", "INT16", "INT32", "INT64")
 
-    @staticmethod
-    def _normalize_names(names):
+    INVALID_NAME = "_invalid_"
+
+    @classmethod
+    def _get_data_dict(cls, data_dict):
+        if not isinstance(data_dict, dict):
+            return cls.DEFAULT_DATA
+        return cls.DEFAULT_DATA | data_dict
+
+    @classmethod
+    def _normalize_names(cls, names):
         """Return a cleaned name list, using a fallback if the list is empty."""
         if names is None:
             names = []
         if not isinstance(names, list):
             names = [str(names)]
         names = [str(name).strip() for name in names if str(name).strip()]
-        return names or ["_invalid_"]
+        return names or [cls.INVALID_NAME]
 
     @classmethod
     def _resolve_data_type(cls, configured_type, default_type):
         """Return the configured data type or the supplied default."""
         if configured_type not in cls.VALID_DATA_TYPES or configured_type == "":
             return default_type
-        return configured_type
+        return str(configured_type)
 
-    @classmethod
-    def _get_num_bits(cls, data_type, bit_count):
+    @staticmethod
+    def _get_num_bits(data_type, bit_count):
         """Return an explicit bit count or derive it from the data type."""
         if bit_count:
             return bit_count
         if data_type:
             return int(data_type.replace('U', '').replace('INT', ''))
         return 0
+
+    def _assign_fields_from_dict(self, data_dict):
+        """
+        Assign all fields from a data dictionary.
+
+        Args:
+            data_dict (dict): Definition values.
+        """
+        index = int(data_dict[Keys.IDX]) # int
+        self._valid &= index >= 0
+        self._index = index if self._valid else 0
+        self._count = int(data_dict[Keys.COUNT]) # int
+        self._valid &= self._count > 0
+        self._field_type = data_dict[Keys.TYPE] # Base
+        self._valid &= issubclass(self._field_type, Base)
+        self._writeable = bool(data_dict[Keys.WRT]) # Boolean
+        self._names = self._normalize_names(data_dict[Keys.NAMES]) # str, list[str] or None
+        successor = data_dict[Keys.SUCCESSOR] # str or None
+        self._successor = str(successor) if successor is not None else None
+        since = str(data_dict[Keys.SINCE]) # str or None
+        until = str(data_dict[Keys.UNTIL]) # str or None
+        version = str(data_dict[Keys.VERSION]) # str or None
+        self._version = VersionRequirements.from_list(version, since, until)
+        self._valid &= self._version.is_valid
+        self._description = str(data_dict[Keys.DESC]) # str
+        self._data_type = str(data_dict[Keys.DATATYPE]) # str
+        bit_offset = data_dict[Keys.BIT_OFFS] # int or None
+        self._bit_offset = int(bit_offset) if bit_offset is not None else None
+        self._num_bits = data_dict[Keys.BIT_CNT] # int or None
 
     def __init__(self, data_dict, type_name, offset, data_type=""):
         """
@@ -86,40 +124,29 @@ class LuxtronikDefinition:
         Notes:
             - Only 'index' is strictly required within the `data_dict`.
             - Definition dictionaries are expected to be validated by the test suite.
-              This class does not repeat those checks.
         """
         self.report_successor = True
         self.report_outdated_name = True
+        self._valid = True
+        # initialize all fields with default values, then override with the provided data_dict
+        self._assign_fields_from_dict(self.DEFAULT_DATA)
+        self._valid = True
         try:
-            if not isinstance(data_dict, dict):
-                data_dict = self.DEFAULT_DATA
-            else:
-                data_dict = self.DEFAULT_DATA | data_dict
-            index = int(data_dict[Keys.IDX])
-            self._valid = index >= 0
-            self._index = index if self._valid else 0
-            self._count = int(data_dict[Keys.COUNT])
-            self._field_type = data_dict[Keys.TYPE]
-            self._writeable = bool(data_dict[Keys.WRT])
-            self._names = self._normalize_names(data_dict[Keys.NAMES])
-            self._successor = data_dict[Keys.SUCCESSOR]
-            since = str(data_dict[Keys.SINCE])
-            until = str(data_dict[Keys.UNTIL])
-            version = str(data_dict[Keys.VERSION])
-            self._version = VersionRequirements.from_list(version, since, until)
-            self._description = str(data_dict[Keys.DESC])
-            self._type_name = type_name.lower()
-            self._valid &= len(self._type_name) > 0
-            self._offset = int(offset)
-            self._addr = self._offset + self._index
-
-            self._data_type = self._resolve_data_type(data_dict[Keys.DATATYPE], data_type)
-            self._bit_offset = data_dict[Keys.BIT_OFFS]
-            self._num_bits = self._get_num_bits(self._data_type, data_dict[Keys.BIT_CNT])
+            data_dict = self._get_data_dict(data_dict)
+            self._assign_fields_from_dict(data_dict)
         except Exception as e:
             self._valid = False
             self._index = 0
             LOGGER.error(f"Failed to create LuxtronikDefinition: '{e}' with {data_dict}")
+
+        self._type_name = type_name.lower()
+        self._valid &= len(self._type_name) > 0
+
+        self._offset = int(offset)
+        self._addr = self._offset + self._index
+
+        self._data_type = self._resolve_data_type(self._data_type, data_type)
+        self._num_bits = self._get_num_bits(self._data_type, self._num_bits)
 
     @classmethod
     def unknown(cls, index, type_name, offset, data_type=""):
@@ -292,9 +319,11 @@ class LuxtronikDefinitionsDictionary:
             return any(def_name_or_idx is d for d in self._name_dict.values())
         return self._get(def_name_or_idx) is not None
 
-    def _report_successor(self, definition, name_or_idx):
+    @staticmethod
+    def _report_successor(definition, name_or_idx):
         """Log an outdated-definition warning once when a successor is defined."""
-        if definition.successor is None or not definition.report_successor:
+        if not definition.report_successor \
+                or definition.successor is None:
             return
         definition.report_successor = False
         LOGGER.warning(
@@ -316,7 +345,8 @@ class LuxtronikDefinitionsDictionary:
         # Add to name-dictionary
         # The test suite has already verified that names are unique.
         for name in definition.names:
-            self._name_dict[name.lower()] = definition
+            if name != LuxtronikDefinition.INVALID_NAME:
+                self._name_dict[name.lower()] = definition
 
     def get(self, name_or_idx, default=None):
         """
@@ -375,6 +405,16 @@ class LuxtronikDefinitionsDictionary:
         """
         return self._index_dict.get(idx, None)
 
+    @staticmethod
+    def _report_outdated_name(definition, name):
+        """Log an outdated-name warning once when used."""
+        if not definition.report_outdated_name \
+                or name.lower() == definition.name.lower():
+            return
+        definition.report_outdated_name = False
+        LOGGER.warning(f"'{definition.type_name}' name '{name}' is outdated! " \
+            + f"Use '{definition.name}' instead.")
+
     def _get_definition_by_name(self, name):
         """
         Retrieve a definition by its name (case-insensitive).
@@ -389,14 +429,9 @@ class LuxtronikDefinitionsDictionary:
             If multiple definitions added for the same name, the last added takes precedence.
         """
         definition = self._name_dict.get(name.lower(), None)
-        # Report an outdated name only once per definition instance
-        # to avoid generating too many warnings
-        if definition is not None and definition.valid \
-                and name.lower() != definition.name.lower() \
-                and definition.report_outdated_name:
-            definition.report_outdated_name = False
-            LOGGER.warning(f"'{definition.type_name}' name '{name}' is outdated! " \
-                + f"Use '{definition.name}' instead.")
+        if definition is None or not definition.valid:
+            return None
+        self._report_outdated_name(definition, name)
         return definition
 
 
@@ -571,40 +606,30 @@ class LuxtronikDefinitionsList:
         return definition
 
     def get_version_definitions(self, version=LUXTRONIK_VERSION_IGNORE):
-        """Return the version-field definitions matching the given version."""
-        return get_version_definitions(self, version)
+        """
+        Retrieve all definitions that represent version fields.
 
+        Args:
+            version (tuple[int, ...] | str | None): Controller version to match against
+                the version requirements of the definitions.
 
-###############################################################################
-# Helper functions
-###############################################################################
+        Returns:
+            list[LuxtronikDefinition]: List of definitions whose field_type
+                is either FullVersion, Version or MajorMinorVersion.
+                Sorted by priority, with the first item as the preferred choice.
+                Note: All of them must implement the get_version_str() method.
+        """
+        version, _ = resolve_version_input(version)
+        # Define all data types to be searched for.
+        # The order determines the priority.
+        types_to_search = (FullVersion, Version, MajorMinorVersion)
+        num_types = len(types_to_search)
 
-def get_version_definitions(definitions, version=LUXTRONIK_VERSION_IGNORE):
-    """
-    Retrieve all definitions that represent version fields.
+        version_definitions_sorted = [[] for _ in range(num_types)]
+        for d in self._definitions:
+            for i in range(num_types):
+                if d.field_type is types_to_search[i] and d.version.matches(version):
+                    version_definitions_sorted[i].append(d)
 
-    Args:
-        definitions (LuxtronikDefinitionsList): List of definitions
-        version (tuple[int, ...] | str | None): Controller version to match against
-            the version requirements of the definitions.
-
-    Returns:
-        list[LuxtronikDefinition]: List of definitions whose field_type
-            is either FullVersion, Version or MajorMinorVersion.
-            Sorted by priority, with the first item as the preferred choice.
-            Note: All of them must implement the get_version_str() method.
-    """
-    version, _ = resolve_version_input(version)
-    # Define all data types to be searched for.
-    # The order determines the priority.
-    types_to_search = (FullVersion, Version, MajorMinorVersion)
-    num_types = len(types_to_search)
-
-    version_definitions_sorted = [[] for _ in range(num_types)]
-    for d in definitions:
-        for i in range(num_types):
-            if d.field_type is types_to_search[i] and d.version.matches(version):
-                version_definitions_sorted[i].append(d)
-
-    version_definitions = [elem for arr in version_definitions_sorted for elem in arr]
-    return version_definitions
+        version_definitions = [elem for arr in version_definitions_sorted for elem in arr]
+        return version_definitions

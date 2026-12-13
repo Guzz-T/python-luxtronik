@@ -34,27 +34,28 @@ def debug_cfi():
     parser.add_argument("value", nargs="?", default=None, help="Value to be written")
     args = parser.parse_args()
     port = get_port_from_ip_string(args, LUXTRONIK_DEFAULT_CFI_PORT)
+    cmd = args.cmd.lower().replace("_", "-").strip()
 
     client = LuxtronikSocketInterface(args.ip, port)
 
-    if args.cmd == SUPPORTED_CMDS[0]:
+    if cmd == SUPPORTED_CMDS[0]:
         print(f"Write {args.value} to CFI parameter {args.target} of {args.ip}:{port}")
         value = try_text_to_number(args.value)
         client.write_parameter(args.target, value)
 
-    elif args.cmd == SUPPORTED_CMDS[1]:
+    elif cmd == SUPPORTED_CMDS[1]:
         print(f"Read parameter from CFI {args.target} of {args.ip}:{port}")
         parameters = client.read_parameters()
         field = parameters[args.target]
         print(f"{repr(field)}")
 
-    elif args.cmd == SUPPORTED_CMDS[2]:
+    elif cmd == SUPPORTED_CMDS[2]:
         print(f"Read calculation from CFI {args.target} of {args.ip}:{port}")
         calculations = client.read_calculations()
         field = calculations[args.target]
         print(f"{repr(field)}")
 
-    elif args.cmd == SUPPORTED_CMDS[3]:
+    elif cmd == SUPPORTED_CMDS[3]:
         print(f"Read visibilities from CFI {args.target} of {args.ip}:{port}")
         visibilities = client.read_visibilities()
         field = visibilities[args.target]

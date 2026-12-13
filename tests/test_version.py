@@ -181,7 +181,8 @@ class TestVersion:
 class TestVersionRequirement:
 
     def test_create(self):
-        vr = VersionRequirement(operator.ne, (1, 6))
+        vr = VersionRequirement("vr", operator.ne, (1, 6))
+        assert vr.ver_str == "vr"
         assert vr.op_func == operator.ne
         assert vr.version_requirement == (1,6)
 
@@ -206,32 +207,41 @@ class TestVersionRequirement:
         assert vr.matches((5, 0))
         assert vr.matches((5, 0, 0, 1))
 
+    def test_matches_invalid(self):
+        vr = VersionRequirement.from_string('bar')
+        assert not vr.matches((5, 0))
+        vr = VersionRequirement.from_string(None)
+        assert not vr.matches((5, 0))
+
     def test_str(self):
         vr = VersionRequirement.from_string('<=5.0')
         assert str(vr) == '<= 5.0.0.0'
         vr = VersionRequirement.from_string(None)
-        assert str(vr) == ""
+        assert str(vr) == "invalid"
 
     def test_repr(self):
         vr = VersionRequirement.from_string(' < 4.9 ')
         assert vr.__repr__() == '< 4.9.0.0'
         vr = VersionRequirement.from_string(None)
-        assert vr.__repr__() == ""
+        assert vr.__repr__() == "invalid"
+        vr = VersionRequirement.from_string("foo")
+        assert vr.__repr__() == "invalid (foo)"
+
 
     def test_eq(self):
         vr_a = VersionRequirement.from_string('<4.9')
-        vr_b = VersionRequirement(operator.lt, (4, 9, 0, 0))
+        vr_b = VersionRequirement("", operator.lt, (4, 9, 0, 0))
         assert vr_a == vr_b
-        vr_b = VersionRequirement(operator.lt, (4, 9, 0, 1))
+        vr_b = VersionRequirement("", operator.lt, (4, 9, 0, 1))
         assert vr_a != vr_b
-        vr_b = VersionRequirement(operator.eq, (4, 9, 0, 0))
+        vr_b = VersionRequirement("", operator.eq, (4, 9, 0, 0))
         assert vr_a != vr_b
 
 
 class TestVersionRequirements:
 
     def test_create(self):
-        vr = VersionRequirements([VersionRequirement(operator.ne, (1, 6))])
+        vr = VersionRequirements([VersionRequirement("", operator.ne, (1, 6))])
         assert vr.requirements[0].op_func == operator.ne
         assert vr.requirements[0].version_requirement == (1,6)
 
@@ -243,7 +253,7 @@ class TestVersionRequirements:
             ('<=1.9, > 1.7.1', None,   None,  1,    operator.gt, (1, 7, 1, 0), 2),
             (["<2.0"],         "1.0",  "3.0", 0,    operator.lt, (2, 0, 0, 0), 3),
             ((">=1.0",),       None,   "4.0", 0,    operator.ge, (1, 0, 0, 0), 2),
-            ((">=1.0",),       "None", "4.0", 0,    operator.ge, (1, 0, 0, 0), 2),
+            ((">=1.0",),       "None", "4.0", 0,    operator.ge, (1, 0, 0, 0), 3),
             (object(),         "3.8",  None,  0,    operator.ge, (3, 8, 0, 0), 1),
         ]
     )
@@ -279,18 +289,18 @@ class TestVersionRequirements:
     def test_eq(self):
         vr_a = VersionRequirements.from_list('<4.9, >= 2.0')
         vr_b = VersionRequirements([
-            VersionRequirement(operator.lt, (4, 9, 0, 0)),
-            VersionRequirement(operator.ge, (2, 0, 0, 0)),
+            VersionRequirement("", operator.lt, (4, 9, 0, 0)),
+            VersionRequirement("", operator.ge, (2, 0, 0, 0)),
         ])
         assert vr_a == vr_b
         vr_b = VersionRequirements([
-            VersionRequirement(operator.lt, (4, 9, 0, 0)),
-            VersionRequirement(operator.gt, (2, 0, 0, 0)),
+            VersionRequirement("", operator.lt, (4, 9, 0, 0)),
+            VersionRequirement("", operator.gt, (2, 0, 0, 0)),
         ])
         assert vr_a != vr_b
         vr_b = VersionRequirements([
-            VersionRequirement(operator.lt, (3, 9, 0, 0)),
-            VersionRequirement(operator.ge, (2, 0, 0, 0)),
+            VersionRequirement("", operator.lt, (3, 9, 0, 0)),
+            VersionRequirement("", operator.ge, (2, 0, 0, 0)),
         ])
         assert vr_a != vr_b
 

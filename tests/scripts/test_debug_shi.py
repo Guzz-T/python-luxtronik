@@ -75,6 +75,15 @@ def test_debug_shi_read_holding(monkeypatch, capsys):
     assert "Read holding from SHI 10" in output
     assert "'holding-value'" in output
 
+    client = prepare(monkeypatch, " READ_holding")
+
+    debug_shi.debug_shi()
+
+    assert client.read_holding_calls == ["10"]
+    output = capsys.readouterr().out
+    assert "Read holding from SHI 10" in output
+    assert "'holding-value'" in output
+
 
 def test_debug_shi_read_input(monkeypatch, capsys):
     client = prepare(monkeypatch, "read-input")

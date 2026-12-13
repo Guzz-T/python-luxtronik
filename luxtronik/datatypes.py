@@ -53,17 +53,26 @@ class Base:
     # as 4-byte values are always transferred via the normal socket interface.
     concatenate_multiple_data_chunks = True
 
+    @staticmethod
+    def _resolve_names(names):
+        """Resolve the names parameter to a list of non-empty strings."""
+        if isinstance(names, list):
+            name_list = names
+        else:
+            name_list = [names]
+        if (
+            len(name_list) <= 0 or not \
+            all(isinstance(name, str) and name != "" for name in name_list)
+        ):
+            raise ValueError("Names must be non-empty strings")
+        return name_list
+
     def __init__(self, names, writeable=False):
         """Initialize the base data field class. Set the initial raw value to None"""
         # Store only the raw value, since the user-facing value
         # can be computed when needed.
         self._raw = None
-        if isinstance(names, list):
-            self._names = names
-        else:
-            self._names = [names]
-        assert len(self._names) > 0, "At least one name is required"
-        assert all(isinstance(name, str) for name in self._names), "Names must be strings"
+        self._names = self._resolve_names(names)
         self.writeable = writeable
         self.write_pending = False
 
