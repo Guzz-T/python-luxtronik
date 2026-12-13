@@ -379,6 +379,16 @@ class LuxtronikDefinitionsDictionary:
         """
         return self._index_dict.get(idx, None)
 
+    @staticmethod
+    def _report_outdated_name(definition, name):
+        """Log an outdated-name warning once when used."""
+        if not definition.report_outdated_name \
+                or name.lower() == definition.name.lower():
+            return
+        definition.report_outdated_name = False
+        LOGGER.warning(f"'{definition.type_name}' name '{name}' is outdated! " \
+            + f"Use '{definition.name}' instead.")
+
     def _get_definition_by_name(self, name):
         """
         Retrieve a definition by its name (case-insensitive).
@@ -393,14 +403,9 @@ class LuxtronikDefinitionsDictionary:
             If multiple definitions added for the same name, the last added takes precedence.
         """
         definition = self._name_dict.get(name.lower(), None)
-        # Report an outdated name only once per definition instance
-        # to avoid generating too many warnings
-        if definition is not None and definition.valid \
-                and name.lower() != definition.name.lower() \
-                and definition.report_outdated_name:
-            definition.report_outdated_name = False
-            LOGGER.warning(f"'{definition.type_name}' name '{name}' is outdated! " \
-                + f"Use '{definition.name}' instead.")
+        if definition is None or not definition.valid:
+            return None
+        self._report_outdated_name(definition, name)
         return definition
 
 
