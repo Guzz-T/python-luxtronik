@@ -580,40 +580,30 @@ class LuxtronikDefinitionsList:
         return definition
 
     def get_version_definitions(self, version=LUXTRONIK_VERSION_IGNORE):
-        """Return the version-field definitions matching the given version."""
-        return get_version_definitions(self, version)
+        """
+        Retrieve all definitions that represent version fields.
 
+        Args:
+            version (tuple[int, ...] | str | None): Controller version to match against
+                the version requirements of the definitions.
 
-###############################################################################
-# Helper functions
-###############################################################################
+        Returns:
+            list[LuxtronikDefinition]: List of definitions whose field_type
+                is either FullVersion, Version or MajorMinorVersion.
+                Sorted by priority, with the first item as the preferred choice.
+                Note: All of them must implement the get_version_str() method.
+        """
+        version, _ = resolve_version_input(version)
+        # Define all data types to be searched for.
+        # The order determines the priority.
+        types_to_search = (FullVersion, Version, MajorMinorVersion)
+        num_types = len(types_to_search)
 
-def get_version_definitions(definitions, version=LUXTRONIK_VERSION_IGNORE):
-    """
-    Retrieve all definitions that represent version fields.
+        version_definitions_sorted = [[] for _ in range(num_types)]
+        for d in self._definitions:
+            for i in range(num_types):
+                if d.field_type is types_to_search[i] and d.version.matches(version):
+                    version_definitions_sorted[i].append(d)
 
-    Args:
-        definitions (LuxtronikDefinitionsList): List of definitions
-        version (tuple[int, ...] | str | None): Controller version to match against
-            the version requirements of the definitions.
-
-    Returns:
-        list[LuxtronikDefinition]: List of definitions whose field_type
-            is either FullVersion, Version or MajorMinorVersion.
-            Sorted by priority, with the first item as the preferred choice.
-            Note: All of them must implement the get_version_str() method.
-    """
-    version, _ = resolve_version_input(version)
-    # Define all data types to be searched for.
-    # The order determines the priority.
-    types_to_search = (FullVersion, Version, MajorMinorVersion)
-    num_types = len(types_to_search)
-
-    version_definitions_sorted = [[] for _ in range(num_types)]
-    for d in definitions:
-        for i in range(num_types):
-            if d.field_type is types_to_search[i] and d.version.matches(version):
-                version_definitions_sorted[i].append(d)
-
-    version_definitions = [elem for arr in version_definitions_sorted for elem in arr]
-    return version_definitions
+        version_definitions = [elem for arr in version_definitions_sorted for elem in arr]
+        return version_definitions
