@@ -434,6 +434,8 @@ class TestDefinitionsList:
         ]
 
         definitions = LuxtronikDefinitionsList(def_list, 'bar', 100, '')
+        assert LuxtronikDefinition.INVALID_NAME not in definitions
+
         got_definitions = definitions.get_version_definitions()
         assert len(got_definitions) == 4
         assert got_definitions[0].index == 10
