@@ -169,6 +169,10 @@ class DataVector:
         return obj
 
     @property
+    def hash(self):
+        return self._data.hash
+
+    @property
     def version(self):
         """Return the controller version used to filter this vector's fields."""
         return self._version

@@ -1,6 +1,7 @@
 import pytest
 from types import SimpleNamespace
 
+from luxtronik.common import TrackedDict
 from luxtronik.collections import (
     _apply_bit_operations,
     get_data_arr,
@@ -365,7 +366,7 @@ class TestLuxtronikFieldsDictionary:
 
         assert type(d._def_lookup) is LuxtronikDefinitionsDictionary
         assert d.def_dict is d._def_lookup
-        assert type(d._field_lookup) is dict
+        assert type(d._field_lookup) is TrackedDict
         assert d.field_dict is d._field_lookup
         assert type(d._pairs) is list
         assert d.pairs is d._pairs
