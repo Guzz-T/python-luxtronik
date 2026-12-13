@@ -332,7 +332,7 @@ class BitMaskBase(Base):
             return cls.value_zero
         # We support up to 32 bits
         result = []
-        for bit_index in range(0, 32):
+        for bit_index in range(32):
             if value & (1 << bit_index):
                 bit_value = cls._get_bit_value(bit_index)
                 result.append(bit_value)
@@ -355,7 +355,7 @@ class BitMaskBase(Base):
         values = value.split(cls.value_delim)
         raw = 0
         count = 0
-        for bit_index in range(0, 32):
+        for bit_index in range(32):
             bit_value = cls._get_bit_value(bit_index)
             if bit_value in values:
                 raw += 1 << bit_index
@@ -786,7 +786,7 @@ class Version(Base):
         """Decode a list of character codes as a version string."""
         if not isinstance(value, list):
             return None
-        return "".join([chr(c) for c in value]).strip("\x00")
+        return "".join(chr(c) for c in value).strip("\x00")
 
     def get_version_str(self):
         """Return the version string with all lowercase and uppercase v characters removed."""

@@ -539,7 +539,7 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             LOGGER.debug("%s: Stat %s", self.__host, stat)
         length = self._read_int()
         LOGGER.debug("%s: Length %s", self.__host, length)
-        for _ in range(0, length):
+        for _ in range(length):
             data.append(read_func())
         LOGGER.info("%s: Read %d %s", self.__host, length, name)
         self._parse(vector, data)
@@ -662,7 +662,7 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         """
         raw_len = len(raw_data)
         # Prepare a list of undefined indices
-        undefined = {i for i in range(0, raw_len)}
+        undefined = set(range(raw_len))
 
         # integrate the data into the fields
         for pair in data_vector.data.items():
