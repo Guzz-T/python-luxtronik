@@ -47,6 +47,12 @@ class LuxtronikDefinition:
     # In this case, all functions based on it will be disabled.
     VALID_DATA_TYPES = ("", "UINT16", "UINT32", "UINT64", "INT16", "INT32", "INT64")
 
+    @classmethod
+    def _get_data_dict(cls, data_dict):
+        if not isinstance(data_dict, dict):
+            return cls.DEFAULT_DATA
+        return cls.DEFAULT_DATA | data_dict
+
     @staticmethod
     def _normalize_names(names):
         """Return a cleaned name list, using a fallback if the list is empty."""
@@ -91,10 +97,7 @@ class LuxtronikDefinition:
         self.report_successor = True
         self.report_outdated_name = True
         try:
-            if not isinstance(data_dict, dict):
-                data_dict = self.DEFAULT_DATA
-            else:
-                data_dict = self.DEFAULT_DATA | data_dict
+            data_dict = self._get_data_dict(data_dict)
             index = int(data_dict[Keys.IDX])
             self._valid = index >= 0
             self._index = index if self._valid else 0
@@ -112,7 +115,6 @@ class LuxtronikDefinition:
             self._valid &= len(self._type_name) > 0
             self._offset = int(offset)
             self._addr = self._offset + self._index
-
             self._data_type = self._resolve_data_type(data_dict[Keys.DATATYPE], data_type)
             self._bit_offset = data_dict[Keys.BIT_OFFS]
             self._num_bits = self._get_num_bits(self._data_type, data_dict[Keys.BIT_CNT])
