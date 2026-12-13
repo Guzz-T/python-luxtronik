@@ -277,7 +277,6 @@ class DataVector:
         # Add a (new) field
         if field is None:
             field = definition.create_field()
-        self._read_blocks_up_to_date = False
         self._data.add_sorted(definition, field)
         return field
 
