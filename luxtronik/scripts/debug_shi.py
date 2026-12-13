@@ -34,20 +34,21 @@ def debug_shi():
     parser.add_argument("value", nargs="?", default=None, help="Value to be written")
     args = parser.parse_args()
     port = get_port_from_ip_string(args, LUXTRONIK_DEFAULT_MODBUS_PORT)
+    cmd = args.cmd.lower().replace("_", "-").strip()
 
     client = create_modbus_tcp(args.ip, port)
 
-    if args.cmd == SUPPORTED_CMDS[0]:
+    if cmd == SUPPORTED_CMDS[0]:
         print(f"Write {args.value} to SHI holding {args.target} of {args.ip}:{port}")
         value = try_text_to_number(args.value)
         client.write_holding(args.target, value)
 
-    elif args.cmd == SUPPORTED_CMDS[1]:
+    elif cmd == SUPPORTED_CMDS[1]:
         print(f"Read holding from SHI {args.target} of {args.ip}:{port}")
         holding = client.read_holding(args.target)
         print(f"{repr(holding)}")
 
-    elif args.cmd == SUPPORTED_CMDS[2]:
+    elif cmd == SUPPORTED_CMDS[2]:
         print(f"Read input from SHI {args.target} of {args.ip}:{port}")
         input = client.read_input(args.target)
         print(f"{repr(input)}")

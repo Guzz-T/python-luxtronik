@@ -63,6 +63,13 @@ def test_debug_cfi_write_parameter(monkeypatch, capsys):
     assert client.write_parameter_calls == [("10", 12)]
     assert "Write 12.5 to CFI parameter 10" in capsys.readouterr().out
 
+    client = prepare(monkeypatch, "write_PARAM", "12.5")
+
+    debug_cfi.debug_cfi()
+
+    assert client.write_parameter_calls == [("10", 12)]
+    assert "Write 12.5 to CFI parameter 10" in capsys.readouterr().out
+
 
 def test_debug_cfi_read_parameter(monkeypatch, capsys):
     prepare(monkeypatch, "read-param")
