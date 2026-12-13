@@ -64,8 +64,8 @@ class LuxtronikDefinition:
             return default_type
         return configured_type
 
-    @classmethod
-    def _get_num_bits(cls, data_type, bit_count):
+    @staticmethod
+    def _get_num_bits(data_type, bit_count):
         """Return an explicit bit count or derive it from the data type."""
         if bit_count:
             return bit_count
