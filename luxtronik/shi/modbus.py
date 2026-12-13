@@ -101,12 +101,14 @@ class LuxtronikModbusTcpInterface:
         self._client.open()
 
         if not self._client.is_open:
-            LOGGER.error("Modbus connection failed, client did not open: " \
-                + f"{self._client.last_error_as_txt}")
+            LOGGER.error(
+                f"{self._info.short_desc}: Modbus connection failed, "
+                f"client did not open: {self._client.last_error_as_txt}"
+            )
             self._client.close()
             return False
 
-        LOGGER.info(f"Connected to SHI of Luxtronik heat pump {self._host}:{self._port}")
+        LOGGER.info(f"{self._info.short_desc}: Connected to SHI of Luxtronik heat pump.")
         return True
 
     def _disconnect(self):
@@ -126,11 +128,13 @@ class LuxtronikModbusTcpInterface:
         self._client.close()
 
         if self._client.is_open:
-            LOGGER.error("Modbus disconnect failed, client still open: " \
-                + f"{self._client.last_error_as_txt}")
+            LOGGER.error(
+                f"{self._info.short_desc}: Modbus disconnect failed, "
+                f"client still open: {self._client.last_error_as_txt}"
+            )
             return False
 
-        LOGGER.info(f"Disconnected from SHI of Luxtronik heat pump {self._host}:{self._port}")
+        LOGGER.info(f"{self._info.short_desc}: Disconnected from SHI of Luxtronik heat pump")
         return True
 
 
@@ -166,12 +170,14 @@ class LuxtronikModbusTcpInterface:
                 and isinstance(data, list) \
                 and len(data) == telegram.count
         except Exception as e:
-            LOGGER.error(f"Modbus exception: {e}")
+            LOGGER.error(f"{self._info.short_desc}: Modbus exception: {e}")
             valid = False
         telegram.data = data if valid else None
         if not valid:
-            LOGGER.error(f"Modbus read failed: addr={telegram.addr}, " \
-                + f"count={telegram.count}, {self._client.last_error_as_txt}")
+            LOGGER.error(
+                f"{self._info.short_desc}: Modbus read failed: addr={telegram.addr}, "
+                f"count={telegram.count}, {self._client.last_error_as_txt}"
+            )
         return valid
 
     def _write_register(self, write_reg_cb, telegram):
@@ -198,11 +204,13 @@ class LuxtronikModbusTcpInterface:
         try:
             valid = write_reg_cb(telegram.addr, telegram.data)
         except Exception as e:
-            LOGGER.error(f"Modbus exception: {e}")
+            LOGGER.error(f"{self._info.short_desc}: Modbus exception: {e}")
             valid = False
         if not valid:
-            LOGGER.error(f"Modbus write error: addr={telegram.addr}, " \
-                + f"data={telegram.data}, {self._client.last_error_as_txt}")
+            LOGGER.error(
+                f"{self._info.short_desc}: Modbus write error: addr={telegram.addr}, "
+                f"data={telegram.data}, {self._client.last_error_as_txt}"
+            )
         return valid
 
 
@@ -279,28 +287,29 @@ class LuxtronikModbusTcpInterface:
                 for telegram in telegrams
             ):
                 LOGGER.warning(
-                    f"Invalid argument '{telegrams}': expected a "
-                    "LuxtronikSmartHomeTelegram or a list of them."
+                    f"{self._info.short_desc}: Invalid argument '{telegrams}': expected a "
+                    f"LuxtronikSmartHomeTelegram or a list of them."
                 )
                 return None
             return telegrams
 
-    @staticmethod
-    def _prepare_telegrams(telegrams):
+    def _prepare_telegrams(self, telegrams):
         """Prepare telegram data and return the total register count."""
         total_count = 0
         for telegram in telegrams:
             telegram.prepare()
             if telegram.count < 0:
                 LOGGER.warning(
-                    f"Invalid register count {telegram.count} for address {telegram.addr}."
+                    f"{self._info.short_desc}: Invalid register count "
+                    f"{telegram.count} for address {telegram.addr}."
                 )
                 return None
             if telegram.count > 0:
                 total_count += telegram.count
             else:
                 LOGGER.debug(
-                    f"No data requested/provided: addr={telegram.addr}, count={telegram.count}"
+                    f"{self._info.short_desc}: No data requested/provided: "
+                    f"addr={telegram.addr}, count={telegram.count}"
                 )
         return total_count
 
@@ -316,7 +325,9 @@ class LuxtronikModbusTcpInterface:
             reg_cb = self._client.write_multiple_registers
             is_write = True
         else:
-            LOGGER.error("Unsupported telegram type: %s", type(telegram).__name__)
+            LOGGER.error(
+                f"{self._info.short_desc}: Unsupported telegram type: {type(telegram).__name__}"
+            )
             return False, was_write
 
         if not is_write and was_write:
