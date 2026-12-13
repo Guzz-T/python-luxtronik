@@ -294,9 +294,11 @@ class LuxtronikDefinitionsDictionary:
             return any(def_name_or_idx is d for d in self._name_dict.values())
         return self._get(def_name_or_idx) is not None
 
-    def _report_successor(self, definition, name_or_idx):
+    @staticmethod
+    def _report_successor(definition, name_or_idx):
         """Log an outdated-definition warning once when a successor is defined."""
-        if definition.successor is None or not definition.report_successor:
+        if not definition.report_successor \
+                or definition.successor is None:
             return
         definition.report_successor = False
         LOGGER.warning(
