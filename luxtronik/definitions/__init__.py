@@ -22,7 +22,8 @@ from luxtronik.datatypes import (
     Base,
     FullVersion,
     Version,
-    MajorMinorVersion
+    MajorMinorVersion,
+    _normalize_name_sequence,
 )
 
 
@@ -58,13 +59,10 @@ class LuxtronikDefinition:
 
     @classmethod
     def _normalize_names(cls, names):
-        """Return a cleaned name list, using a fallback if the list is empty."""
-        if names is None:
-            names = []
-        if not isinstance(names, list):
-            names = [str(names)]
-        names = [str(name).strip() for name in names if str(name).strip()]
-        return names or [cls.INVALID_NAME]
+        """Return cleaned names as a tuple, using a fallback if none are provided."""
+        names = _normalize_name_sequence(names)
+        normalized_names = tuple(str(name).strip() for name in names if str(name).strip())
+        return normalized_names or (cls.INVALID_NAME,)
 
     @classmethod
     def _resolve_data_type(cls, configured_type, default_type):
@@ -97,7 +95,7 @@ class LuxtronikDefinition:
         self._field_type = data_dict[Keys.TYPE] # Base
         self._valid &= issubclass(self._field_type, Base)
         self._writeable = bool(data_dict[Keys.WRT]) # Boolean
-        self._names = self._normalize_names(data_dict[Keys.NAMES]) # str, list[str] or None
+        self._names = self._normalize_names(data_dict[Keys.NAMES]) # str, list[str], tuple[str, ...], or None
         successor = data_dict[Keys.SUCCESSOR] # str or None
         self._successor = str(successor) if successor is not None else None
         since = str(data_dict[Keys.SINCE]) # str or None

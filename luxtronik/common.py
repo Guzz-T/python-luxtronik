@@ -1,6 +1,8 @@
 """Thread-safe utilities and descriptors shared by the Luxtronik package."""
 
+from collections.abc import MutableMapping
 from threading import RLock
+from uuid import uuid4
 
 ###############################################################################
 # Multi-threading lock mechanism
@@ -43,3 +45,41 @@ class classproperty:
     def __get__(self, instance, owner):
         """Evaluate the getter with the owning class."""
         return self.fget(owner)
+
+###############################################################################
+# Class property
+###############################################################################
+
+class TrackedDict(MutableMapping):
+
+    def __init__(self, *args, **kwargs):
+        self._data = dict(*args, **kwargs)
+        self._hash = None
+        self._bump_hash()
+
+    def _bump_hash(self):
+        self._hash = uuid4().hex
+
+    @property
+    def hash(self) -> str:
+        return self._hash
+
+    def __setitem__(self, key, value):
+        self._data[key] = value
+        self._bump_hash()
+
+    def __delitem__(self, key):
+        del self._data[key]
+        self._bump_hash()
+
+    def __getitem__(self, key):
+        return self._data[key]
+
+    def __iter__(self):
+        return iter(self._data)
+
+    def __len__(self):
+        return len(self._data)
+
+    def __repr__(self):
+        return f"TrackedDict({self._data!r}, hash={self._hash!r})"

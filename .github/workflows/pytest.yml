@@ -6,6 +6,22 @@ name: Run unit tests
       - main
   pull_request:
 jobs:
+  python-39-compatibility:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.9"
+      - name: Install dependencies
+        run: pip install .
+      - name: Check Python 3.9 syntax and imports
+        run: |
+          python -m compileall -q luxtronik
+          python -c "import luxtronik"
+
   pytest:
     runs-on: ubuntu-latest
     steps:

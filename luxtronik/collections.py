@@ -2,6 +2,7 @@
 
 import logging
 
+from luxtronik.common import TrackedDict
 from luxtronik.constants import (
     LUXTRONIK_16BIT_FUNCTION_NOT_AVAILABLE,
     LUXTRONIK_32BIT_FUNCTION_NOT_AVAILABLE,
@@ -349,7 +350,7 @@ class LuxtronikFieldsDictionary:
         # Several names may point to the same definition and field. To save
         # memory, map names and indices to definitions, then definitions to fields.
         self._def_lookup = LuxtronikDefinitionsDictionary()
-        self._field_lookup = {}
+        self._field_lookup = TrackedDict({})
         # Furthermore stores the definition-to-field-lookup separate from the
         # field-definition pairs to keep the index-sorted order when adding new entries
         self._pairs = [] # list of LuxtronikDefFieldPair
@@ -394,6 +395,10 @@ class LuxtronikFieldsDictionary:
             return def_field_name_or_idx in self._field_lookup
         else:
             return def_field_name_or_idx in self._def_lookup
+
+    @property
+    def hash(self):
+        return self._field_lookup.hash
 
     def values(self):
         """Return the iterator over all added fields."""

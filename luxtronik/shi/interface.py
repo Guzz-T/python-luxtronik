@@ -225,8 +225,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 parsed = parse_version(field.get_version_str())
                 if parsed is not None:
                     return parsed
-        LOGGER.warning("It was not possible to determine the controller version " \
-            + "via the SHI.")
+        LOGGER.warning(
+            f"{self.__info.short_desc}: It was not possible to determine the controller version via the SHI."
+        )
         return VER_IGNORE
 
 # Helper methods ##############################################################
@@ -268,8 +269,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         index = self._get_index_from_name(name_or_idx)
         if index is None:
             LOGGER.debug(
-                f"Cannot determine index from name '{name_or_idx}'. "
-                "Use format 'Unknown_Input_INDEX'."
+                f"{self.__info.short_desc}: Cannot determine index from name '{name_or_idx}'. "
+                f"Use format 'Unknown_Input_INDEX'."
             )
         return index
 
@@ -295,14 +296,17 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             return definition
 
         LOGGER.debug(
-            f"Definition for {def_name_or_idx} not found. Attempting to create a temporary one."
+            f"{self.__info.short_desc}: Definition for {def_name_or_idx} "
+            f"not found. Attempting to create a temporary one."
         )
 
         index = self._get_temporary_definition_index(def_name_or_idx)
         if index is not None:
             return definitions.create_unknown_definition(index)
 
-        LOGGER.debug(f"Could not find or generate a definition for {def_name_or_idx}.")
+        LOGGER.debug(
+            f"{self.__info.short_desc}: Could not find or generate a definition for {def_name_or_idx}."
+        )
         return None
 
 
@@ -338,8 +342,10 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         """
         data_arr = block.get_data_arr()
         if data_arr is None:
-            LOGGER.error(f"Failed to create a {telegram_type} telegram! " \
-                + "The provided data is not valid.")
+            LOGGER.error(
+                f"{self.__info.short_desc}: Failed to create a {telegram_type} telegram! "
+                "The provided data is not valid."
+            )
             return None
         return telegram_type(block.first_addr, data_arr)
 
@@ -362,7 +368,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             return self._create_read_telegram(block, LuxtronikSmartHomeReadInputsTelegram)
         if type_name == self.holdings.name and (read_not_write == WRITE):
             return self._create_write_telegram(block, LuxtronikSmartHomeWriteHoldingsTelegram)
-        LOGGER.error(f"Could not create a telegram for {block}. Skip this operation.")
+        LOGGER.error(
+            f"{self.__info.short_desc}: Could not create a telegram for {block}. Skip this operation."
+        )
         return None
 
     def _create_telegrams(self, blocks_list):
@@ -404,7 +412,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 # intentionally only for read fields
                 valid = block.integrate_data(telegram.data)
                 if not valid:
-                    LOGGER.debug(f"Failed to integrate read data into {block}")
+                    LOGGER.debug(f"{self.__info.short_desc}: Failed to integrate read data into {block}")
                 success &= valid
             else:
                 # Reset write_pending flag
@@ -471,8 +479,10 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         # Abort if insufficient data is provided
         if not get_data_arr(definition, field, LUXTRONIK_SHI_REGISTER_BIT_SIZE):
-            LOGGER.warning("Data error / insufficient data provided: " \
-                + f"name={definition.name}, data={field.raw}")
+            LOGGER.warning(
+                f"{self.__info.short_desc}: Data error / insufficient data provided: "
+                f"name={definition.name}, data={field.raw}"
+            )
             return False
 
         return True
@@ -990,7 +1000,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             bool: True if no errors occurred, otherwise False.
         """
         if not isinstance(holdings, Holdings):
-            LOGGER.warning("Abort write! No data to write provided.")
+            LOGGER.warning(f"{self.__info.short_desc}: Abort write! No data to write provided.")
             return False
 
         self.collect_holdings_for_write(holdings)
@@ -1012,7 +1022,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             read_holdings = self.create_holdings(SAFE)
 
         if not isinstance(write_holdings, Holdings):
-            LOGGER.warning("Abort write and read! No data to write provided.")
+            LOGGER.warning(
+                f"{self.__info.short_desc}: Abort write and read! No data to write provided."
+            )
             return read_holdings
 
         self.collect_holdings_for_write(write_holdings)
@@ -1182,7 +1194,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             bool: True if no errors occurred, otherwise False.
         """
         if not isinstance(write_data, LuxtronikSmartHomeData):
-            LOGGER.warning("Abort write! No data to write provided.")
+            LOGGER.warning(f"{self.__info.short_desc}: Abort write! No data to write provided.")
             return False
 
         self.collect_data_for_write(write_data)
@@ -1206,7 +1218,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             read_data = LuxtronikSmartHomeData(None, None, self.__version, SAFE)
 
         if not isinstance(write_data, LuxtronikSmartHomeData):
-            LOGGER.warning("Abort write and read! No data to write provided.")
+            LOGGER.warning(
+                f"{self.__info.short_desc}: Abort write and read! No data to write provided."
+            )
             return read_data
 
         self.collect_data_for_write(write_data)

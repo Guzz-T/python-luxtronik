@@ -93,7 +93,7 @@ class TestLuxtronikData:
                 assert idx == 0
                 assert field_n == field_i
                 assert field_n.name == names[0]
-                assert field_n._names == names
+                assert field_n._names == tuple(names)
             except Exception:
                 # KeyError should be thrown for all other indices
                 assert idx > 0

@@ -169,6 +169,10 @@ class DataVector:
         return obj
 
     @property
+    def hash(self):
+        return self._data.hash
+
+    @property
     def version(self):
         """Return the controller version used to filter this vector's fields."""
         return self._version
@@ -273,7 +277,6 @@ class DataVector:
         # Add a (new) field
         if field is None:
             field = definition.create_field()
-        self._read_blocks_up_to_date = False
         self._data.add_sorted(definition, field)
         return field
 

@@ -1,4 +1,5 @@
 
+import logging
 import socket
 from unittest.mock import Mock
 
@@ -185,12 +186,14 @@ class TestLuxtronikSocketInterface:
         assert not interface._do_write_raw(1, "invalid", 1)
         assert not interface._do_write_raw(1, 1, "invalid")
 
-    def test_read_bytes_retries_partial_reads(self):
+    def test_read_bytes_retries_partial_reads(self, caplog):
         interface = LuxtronikSocketInterface("host")
         interface._socket = Mock()
         interface._socket.recv.side_effect = [b"ab", b"cd"]
 
-        assert interface._read_bytes(4) == b"abcd"
+        with caplog.at_level(logging.DEBUG):
+            assert interface._read_bytes(4) == b"abcd"
+        assert "CFI/host: received 2 bytes out of 4 bytes" in caplog.text
 
     def test_parse_skips_definitions_for_other_versions(self):
         interface = LuxtronikSocketInterface("host", version=(1, 0, 0, 0))
