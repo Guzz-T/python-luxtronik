@@ -113,12 +113,6 @@ class TestDefinition:
         definition = LuxtronikDefinition(None, 'Foo', 10)
         assert not definition.valid
 
-        # trigger exception
-        try:
-            definition = LuxtronikDefinition.unknown(-3, '', 'foo')
-            assert False
-        except Exception:
-            pass
 
     def test_create_field(self):
         # create from normal

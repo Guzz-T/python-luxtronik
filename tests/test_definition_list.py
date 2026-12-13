@@ -1,5 +1,7 @@
 import re
 
+import pytest
+
 from luxtronik.version import parse_version, parse_version_requirement
 from luxtronik.datatypes import Base
 from luxtronik.definitions import Keys, LuxtronikDefinition
@@ -149,11 +151,9 @@ class RunTestDefinitionList:
                     f"The name may only contain a-z0-9_ {definition}"
                 assert sanitized != "", \
                     f"Name must not be empty. {definition}"
-                try:
+                # Name must not be a number
+                with pytest.raises(ValueError):
                     int(name)
-                    assert False, "Name must not be a number."
-                except Exception:
-                    pass
 
     def do_unique_self_check(self, definition):
         names = self.get_names(definition)
