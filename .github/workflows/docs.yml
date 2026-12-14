@@ -35,6 +35,8 @@ jobs:
           uv pip install -e .
       - name: Generate docs
         run: uv run python .github/workflows/scripts/docs/gen-docs.py
+      - name: Add .nojekyll
+        run: touch docs/.nojekyll
       - name: Setup Pages
         uses: actions/configure-pages@v6
       - name: Upload artifact
