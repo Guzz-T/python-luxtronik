@@ -1,8 +1,13 @@
 import pytest
+from types import SimpleNamespace
 
+from luxtronik.common import TrackedDict
 from luxtronik.collections import (
+    _apply_bit_operations,
     get_data_arr,
     integrate_data,
+    pack_values,
+    unpack_values,
     get_and_check_def,
     get_and_check_def_field_pair,
     get_check_and_create_def_field_pair,
@@ -21,6 +26,13 @@ from luxtronik.version import VER_IGNORE
 ###############################################################################
 # Tests
 ###############################################################################
+
+
+def test_apply_bit_operations_rejects_non_integer_raw():
+    definition = SimpleNamespace(bit_offset=2, num_bits=4)
+
+    with pytest.raises(ValueError, match="cannot be applied"):
+        _apply_bit_operations(definition, "not-an-integer")
 
 def_13 = LuxtronikDefinition({
     'index': 13,
@@ -45,6 +57,15 @@ defs = LuxtronikDefinitionsDictionary()
 defs.add(def_13)
 defs.add(def_17)
 defs.add(def_19)
+
+
+def test_pack_unpack_values_support_both_byte_orders():
+    values = [0x12, 0x34]
+
+    assert pack_values(values, 8) == 0x1234
+    assert unpack_values(0x1234, 2, 8) == values
+    assert pack_values(values, 8, reverse=False) == 0x3412
+    assert unpack_values(0x3412, 2, 8, reverse=False) == values
 
 
 @pytest.mark.parametrize(
@@ -128,12 +149,23 @@ class TestDefinitionFieldPair:
         assert d is definition
         assert f is field
 
+    def test_integrate_applies_zero_bit_offset(self):
+        definition = LuxtronikDefinition.unknown(0, 'Foo', 0)
+        definition._bit_offset = 0
+        definition._num_bits = 1
+        field = definition.create_field()
+
+        integrate_data(definition, field, [0b10], 16)
+
+        assert field.raw == 0
+
     def test_data_arr(self):
         definition = LuxtronikDefinition.unknown(2, 'Foo', 30)
         field = definition.create_field()
         pair = LuxtronikDefFieldPair(definition, field)
 
         field.concatenate_multiple_data_chunks = False
+        assert get_data_arr(definition, field, 16) is None
 
         # get from value
         definition._count = 1
@@ -317,6 +349,15 @@ class TestDefinitionFieldPair:
 
         field.concatenate_multiple_data_chunks = False
 
+    def test_integrate_rejects_negative_count(self):
+        definition = LuxtronikDefinition.unknown(0, 'Foo', 0)
+        definition._count = -1
+        field = definition.create_field()
+
+        integrate_data(definition, field, [1, 2], 16)
+
+        assert field.raw is None
+
 
 class TestLuxtronikFieldsDictionary:
 
@@ -325,7 +366,7 @@ class TestLuxtronikFieldsDictionary:
 
         assert type(d._def_lookup) is LuxtronikDefinitionsDictionary
         assert d.def_dict is d._def_lookup
-        assert type(d._field_lookup) is dict
+        assert type(d._field_lookup) is TrackedDict
         assert d.field_dict is d._field_lookup
         assert type(d._pairs) is list
         assert d.pairs is d._pairs
@@ -360,6 +401,11 @@ class TestLuxtronikFieldsDictionary:
         assert len(d._pairs) == 3
         assert d.pairs[0].definition is u
         assert d.pairs[0].field is f
+
+        invalid_definition = LuxtronikDefinition.unknown(-1, "test", 0)
+        d.add(invalid_definition, None)
+        d.add_sorted(invalid_definition, None)
+        assert len(d) == 3
 
     def create_instance(self):
         d = LuxtronikFieldsDictionary()
@@ -406,7 +452,19 @@ class TestLuxtronikFieldsDictionary:
         assert d[u].name == "unknown_test_2"
         assert f in d
         assert d[f].name == "base2"
+
+        same_name_definition = LuxtronikDefinition({
+            Keys.IDX: 9,
+            Keys.NAMES: ["base2"],
+        }, "test", 0)
+        assert same_name_definition not in d
+
+    def test_default(self):
+        d, u, f = self.create_instance()
         assert 4 not in d
+        default = object()
+        assert d.get(4, default) is default
+        assert d.get(4) is None
 
     def test_iter(self):
         d, _, _ = self.create_instance()
@@ -462,3 +520,64 @@ class TestLuxtronikFieldsDictionary:
 
     class MyTestClass:
         pass
+
+
+class TestTrackedDict:
+
+    def test_init_and_read_operations(self):
+        tracked = TrackedDict({"first": 1}, second=2)
+        initial_hash = tracked.hash
+
+        assert dict(tracked) == {"first": 1, "second": 2}
+        assert tracked["first"] == 1
+        assert list(tracked) == ["first", "second"]
+        assert len(tracked) == 2
+        assert isinstance(initial_hash, str)
+        assert initial_hash
+        assert tracked.hash == initial_hash
+        assert repr(tracked).startswith("TrackedDict({")
+
+    def test_item_assignment_and_deletion_update_hash(self):
+        tracked = TrackedDict()
+        initial_hash = tracked.hash
+
+        tracked["key"] = "value"
+        assigned_hash = tracked.hash
+        assert assigned_hash != initial_hash
+        assert tracked["key"] == "value"
+
+        del tracked["key"]
+        assert tracked.hash != assigned_hash
+        assert len(tracked) == 0
+
+    def test_mutable_mapping_methods_update_hash(self):
+        tracked = TrackedDict()
+
+        previous_hash = tracked.hash
+        tracked.update({"first": 1})
+        assert tracked.hash != previous_hash
+
+        previous_hash = tracked.hash
+        assert tracked.setdefault("second", 2) == 2
+        assert tracked.hash != previous_hash
+
+        previous_hash = tracked.hash
+        assert tracked.setdefault("second", 3) == 2
+        assert tracked.hash == previous_hash
+
+        previous_hash = tracked.hash
+        assert tracked.pop("first") == 1
+        assert tracked.hash != previous_hash
+
+        tracked["third"] = 3
+        previous_hash = tracked.hash
+        popped = tracked.popitem()
+        assert popped in (("second", 2), ("third", 3))
+        assert popped[0] not in tracked
+        assert tracked.hash != previous_hash
+
+        tracked["fourth"] = 4
+        previous_hash = tracked.hash
+        tracked.clear()
+        assert tracked.hash != previous_hash
+        assert len(tracked) == 0

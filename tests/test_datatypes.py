@@ -4,6 +4,8 @@
 
 import datetime
 
+import pytest
+
 from luxtronik.datatypes import (
     Base,
     BitMaskBase,
@@ -109,18 +111,27 @@ class TestBase:
 
         assert base.name == "foo"
 
+    @pytest.mark.parametrize(
+        "names, expected",
+        [
+            ("foo", ("foo",)),
+            (["foo", "bar"], ("foo", "bar")),
+            (("foo", "bar"), ("foo", "bar")),
+        ],
+    )
+    def test_names_are_stored_as_tuple(self, names, expected):
+        base = Base(names)
+
+        assert base._names == expected
+
     def test_empty_name(self):
         """Test cases for name property"""
-        try:
+        with pytest.raises(ValueError):
+            Base("")
+        with pytest.raises(ValueError):
             Base([])
-            assert False
-        except Exception:
-            pass
-        try:
+        with pytest.raises(ValueError):
             Base(None)
-            assert False
-        except Exception:
-            pass
 
     def test_value_property(self):
         """Test case for value property"""
@@ -192,6 +203,54 @@ class TestBase:
         b.value = 2
         assert a < b
         assert not (b < a)
+
+    def test_lt_uninitialized_values(self):
+        a = Base("base")
+        b = Base("base")
+        other_type = Bool("bool")
+        other_type.value = 2
+
+        assert not a < b
+        assert a <= b
+        assert a >= b
+        with pytest.raises(TypeError):
+            a < other_type
+        with pytest.raises(TypeError):
+            a <= other_type
+        with pytest.raises(TypeError):
+            a > other_type
+        with pytest.raises(TypeError):
+            a >= other_type
+
+    def test_comparisons_with_non_base_return_not_implemented(self):
+        value = Base("base")
+
+        for method_name in ("__lt__", "__le__", "__gt__", "__ge__"):
+            assert getattr(value, method_name)(object()) is NotImplemented
+
+    def test_comparison_operators_with_values(self):
+        lower = Base("base")
+        lower.raw = 1
+        higher = Base("base")
+        higher.raw = 2
+
+        assert lower <= higher
+        assert higher > lower
+        assert higher >= lower
+        assert not lower > higher
+        assert not higher <= lower
+        assert not lower >= higher
+        assert not lower > Base("empty")
+        assert not Base("empty") > lower
+
+    def test_clear_without_preserving_raw_value(self):
+        value = Base("base")
+        value.raw = 42
+
+        value.clear(preserve_raw_value=False)
+
+        assert value.raw is None
+        assert not value.write_pending
 
     # TODO: Test stability of converting back and forth, i.e.
     # luxtronik.datatypes.Celsius("").from_heatpump(luxtronik.datatypes.Celsius("").to_heatpump(0.11))
@@ -278,14 +337,14 @@ class TestSelectionBase:
     def test_options(self):
         """Test cases for options property"""
 
-        a = SelectionBase("")
+        a = SelectionBase("selection")
         assert len(a.options()) == 0
         assert a.options() == list(a.codes.values())
 
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = SelectionBase("")
+        a = SelectionBase("selection")
         assert a.from_heatpump(0) == 'Unknown_0'
         assert a.from_heatpump(238) == 'Unknown_238'
         assert a.from_heatpump(None) is None
@@ -293,12 +352,15 @@ class TestSelectionBase:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = SelectionBase("")
+        a = SelectionBase("selection")
         assert a.to_heatpump(None) is None
         assert a.to_heatpump("") is None
         assert a.to_heatpump("a") is None
         assert a.to_heatpump("Unknown_214") == 214
         assert a.to_heatpump("unknown_215") == 215
+        assert a.to_heatpump("Unknown_-1") is None
+        assert a.to_heatpump("Unknown_x") is None
+        assert a.to_heatpump("Unknown") is None
         assert a.to_heatpump(0) == 0
         assert a.to_heatpump("1") == 1
         assert a.to_heatpump(2.3) == 2
@@ -330,14 +392,14 @@ class TestSelectionBaseChild:
     def test_options(self):
         """Test cases for options property"""
 
-        a = SelectionBaseChild("")
+        a = SelectionBaseChild("selection_base_child")
         assert len(a.options()) == 3
         assert a.options() == list(a.codes.values())
 
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = SelectionBaseChild("")
+        a = SelectionBaseChild("selection_base_child")
         assert a.from_heatpump(0) == "a"
         assert a.from_heatpump(1) == "B"
         assert a.from_heatpump(2) == "c_d"
@@ -347,7 +409,7 @@ class TestSelectionBaseChild:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = SelectionBaseChild("")
+        a = SelectionBaseChild("selection_base_child")
         assert a.to_heatpump(" a") == 0
         assert a.to_heatpump("b ") == 1
         assert a.to_heatpump("c-D ") == 2
@@ -372,14 +434,14 @@ class TestBitMaskBase:
     def test_bits(self):
         """Test cases for bits property"""
 
-        a = BitMaskBase("")
+        a = BitMaskBase("bitmask_base")
         assert len(a.bits()) == 0
         assert a.bits() == list(a.bit_values.values())
 
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = BitMaskBase("")
+        a = BitMaskBase("bitmask_base")
         assert a.from_heatpump(0) == a.value_zero
         assert a.from_heatpump(16) == "Unknown_4"
         assert a.from_heatpump(5) == "Unknown_0, Unknown_2"
@@ -388,7 +450,7 @@ class TestBitMaskBase:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = BitMaskBase("")
+        a = BitMaskBase("bitmask_base")
         assert a.to_heatpump(None) is None
         assert a.to_heatpump("") is None
         assert a.to_heatpump("a") is None
@@ -426,14 +488,14 @@ class TestBitMaskBaseChild:
     def test_bits(self):
         """Test cases for bits property"""
 
-        a = BitMaskBaseChild("")
+        a = BitMaskBaseChild("bitmask_base_child")
         assert len(a.bits()) == 3
         assert a.bits() == list(a.bit_values.values())
 
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = BitMaskBaseChild("")
+        a = BitMaskBaseChild("bitmask_base_child")
         assert a.from_heatpump(0) == "empty"
         assert a.from_heatpump(1) == "a-z"
         assert a.from_heatpump(2) == "Unknown_1-z"
@@ -445,7 +507,7 @@ class TestBitMaskBaseChild:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = BitMaskBaseChild("")
+        a = BitMaskBaseChild("bitmask_base_child")
         assert a.to_heatpump("empty") == 0
         assert a.to_heatpump("empty-z") == 0
         assert a.to_heatpump("a") == 1
@@ -474,7 +536,7 @@ class TestScalingBase:
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = ScalingBaseTest("")
+        a = ScalingBaseTest("scaling_base")
         assert a.from_heatpump(1) == 1
         assert a.from_heatpump(42) == 42
         assert a.from_heatpump(None) is None
@@ -482,7 +544,7 @@ class TestScalingBase:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = ScalingBaseTest("")
+        a = ScalingBaseTest("scaling_base")
         assert a.to_heatpump(1) == 1
         assert a.to_heatpump(42) == 42
         assert a.to_heatpump(12.0) == 12
@@ -508,7 +570,7 @@ class TestScalingBaseChild:
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = ScalingBaseChild("")
+        a = ScalingBaseChild("scaling_base_child")
         assert a.from_heatpump(0) == 0
         assert a.from_heatpump(1) == 13
         assert a.from_heatpump(2) == 26
@@ -518,7 +580,7 @@ class TestScalingBaseChild:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = ScalingBaseChild("")
+        a = ScalingBaseChild("scaling_base_child")
         assert a.to_heatpump(0) == 0
         assert a.to_heatpump(26) == 2
         assert a.to_heatpump(40) == 3
@@ -538,7 +600,7 @@ class TestScalingBaseInt4Child:
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = ScalingBaseInt4Child("")
+        a = ScalingBaseInt4Child("scaling_base_int4_child")
         assert a.from_heatpump(None) is None
         assert a.from_heatpump(0) == 0
         assert a.from_heatpump(1) == 1
@@ -550,7 +612,7 @@ class TestScalingBaseInt4Child:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = ScalingBaseInt4Child("")
+        a = ScalingBaseInt4Child("scaling_base_int4_child")
         assert a.to_heatpump(None) is None
         assert a.to_heatpump(0) == 0
         assert a.to_heatpump(26) == 26
@@ -683,6 +745,8 @@ class TestIPv4Address:
         assert IPv4Address.to_heatpump("192.168.0.1") == -1062731775
         assert IPv4Address.to_heatpump("255.255.255.0") == -256
         assert IPv4Address.to_heatpump("255.255.255.255") == -1
+        assert IPv4Address.to_heatpump("bad") is None
+        assert IPv4Address.to_heatpump("999.999.999.999") is None
         assert IPv4Address.to_heatpump(1) is None
         assert IPv4Address.to_heatpump(None) is None
 
@@ -702,7 +766,7 @@ class TestTimestamp:
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = Timestamp("")
+        a = Timestamp("timestamp")
         assert a.from_heatpump(None) is None
 
         assert a.from_heatpump(-1) == datetime.datetime.fromtimestamp(0)
@@ -717,9 +781,11 @@ class TestTimestamp:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = Timestamp("")
+        a = Timestamp("timestamp")
         assert a.to_heatpump(None) is None
         assert a.to_heatpump("a") is None
+        assert a.to_heatpump(1) == 1
+        assert a.to_heatpump(1.5) == 1.5
         assert a.to_heatpump(datetime.datetime.fromtimestamp(0)) == 0
         assert a.to_heatpump(datetime.datetime.fromtimestamp(1)) == 1
         # pylint: disable=fixme
@@ -741,7 +807,7 @@ class TestErrorcode:
 
 
 class TestKelvin:
-    """Test suite for Errorcode data type"""
+    """Test suite for Kelvin data type"""
 
     def test_init(self):
         """Test cases for initialization"""
@@ -893,7 +959,7 @@ class TestPowerKW:
     def test_from_heatpump(self):
         """Test cases for from_heatpump function"""
 
-        a = PowerKW("")
+        a = PowerKW("power_kW")
         assert a.from_heatpump(15) == 1.5
         assert a.from_heatpump(525) == 52.5
         assert a.from_heatpump(None) is None
@@ -901,7 +967,7 @@ class TestPowerKW:
     def test_to_heatpump(self):
         """Test cases for to_heatpump function"""
 
-        a = PowerKW("")
+        a = PowerKW("power_kW")
         assert a.to_heatpump(1.5) == 15
         assert a.to_heatpump(5.6) == 56
 
@@ -1298,7 +1364,7 @@ class TestHeatingMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = HeatingMode("")
+        a = HeatingMode("heating_mode")
         assert len(a.options()) == 5
         assert a.options() == list(a.codes.values())
 
@@ -1318,7 +1384,7 @@ class TestCoolingMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = CoolingMode("")
+        a = CoolingMode("cooling_mode")
         assert len(a.options()) == 2
 
 
@@ -1337,7 +1403,7 @@ class TestHotWaterMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = HotWaterMode("")
+        a = HotWaterMode("hot_water_mode")
         assert len(a.options()) == 5
         assert a.options() == list(a.codes.values())
 
@@ -1348,8 +1414,8 @@ class TestPoolMode:
     def test_init(self):
         """Test cases for initialization"""
 
-        a = PoolMode("hot_water_mode")
-        assert a.name == "hot_water_mode"
+        a = PoolMode("pool_mode")
+        assert a.name == "pool_mode"
         assert a.datatype_class == "selection"
         assert a.datatype_unit is None
         assert len(a.codes) == 4
@@ -1357,7 +1423,7 @@ class TestPoolMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = PoolMode("")
+        a = PoolMode("pool_mode")
         assert len(a.options()) == 4
         assert a.options() == list(a.codes.values())
 
@@ -1377,7 +1443,7 @@ class TestMixedCircuitMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = MixedCircuitMode("")
+        a = MixedCircuitMode("mixed_circuit_mode")
         assert len(a.options()) == 4
         assert a.options() == list(a.codes.values())
 
@@ -1397,7 +1463,7 @@ class TestSolarMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = SolarMode("")
+        a = SolarMode("solar_mode")
         assert len(a.options()) == 5
         assert a.options() == list(a.codes.values())
 
@@ -1417,7 +1483,7 @@ class TestVentilationMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = VentilationMode("")
+        a = VentilationMode("ventilation_mode")
         assert len(a.options()) == 4
         assert a.options() == list(a.codes.values())
 
@@ -1437,7 +1503,7 @@ class TestHeatpumpCode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = HeatpumpCode("")
+        a = HeatpumpCode("heatpump_code")
         assert len(a.options()) == 89
         assert a.options() == list(a.codes.values())
 
@@ -1457,7 +1523,7 @@ class TestBivalenceLevel:
     def test_options(self):
         """Test cases for options property"""
 
-        a = BivalenceLevel("")
+        a = BivalenceLevel("bivalence_level")
         assert len(a.options()) == 3
         assert a.options() == list(a.codes.values())
 
@@ -1477,7 +1543,7 @@ class TestOperationMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = OperationMode("")
+        a = OperationMode("operation_mode")
         assert len(a.options()) == 8
         assert a.options() == list(a.codes.values())
 
@@ -1497,7 +1563,7 @@ class TestSwitchoffFile:
     def test_options(self):
         """Test cases for options property"""
 
-        a = SwitchoffFile("")
+        a = SwitchoffFile("switchoff_file")
         assert len(a.options()) == 25
         assert a.options() == list(a.codes.values())
 
@@ -1517,7 +1583,7 @@ class TestMainMenuStatusLine1:
     def test_options(self):
         """Test cases for options property"""
 
-        a = MainMenuStatusLine1("")
+        a = MainMenuStatusLine1("main_menu_status_line1")
         assert len(a.options()) == 8
         assert a.options() == list(a.codes.values())
 
@@ -1537,7 +1603,7 @@ class TestMainMenuStatusLine2:
     def test_options(self):
         """Test cases for options property"""
 
-        a = MainMenuStatusLine2("")
+        a = MainMenuStatusLine2("main_menu_status_line2")
         assert len(a.options()) == 2
         assert a.options() == list(a.codes.values())
 
@@ -1557,7 +1623,7 @@ class TestSecOperationMode:
     def test_options(self):
         """Test cases for options property"""
 
-        a = SecOperationMode("")
+        a = SecOperationMode("sec_operation_mode")
         assert len(a.options()) == 13
         assert a.options() == list(a.codes.values())
 
@@ -1577,7 +1643,7 @@ class TestAccessLevel:
     def test_options(self):
         """Test cases for options property"""
 
-        a = AccessLevel("")
+        a = AccessLevel("access_level")
         assert len(a.options()) == 4
         assert a.options() == list(a.codes.values())
 
@@ -1609,7 +1675,7 @@ class TestTimerProgram:
     def test_options(self):
         """Test cases for options property"""
 
-        a = TimerProgram("")
+        a = TimerProgram("timer_program")
         assert len(a.options()) == 3
         assert a.options() == list(a.codes.values())
 

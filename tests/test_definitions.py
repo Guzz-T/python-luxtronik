@@ -13,7 +13,6 @@ from luxtronik.definitions import (
     LuxtronikDefinition,
     LuxtronikDefinitionsDictionary,
     LuxtronikDefinitionsList,
-    get_version_definitions,
 )
 from luxtronik.version import VER_IGNORE, VersionRequirement, VersionRequirements
 import operator
@@ -62,7 +61,7 @@ class TestDefinition:
         assert definition.count == self.TEST_DATA['count']
         assert definition.field_type == self.TEST_DATA['type']
         assert definition.writeable == self.TEST_DATA['writeable']
-        assert definition.names == names
+        assert definition.names == tuple(names)
         assert definition.name == names[0]
         assert definition.successor == 'abcd'
         assert definition.data_type == 'INT16'
@@ -72,9 +71,10 @@ class TestDefinition:
         assert definition.offset == 20
         assert definition.addr == 20 + self.TEST_DATA['index']
         assert definition.num_bits == 16
+        assert definition.description == self.TEST_DATA['description']
         vr = VersionRequirements([
-            VersionRequirement(operator.ge, (1, 1, 0, 0)),
-            VersionRequirement(operator.le, (3, 16, 7, 0))
+            VersionRequirement("", operator.ge, (1, 1, 0, 0)),
+            VersionRequirement("", operator.le, (3, 16, 7, 0))
         ])
         assert definition.version == vr
 
@@ -87,10 +87,33 @@ class TestDefinition:
         assert definition.name == '_invalid_'
         assert not definition.writeable
 
+    def test_names_are_stored_and_returned_as_tuple(self):
+        definition = LuxtronikDefinition(self.TEST_DATA, 'Bar', 20)
+
+        assert isinstance(definition._names, tuple)
+        assert definition.names is definition._names
+        assert definition.names == tuple(self.TEST_DATA['names'])
+        assert definition.create_field()._names == tuple(self.TEST_DATA['names'])
+
+    @pytest.mark.parametrize(
+        "names, expected",
+        [
+            (["first", "second"], ("first", "second")),
+            (("first", "second"), ("first", "second")),
+            ("first", ("first",)),
+            (None, (LuxtronikDefinition.INVALID_NAME,)),
+        ],
+    )
+    def test_names_accept_supported_input_types(self, names, expected):
+        definition = LuxtronikDefinition({"index": 1, "names": names}, "Bar", 20)
+
+        assert definition._names == expected
+        assert definition.names == expected
+
     def test_init_unknown(self):
         definition = LuxtronikDefinition.unknown(2, 'Foo', 30)
 
-        names = ['unknown_foo_2']
+        names = ('unknown_foo_2',)
         assert definition.index == 2
         assert definition.count == self.DEFAULT_DATA['count']
         assert definition.field_type == self.DEFAULT_DATA['type']
@@ -110,12 +133,9 @@ class TestDefinition:
         definition = LuxtronikDefinition.unknown(-3, '', 10)
         assert not definition.valid
 
-        # trigger exception
-        try:
-            definition = LuxtronikDefinition.unknown(-3, '', 'foo')
-            assert False
-        except Exception:
-            pass
+        definition = LuxtronikDefinition(None, 'Foo', 10)
+        assert not definition.valid
+
 
     def test_create_field(self):
         # create from normal
@@ -145,10 +165,21 @@ class TestDefinition:
 
 class TestDefinitionsDict:
 
-    def test_add_get(self):
+    def test_initial_state(self):
         def_dict = LuxtronikDefinitionsDictionary()
         assert len(def_dict._index_dict) == 0
         assert len(def_dict._name_dict) == 0
+
+    def test_get_returns_none(self, monkeypatch):
+        def_dict = LuxtronikDefinitionsDictionary()
+        monkeypatch.setattr(
+            "luxtronik.definitions.resolve_name_or_idx_input",
+            lambda name_or_idx: object(),
+        )
+        assert def_dict._get("unsupported") is None
+
+    def test_add_get(self):
+        def_dict = LuxtronikDefinitionsDictionary()
 
         # add unknown definition
         d1 = LuxtronikDefinition.unknown(1, 'def', 0)
@@ -332,7 +363,7 @@ class TestDefinitionsList:
         assert definition.count == 1
         assert definition.field_type is Unknown
         assert not definition.writeable
-        assert definition.names == ['unknown_foo_4']
+        assert definition.names == ('unknown_foo_4',)
         assert definition.valid
         assert definition.type_name == 'foo'
         assert definition.offset == 100
@@ -380,61 +411,73 @@ class TestDefinitionsList:
         })
         assert added_4 is None
 
+    def test_add_uses_list_default_data_type(self):
+        definitions = LuxtronikDefinitionsList([], 'foo', 100, 'INT32')
+        added = definitions.add({
+            Keys.IDX: 5,
+            Keys.NAMES: "baz",
+        })
+        assert added is not None
+        assert added.data_type == 'INT32'
+        assert added.num_bits == 32
+
     def test_repr(self):
         definitions = LuxtronikDefinitionsList(self.def_list, 'foo', 100, '')
         text = repr(definitions)
         assert text
 
 
-def test_get_version_definitions():
-    def_list = [
-        {
-            Keys.IDX: 5,
-            Keys.TYPE: Base,
-        },
-        {
-            Keys.IDX: 6,
-            Keys.TYPE: MajorMinorVersion,
-        },
-        {
-            Keys.IDX: 8,
-            Keys.TYPE: Unknown,
-        },
-        {
-            Keys.IDX: 10,
-            Keys.TYPE: FullVersion,
-            Keys.VERSION: ">1.0"
-        },
-        {
-            Keys.IDX: 40,
-            Keys.TYPE: Version,
-        },
-        {
-            Keys.IDX: 41,
-            Keys.TYPE: MajorMinorVersion,
-        },
-    ]
+    def test_get_version_definitions(self):
+        def_list = [
+            {
+                Keys.IDX: 5,
+                Keys.TYPE: Base,
+            },
+            {
+                Keys.IDX: 6,
+                Keys.TYPE: MajorMinorVersion,
+            },
+            {
+                Keys.IDX: 8,
+                Keys.TYPE: Unknown,
+            },
+            {
+                Keys.IDX: 10,
+                Keys.TYPE: FullVersion,
+                Keys.VERSION: ">1.0"
+            },
+            {
+                Keys.IDX: 40,
+                Keys.TYPE: Version,
+            },
+            {
+                Keys.IDX: 41,
+                Keys.TYPE: MajorMinorVersion,
+            },
+        ]
 
-    definitions = LuxtronikDefinitionsList(def_list, 'bar', 100, '')
-    got_definitions = get_version_definitions(definitions)
-    assert len(got_definitions) == 4
-    assert got_definitions[0].index == 10
-    assert got_definitions[0].field_type is FullVersion
-    assert got_definitions[1].index == 40
-    assert got_definitions[1].field_type is Version
-    assert got_definitions[2].index == 6
-    assert got_definitions[2].field_type is MajorMinorVersion
-    assert got_definitions[3].index == 41
-    assert got_definitions[3].field_type is MajorMinorVersion
+        definitions = LuxtronikDefinitionsList(def_list, 'bar', 100, '')
+        assert LuxtronikDefinition.INVALID_NAME not in definitions
 
-    defs = definitions.get_version_definitions()
-    assert got_definitions == defs
+        got_definitions = definitions.get_version_definitions()
+        assert len(got_definitions) == 4
+        assert got_definitions[0].index == 10
+        assert got_definitions[0].field_type is FullVersion
+        assert got_definitions[1].index == 40
+        assert got_definitions[1].field_type is Version
+        assert got_definitions[2].index == 6
+        assert got_definitions[2].field_type is MajorMinorVersion
+        assert got_definitions[3].index == 41
+        assert got_definitions[3].field_type is MajorMinorVersion
 
-    got_definitions = get_version_definitions(definitions, '1.0')
-    assert len(got_definitions) == 3
-    assert got_definitions[0].index == 40
-    assert got_definitions[0].field_type is Version
-    assert got_definitions[1].index == 6
-    assert got_definitions[1].field_type is MajorMinorVersion
-    assert got_definitions[2].index == 41
-    assert got_definitions[2].field_type is MajorMinorVersion
+        defs = definitions.get_version_definitions()
+        assert got_definitions == defs
+
+        got_definitions = definitions.get_version_definitions('1.0')
+        assert len(got_definitions) == 3
+        assert got_definitions[0].index == 40
+        assert got_definitions[0].field_type is Version
+        assert got_definitions[1].index == 6
+        assert got_definitions[1].field_type is MajorMinorVersion
+        assert got_definitions[2].index == 41
+        assert got_definitions[2].field_type is MajorMinorVersion

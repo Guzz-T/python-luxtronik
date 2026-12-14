@@ -33,4 +33,5 @@ class Calculations(DataVectorConfig):
 
     def get_firmware_version(self):
         """Get the firmware version as string."""
-        return "".join([str(super(Calculations, self).get(i).value) for i in range(81, 91)])
+        get = super().get
+        return "".join(str(get(i).value) for i in range(81, 91))

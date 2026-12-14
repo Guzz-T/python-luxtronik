@@ -1,6 +1,6 @@
 from luxtronik.version import parse_version
 from luxtronik.datatypes import Base, Unknown
-from luxtronik.definitions import Keys, LuxtronikDefinitionsList
+from luxtronik.definitions import Keys, LuxtronikDefinition, LuxtronikDefinitionsList
 from luxtronik.shi.vector import DataVectorSmartHome
 from luxtronik.shi.holdings import Holdings
 from luxtronik.shi.inputs import Inputs
@@ -98,7 +98,7 @@ class TestDataVector:
         assert data_vector.version == (1, 2, 0, 0)
         assert len(data_vector) == 3
         assert len(data_vector._data.pairs) == 3
-        assert not data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash != data_vector.hash
         assert len(data_vector._read_blocks) == 0
 
         # create version-dependent field
@@ -106,6 +106,9 @@ class TestDataVector:
         assert field.name == 'field_5'
         assert not field.writeable
         assert type(field) is Base
+
+        field = data_vector.create_field(TEST_DEFINITIONS._definitions[0])
+        assert field.name == 'field_5'
 
         # create not available field (not available)
         field = data_vector.create_field(6)
@@ -131,11 +134,14 @@ class TestDataVector:
         data_vector = DataVectorTest(parse_version("3.0"))
         assert data_vector.version == (3, 0, 0, 0)
         assert len(data_vector) == 1
-        assert not data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash != data_vector.hash
         assert len(data_vector._read_blocks) == 0
 
         # create not available field (invalid version)
         field = data_vector.create_field(5)
+        assert field is None
+
+        field = data_vector.create_field(TEST_DEFINITIONS._definitions[0])
         assert field is None
 
         # create not available field (not available)
@@ -160,24 +166,36 @@ class TestDataVector:
         data_vector = DataVectorTest.empty(parse_version("3.0"))
         assert data_vector.version == (3, 0, 0, 0)
         assert len(data_vector) == 0
-        assert not data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash != data_vector.hash
         assert len(data_vector._read_blocks) == 0
 
         # create not available field (not available)
         field = data_vector.create_field(9)
         assert field is None
+        field = data_vector.create_field(TEST_DEFINITIONS._definitions[3])
+        assert field is None
 
     def test_add(self):
         data_vector = DataVectorTest.empty(parse_version("1.1.2"))
         assert len(data_vector) == 0
-        data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash != data_vector.hash
+
+        data_vector.update_read_blocks()
+        assert data_vector._read_blocks_hash == data_vector.hash
+
+        unregistered_definition = LuxtronikDefinition({
+            Keys.IDX: 20,
+            Keys.NAMES: ["unregistered"],
+        }, "foo", 100)
+        assert data_vector.add(unregistered_definition) is None
+        assert len(data_vector) == 0
 
         # Add available index
         field = data_vector.add(5)
         assert len(data_vector) == 1
         assert 5 in data_vector
         assert field.name == 'field_5'
-        assert not data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash != data_vector.hash
 
         # Add not available index (not existing)
         field = data_vector.add(6)
@@ -312,6 +330,11 @@ class TestDataVector:
         assert field_9.value == [2, 8]
         assert field_9.write_pending
 
+        # set via field object
+        data_vector.set(field_5, [4, 3])
+        assert field_5.value == [4, 3]
+        assert field_5.write_pending
+
         # set via field
         field_5.value = [4, 3]
         field_9.value = 6
@@ -322,12 +345,12 @@ class TestDataVector:
 
     def test_read_blocks(self):
         data_vector = DataVectorTest(parse_version("1.1.2"))
-        assert not data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash != data_vector.hash
         assert len(data_vector._read_blocks) == 0
 
         # update blocks
         data_vector.update_read_blocks()
-        assert data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash == data_vector.hash
         assert len(data_vector._read_blocks) == 2
         assert data_vector._read_blocks[0].first_index == 5
         assert data_vector._read_blocks[0].overall_count == 1
@@ -341,12 +364,12 @@ class TestDataVector:
             Keys.NAMES: "foo"
         })
         data_vector.add(def_10)
-        assert not data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash != data_vector.hash
         assert len(data_vector._read_blocks) == 2
 
         # update blocks again
         data_vector.update_read_blocks()
-        assert data_vector._read_blocks_up_to_date
+        assert data_vector._read_blocks_hash == data_vector.hash
         assert len(data_vector._read_blocks) == 2
         assert data_vector._read_blocks[0].first_index == 5
         assert data_vector._read_blocks[0].overall_count == 1

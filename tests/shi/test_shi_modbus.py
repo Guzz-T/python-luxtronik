@@ -1,5 +1,6 @@
 import pytest
 from unittest.mock import patch
+from threading import RLock
 
 from luxtronik.shi.common import (
     LuxtronikSmartHomeReadTelegram,
@@ -28,6 +29,12 @@ class TestModbusInterface:
         cls.modbus_interface = LuxtronikModbusTcpInterface(cls.host, cls.port)
         cls.modbus_interface._client = FakeModbusClient(cls.host, cls.port)
         assert isinstance(cls.modbus_interface._client, FakeModbusClient)
+
+    def test_lock_property(self):
+        assert isinstance(self.modbus_interface.lock, type(RLock()))
+
+    def test_info_property(self):
+        assert self.modbus_interface.info.short_desc == f"Modbus/{self.host}"
 
     def test_connect(self):
         FakeModbusClient.can_connect = True
@@ -108,6 +115,25 @@ class TestModbusInterface:
         assert not result
 
         FakeModbusClient.can_connect = True
+
+    def test_send_reports_disconnect_failure(self):
+        FakeModbusClient.can_connect = True
+        FakeModbusClient.can_disconnect = False
+        telegram = LuxtronikSmartHomeReadHoldingsTelegram(0, 1)
+
+        try:
+            success = self.modbus_interface.send(telegram)
+            assert success is False
+            assert self.modbus_interface._client._connected
+        finally:
+            FakeModbusClient.can_disconnect = True
+            self.modbus_interface._disconnect()
+
+    def test_negative_register_count_is_rejected(self):
+        telegram = LuxtronikSmartHomeReadHoldingsTelegram(0, -1)
+
+        assert not self.modbus_interface.send(telegram)
+        assert not self.modbus_interface._client._connected
 
     def test_lock(self):
         # Acquire lock multiple-times, afterwards release all
@@ -283,9 +309,5 @@ class TestModbusInterface:
 
     def test_not_defined(self):
         telegram = DummyTelegram(0, 1)
-
-        try:
-            self.modbus_interface.send(telegram)
-            assert False
-        except Exception:
-            pass
+        assert not self.modbus_interface.send(telegram)
+        assert not self.modbus_interface._client._connected

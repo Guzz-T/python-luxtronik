@@ -10,6 +10,7 @@ class FakeModbus:
         self._port = port
         self._connected = False
         self._blocking = False
+        self._lock = object()
 
     def _get_data(self, addr, count):
         return [addr - 10000 + i for i in range(count)]

@@ -5,6 +5,7 @@ import time
 from pyModbusTCP.client import ModbusClient
 
 from luxtronik.common import get_host_lock
+from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.shi.constants import (
     LUXTRONIK_DEFAULT_MODBUS_PORT,
     LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
@@ -64,11 +65,21 @@ class LuxtronikModbusTcpInterface:
             auto_open=False,
             auto_close=False,
         )
+        self._info = LuxtronikInterfaceInfo(
+            'Modbus',
+            host,
+            port
+        )
 
     @property
     def lock(self):
         """Return the shared lock associated with this heat pump host."""
         return self._lock
+
+    @property
+    def info(self):
+        """Return metadata identifying this modbus interface."""
+        return self._info
 
 
 # Connection methods ##########################################################
@@ -90,13 +101,14 @@ class LuxtronikModbusTcpInterface:
         self._client.open()
 
         if not self._client.is_open:
-            LOGGER.error("Modbus connection failed, client did not open: " \
-                + f"{self._client.last_error_as_txt}")
+            LOGGER.error(
+                f"{self._info.short_desc}: Modbus connection failed, "
+                f"client did not open: {self._client.last_error_as_txt}"
+            )
             self._client.close()
             return False
-        else:
-            LOGGER.info(f"Connected to SHI of Luxtronik heat pump {self._host}:{self._port}")
 
+        LOGGER.info(f"{self._info.short_desc}: Connected to SHI of Luxtronik heat pump.")
         return True
 
     def _disconnect(self):
@@ -116,10 +128,13 @@ class LuxtronikModbusTcpInterface:
         self._client.close()
 
         if self._client.is_open:
-            LOGGER.error("Modbus disconnect failed, client still open: " \
-                + f"{self._client.last_error_as_txt}")
+            LOGGER.error(
+                f"{self._info.short_desc}: Modbus disconnect failed, "
+                f"client still open: {self._client.last_error_as_txt}"
+            )
             return False
 
+        LOGGER.info(f"{self._info.short_desc}: Disconnected from SHI of Luxtronik heat pump")
         return True
 
 
@@ -155,12 +170,14 @@ class LuxtronikModbusTcpInterface:
                 and isinstance(data, list) \
                 and len(data) == telegram.count
         except Exception as e:
-            LOGGER.error(f"Modbus exception: {e}")
+            LOGGER.error(f"{self._info.short_desc}: Modbus exception: {e}")
             valid = False
         telegram.data = data if valid else None
         if not valid:
-            LOGGER.error(f"Modbus read failed: addr={telegram.addr}, " \
-                + f"count={telegram.count}, {self._client.last_error_as_txt}")
+            LOGGER.error(
+                f"{self._info.short_desc}: Modbus read failed: addr={telegram.addr}, "
+                f"count={telegram.count}, {self._client.last_error_as_txt}"
+            )
         return valid
 
     def _write_register(self, write_reg_cb, telegram):
@@ -187,11 +204,13 @@ class LuxtronikModbusTcpInterface:
         try:
             valid = write_reg_cb(telegram.addr, telegram.data)
         except Exception as e:
-            LOGGER.error(f"Modbus exception: {e}")
+            LOGGER.error(f"{self._info.short_desc}: Modbus exception: {e}")
             valid = False
         if not valid:
-            LOGGER.error(f"Modbus write error: addr={telegram.addr}, " \
-                + f"data={telegram.data}, {self._client.last_error_as_txt}")
+            LOGGER.error(
+                f"{self._info.short_desc}: Modbus write error: addr={telegram.addr}, "
+                f"data={telegram.data}, {self._client.last_error_as_txt}"
+            )
         return valid
 
 
@@ -259,6 +278,95 @@ class LuxtronikModbusTcpInterface:
 
 # List methods ################################################################
 
+    def _normalize_telegrams(self, telegrams):
+            """Validate telegram input and return it as a list."""
+            if isinstance(telegrams, tuple(LuxtronikSmartHomeTelegrams)):
+                return [telegrams]
+            if not isinstance(telegrams, list) or not all(
+                isinstance(telegram, tuple(LuxtronikSmartHomeTelegrams))
+                for telegram in telegrams
+            ):
+                LOGGER.warning(
+                    f"{self._info.short_desc}: Invalid argument '{telegrams}': expected a "
+                    f"LuxtronikSmartHomeTelegram or a list of them."
+                )
+                return None
+            return telegrams
+
+    def _prepare_telegrams(self, telegrams):
+        """Prepare telegram data and return the total register count."""
+        total_count = 0
+        for telegram in telegrams:
+            telegram.prepare()
+            if telegram.count < 0:
+                LOGGER.warning(
+                    f"{self._info.short_desc}: Invalid register count "
+                    f"{telegram.count} for address {telegram.addr}."
+                )
+                return None
+            if telegram.count > 0:
+                total_count += telegram.count
+            else:
+                LOGGER.debug(
+                    f"{self._info.short_desc}: No data requested/provided: "
+                    f"addr={telegram.addr}, count={telegram.count}"
+                )
+        return total_count
+
+    def _process_telegram(self, telegram, was_write):
+        """Process one telegram and return its result and operation type."""
+        if isinstance(telegram, LuxtronikSmartHomeReadHoldingsTelegram):
+            reg_cb = self._client.read_holding_registers
+            is_write = False
+        elif isinstance(telegram, LuxtronikSmartHomeReadInputsTelegram):
+            reg_cb = self._client.read_input_registers
+            is_write = False
+        elif isinstance(telegram, LuxtronikSmartHomeWriteHoldingsTelegram):
+            reg_cb = self._client.write_multiple_registers
+            is_write = True
+        else:
+            LOGGER.error(
+                f"{self._info.short_desc}: Unsupported telegram type: {type(telegram).__name__}"
+            )
+            return False, was_write
+
+        if not is_write and was_write:
+            time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
+
+        if is_write:
+            valid = self._write_register(reg_cb, telegram)
+        else:
+            valid = self._read_register(reg_cb, telegram)
+        return valid, is_write
+
+    def _process_telegrams(self, telegrams):
+        """Process each non-empty telegram and return its final write state."""
+        success = True
+        was_write = False
+        for telegram in telegrams:
+            if telegram.count <= 0:
+                continue
+            valid, was_write = self._process_telegram(telegram, was_write)
+            success &= valid
+        if was_write:
+            # Allow the heat pump to process the changes
+            time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
+        return success
+
+    def _send_telegrams(self, telegrams):
+        """Connect, process telegrams, and disconnect."""
+        with self._lock:
+            if not self._connect():
+                return False
+            try:
+                success = self._process_telegrams(telegrams)
+            finally:
+                disconnected = self._disconnect()
+
+            success &= disconnected
+
+        return success
+
     def send(self, telegrams):
         """
         Read/write holdings/inputs registers for one or more telegrams.
@@ -290,73 +398,14 @@ class LuxtronikModbusTcpInterface:
             Exceptions from the Modbus client's connection open or close operations
                 may propagate.
         """
-        # Normalize to a list of telegrams or validate input
-        _telegrams = telegrams
-        if isinstance(_telegrams, tuple(LuxtronikSmartHomeTelegrams)):
-            _telegrams = [_telegrams]
-        elif (
-            not isinstance(_telegrams, list)
-            or not all(isinstance(t, tuple(LuxtronikSmartHomeTelegrams)) for t in _telegrams)
-        ):
-            LOGGER.warning(f"Invalid argument '{telegrams}': expected a " \
-                + "LuxtronikSmartHomeTelegram or a list of them.")
+        _telegrams = self._normalize_telegrams(telegrams)
+        if _telegrams is None:
             return False
 
-        # Prepare data arrays and count total registers
-        total_count = 0
-        for t in _telegrams:
-            t.prepare()
-            if t.count > 0:
-                total_count += t.count
-            else:
-                LOGGER.debug(f"No data requested/provided: addr={t.addr}, count={t.count}")
-
-        # Exit the function if no operation is necessary
+        total_count = self._prepare_telegrams(_telegrams)
+        if total_count is None:
+            return False
         if total_count <= 0:
             return True
 
-        # Acquire lock, connect and read/write data. Disconnect afterwards.
-        success = False
-        with self._lock:
-            if self._connect():
-                success = True
-                was_write = False
-                for t in _telegrams:
-                    if t.count <= 0:
-                        continue
-
-                    # Process telegram type
-                    if isinstance(t, LuxtronikSmartHomeReadHoldingsTelegram):
-                        reg_cb = self._client.read_holding_registers
-                        is_write = False
-                    elif isinstance(t, LuxtronikSmartHomeReadInputsTelegram):
-                        reg_cb = self._client.read_input_registers
-                        is_write = False
-                    elif isinstance(t, LuxtronikSmartHomeWriteHoldingsTelegram):
-                        reg_cb = self._client.write_multiple_registers
-                        is_write = True
-                    else:
-                        # this should never happen
-                        assert False, "Telegram type not supported"
-
-                    # Wait a short time when switching from write to read
-                    if not is_write and was_write:
-                        # Allow the heat pump to process the changes
-                        time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
-
-                    # Perform read or write operation
-                    if is_write:
-                        valid = self._write_register(reg_cb, t)
-                    else:
-                        valid = self._read_register(reg_cb, t)
-
-                    success &= valid
-                    was_write = is_write
-                self._disconnect()
-
-                # Wait a short time after a write
-                if was_write:
-                    # Allow the heat pump to process the changes
-                    time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
-
-        return success
+        return self._send_telegrams(_telegrams)
