@@ -51,10 +51,10 @@ class Keys(str, Enum):
     NAMES = (
         "names",
         "optional",
-        [],
-        "A list of human-readable names. The first name is preferred. "
+        None,
+        "A list or tuple of human-readable names. The first name is preferred. "
         "The other names are also accepted, but using one triggers a warning. "
-        "A single string can be used instead of a list."
+        "A single string can be used instead of a list/tuple."
     )
 
     SUCCESSOR = (

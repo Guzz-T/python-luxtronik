@@ -18,7 +18,11 @@ def create_default_args_parser(func_desc, default_port, with_port=True):
     return parser
 
 def get_port_from_ip_string(args, default_port):
-    """Return the custom port string in the IP argument, or the supplied default."""
+    """Return the port from `args.ip` as an integer, or `default_port` if absent.
+
+    Raises:
+        ValueError: If the port in `args.ip` is not an integer.
+    """
     vals = args.ip.split(":")
     if len(vals) > 1:
         return int(vals[1])
@@ -65,3 +69,16 @@ def update_changes(changes, prev_data_vector, this_data_vector):
             changes[key] = get_watch_row(short_name, definition.index, prev_field, this_field)
         elif key in changes:
             changes[key] = get_watch_row(short_name, definition.index, prev_field, None)
+
+def try_text_to_number(text):
+    """Attempt to convert input text to a number, retaining it if conversion fails."""
+    value = text
+    try:
+        value = float(value)
+    except ValueError:
+        pass
+    try:
+        value = int(value)
+    except ValueError:
+        pass
+    return value

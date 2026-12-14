@@ -65,14 +65,15 @@ def main() -> int:
         "debug-shi": debug_shi,
         "discover": discover,
     }
-    if args.command not in commands:
+    cmd = args.command.lower().replace("_", "-").strip()
+    if cmd not in commands:
         print("Unrecognized command")
         parser.print_help()
         sys.exit(1)
     # pop command, otherwise the argparser within the called script will fail
     sys.argv.pop(1)
     # call the corresponding command
-    commands[args.command]()
+    commands[cmd]()
 
 if __name__ == "__main__":
     main()

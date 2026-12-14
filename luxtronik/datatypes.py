@@ -8,8 +8,6 @@ import struct
 from luxtronik.common import classproperty
 from luxtronik.constants import LUXTRONIK_PRESERVE_LAST_VALUE
 
-from functools import total_ordering
-
 
 LOGGER = logging.getLogger(__name__)
 
@@ -43,7 +41,15 @@ _MEASUREMENT_TYPE_BY_DATATYPE = {
 }
 
 
-@total_ordering
+def _normalize_name_sequence(names):
+    """Convert supported name input forms to a tuple."""
+    if names is None:
+        return ()
+    if isinstance(names, (list, tuple)):
+        return tuple(names)
+    return (names,)
+
+
 class Base:
     """Base data type, no conversions."""
 
@@ -56,17 +62,23 @@ class Base:
     # as 4-byte values are always transferred via the normal socket interface.
     concatenate_multiple_data_chunks = True
 
+    @staticmethod
+    def _resolve_names(names):
+        """Resolve the names parameter to a tuple of non-empty strings."""
+        name_tuple = _normalize_name_sequence(names)
+        if (
+            not name_tuple
+            or not all(isinstance(name, str) and name != "" for name in name_tuple)
+        ):
+            raise ValueError("Names must be non-empty strings")
+        return name_tuple
+
     def __init__(self, names, writeable=False):
         """Initialize the base data field class. Set the initial raw value to None"""
         # Store only the raw value, since the user-facing value
         # can be computed when needed.
         self._raw = None
-        if isinstance(names, list):
-            self._names = names
-        else:
-            self._names = [names]
-        assert len(self._names) > 0, "At least one name is required"
-        assert all(isinstance(name, str) for name in self._names), "Names must be strings"
+        self._names = self._resolve_names(names)
         self.writeable = writeable
         self.write_pending = False
 
@@ -155,26 +167,51 @@ class Base:
             return str(value)
         return str(self.raw)
 
-    def __eq__(self, other):
-        """Test whether two data type objects are equal."""
-
-        if not isinstance(other, Base):
-            return False
-
+    def _has_comparable_type(self, other):
+        """Return whether both objects have the same data category and unit."""
         return (
-            self._raw == other._raw
+            isinstance(other, Base)
             and self.datatype_class == other.datatype_class
             and self.datatype_unit == other.datatype_unit
         )
+
+    def __eq__(self, other):
+        """Test whether two data type objects are equal."""
+        if not self._has_comparable_type(other):
+            return NotImplemented
+        return self._raw == other._raw
 
     def __lt__(self, other):
         """Return whether this data type object contains a lower value than the other."""
-
+        if not self._has_comparable_type(other):
+            return NotImplemented
         return (
-            self._raw < other._raw
-            and self.datatype_class == other.datatype_class
-            and self.datatype_unit == other.datatype_unit
+            self._raw is not None
+            and other._raw is not None
+            and self._raw < other._raw
         )
+
+    def __le__(self, other):
+        """Return whether this data type object's value is less than or equal to the other's."""
+        if not self._has_comparable_type(other):
+            return NotImplemented
+        return (self < other) or (self == other)
+
+    def __gt__(self, other):
+        """Return whether this data type object contains a higher value than the other."""
+        if not self._has_comparable_type(other):
+            return NotImplemented
+        return (
+            self._raw is not None
+            and other._raw is not None
+            and self._raw > other._raw
+        )
+
+    def __ge__(self, other):
+        """Return whether this data type object's value is greater than or equal to the other's."""
+        if not self._has_comparable_type(other):
+            return NotImplemented
+        return (self > other) or (self == other)
 
     def clear(self, preserve_raw_value=LUXTRONIK_PRESERVE_LAST_VALUE):
         """
@@ -183,7 +220,6 @@ class Base:
         self.write_pending = False
         if not preserve_raw_value:
             self._raw = None
-
 
     def check_for_write(self, safe=True):
         """
@@ -250,8 +286,12 @@ class SelectionBase(Base):
             code, _ = cls.sanitize_option(code)
             if code == value:
                 return index
-        if value_is_str and value.startswith(cls.unknown_prefix.lower()):
-            return int(value.split(cls.unknown_delimiter.lower())[1])
+        unknown_prefix = cls.unknown_prefix.lower() + cls.unknown_delimiter.lower()
+        if value_is_str and value.startswith(unknown_prefix):
+            try:
+                return int(value[len(unknown_prefix):])
+            except ValueError:
+                return None
         if isinstance(value, (int, float)) or (value_is_str and value.isdigit()):
             return int(value)
         return None
@@ -298,7 +338,7 @@ class BitMaskBase(Base):
             return cls.value_zero
         # We support up to 32 bits
         result = []
-        for bit_index in range(0, 32):
+        for bit_index in range(32):
             if value & (1 << bit_index):
                 bit_value = cls._get_bit_value(bit_index)
                 result.append(bit_value)
@@ -321,7 +361,7 @@ class BitMaskBase(Base):
         values = value.split(cls.value_delim)
         raw = 0
         count = 0
-        for bit_index in range(0, 32):
+        for bit_index in range(32):
             bit_value = cls._get_bit_value(bit_index)
             if bit_value in values:
                 raw += 1 << bit_index
@@ -752,7 +792,7 @@ class Version(Base):
         """Decode a list of character codes as a version string."""
         if not isinstance(value, list):
             return None
-        return "".join([chr(c) for c in value]).strip("\x00")
+        return "".join(chr(c) for c in value).strip("\x00")
 
     def get_version_str(self):
         """Return the version string with all lowercase and uppercase v characters removed."""

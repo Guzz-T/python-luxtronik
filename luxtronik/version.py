@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 import operator
+from typing import Callable, Optional
+
 from luxtronik.constants import (
     LUXTRONIK_VERSION_DETECT,
     LUXTRONIK_VERSION_LATEST,
@@ -43,6 +45,13 @@ class VER_NONE(metaclass=CustomStrMeta):
 # Version methods
 ###############################################################################
 
+def _normalize_version_tuple(version):
+    """Expand or truncate a tuple of integers to exactly four components."""
+    if not isinstance(version, tuple) or not all(type(part) is int for part in version):
+        return None
+    return (version + (0, 0, 0, 0))[:4]
+
+
 def parse_version(version):
     """
     Parse a version string into a tuple with exactly 4 integers.
@@ -63,16 +72,14 @@ def parse_version(version):
     Returns:
         tuple[int, int, int, int] | None: Parsed version tuple, or None if invalid.
     """
-    if isinstance(version, tuple) and all(type(p) is int for p in version):
-        return (version + (0, 0, 0, 0))[:4]
+    if isinstance(version, tuple):
+        return _normalize_version_tuple(version)
     elif isinstance(version, str):
         version = version.replace('v', '').replace('V', '')
         parts = version.strip().split(VERSION_DELIMITER)
         if not parts or any(not p.isdigit() for p in parts):
             return None
-        nums = [int(p) for p in parts]
-        nums = (nums + [0, 0, 0, 0])[:4]
-        return tuple(nums)
+        return _normalize_version_tuple(tuple(int(part) for part in parts))
     else:
         return None
 
@@ -97,7 +104,7 @@ def parse_version_requirement(requirement_str):
     op_func = None
     for op in VALID_OPERATORS:
         if requirement_str.startswith(op):
-            requirement_str = requirement_str.replace(op, "").strip()
+            requirement_str = requirement_str[len(op):].strip()
             op_func = OPERATORS[op]
 
             version_requirement = parse_version(requirement_str)
@@ -153,14 +160,15 @@ def version_in_range(version, since=None, until=None):
 
 def get_version_str(version_tuple):
     """Format a version tuple or version sentinel as a string."""
-    if version_tuple in {VER_IGNORE, VER_NONE}:
+    if version_tuple is VER_IGNORE or version_tuple is VER_NONE:
         return str(version_tuple)
     return VERSION_DELIMITER.join(map(str, version_tuple))
 
 
 def get_op_func_str(op):
     """Return the version operator's string representation, with a trailing space."""
-    return OPERATOR_TO_STR[op] + " "
+    op_str = OPERATOR_TO_STR.get(op)
+    return op_str + " " if op_str is not None else ""
 
 
 def get_since_requirement_str(version_str):
@@ -173,12 +181,29 @@ def get_until_requirement_str(version_str):
     return get_op_func_str(operator.le) + version_str
 
 
+def _normalize_requirement_list(requirements_list):
+    """Convert string, iterable or None input into a list of requirement strings."""
+    if isinstance(requirements_list, str):
+        for delimiter in REQUIREMENT_DELIMITERS:
+            requirements_list = requirements_list.replace(delimiter, "#")
+        return [requirement for requirement in requirements_list.split("#") if requirement]
+    if requirements_list is None:
+        return []
+    if isinstance(requirements_list, list):
+        return requirements_list.copy()
+    try:
+        return list(requirements_list)
+    except TypeError:
+        return []
+
+
 @dataclass(frozen=True)
 class VersionRequirement:
     """One parsed comparison between a controller version and a required version."""
 
-    op_func: callable
-    version_requirement: tuple[int, ...]
+    ver_str: str
+    op_func: Optional[Callable]
+    version_requirement: Optional[tuple[int, ...]]
 
     @classmethod
     def from_string(cls, requirement_str):
@@ -192,7 +217,7 @@ class VersionRequirement:
             VersionRequirement: The created requirement object
         """
         op_func, version_requirement = parse_version_requirement(requirement_str)
-        return cls(op_func, version_requirement)
+        return cls(requirement_str, op_func, version_requirement)
 
     def matches(self, current_version):
         """
@@ -207,10 +232,21 @@ class VersionRequirement:
         Returns:
             bool: True if version fulfills this requirement.
         """
+        if not self.is_valid:
+            return False
         return version_fulfill_requirement(current_version, self.op_func, self.version_requirement)
+
+    @property
+    def is_valid(self):
+        """Return true if the op and the version requirement is not None."""
+        return self.op_func is not None and self.version_requirement is not None
 
     def __str__(self):
         """Return this requirement in operator-and-version form."""
+        if not self.is_valid:
+            if self.ver_str is None:
+                return "invalid"
+            return f"invalid ({self.ver_str})"
         return get_op_func_str(self.op_func) + get_version_str(self.version_requirement)
 
     def __repr__(self):
@@ -247,13 +283,7 @@ class VersionRequirements:
             When `requirements_list` is a list and `since` or `until` is provided,
             the corresponding requirement is appended to that list.
         """
-        if isinstance(requirements_list, str):
-          for d in REQUIREMENT_DELIMITERS:
-              requirements_list = requirements_list.replace(d, "#")
-          requirements_list = requirements_list.split("#")
-
-        if requirements_list is None:
-            requirements_list = []
+        requirements_list = _normalize_requirement_list(requirements_list)
         if isinstance(since, str) and since:
             requirements_list += [get_since_requirement_str(since)]
         if isinstance(until, str) and until:
@@ -262,6 +292,11 @@ class VersionRequirements:
         requirements_list = [r for r in requirements_list if r]
         requirements = [VersionRequirement.from_string(r) for r in requirements_list]
         return cls(requirements)
+
+    @property
+    def is_valid(self):
+        """Return true if all the ops and the version requirements are not None."""
+        return all(req.is_valid for req in self.requirements)
 
     def matches(self, current_version):
         """Return whether every requirement matches; `VER_IGNORE` matches and `VER_NONE` does not."""
@@ -311,7 +346,7 @@ def resolve_version_input(version_input=LUXTRONIK_VERSION_DETECT):
     if version_input is VER_NONE:
         return VER_NONE, False
     elif isinstance(version_input, str):
-        version_lower = version_input.lower()
+        version_lower = version_input.strip().lower()
         if version_lower == LUXTRONIK_VERSION_DETECT:
             # Set the second output parameter to True to start auto-detect
             return VER_NONE, True
