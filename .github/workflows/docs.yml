@@ -31,7 +31,7 @@ jobs:
           uv pip install jinja2
           uv pip install -e .
       - name: Generate docs
-        run: uv run python .github/workflows/scripts/docs/gen-docs.py
+        run: uv run python scripts/gen-docs.py
       - name: Disable Jekyll
         run: touch docs/.nojekyll
       - name: Setup Pages
