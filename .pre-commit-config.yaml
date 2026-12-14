@@ -39,8 +39,18 @@ repos:
   - repo: local
     hooks:
       - id: update-changelog
-        name: Automatically Update the CHANGELOG.md
+        name: Automatically update the CHANGELOG.md
         entry: python scripts/update_changelog.py
+        language: system
+        pass_filenames: false
+        always_run: true
+
+  - repo: local
+    hooks:
+      - id: update-docs
+        name: Automatically update the docs
+        entry: env PYTHONPATH=. python scripts/gen-docs.py
+        args: [--no-meta]
         language: system
         pass_filenames: false
         always_run: true

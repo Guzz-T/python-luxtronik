@@ -9,7 +9,7 @@ window.KEYS = {
       "key": "count",
       "requirement": "optional",
       "default_value": "1",
-      "description": "The number of elements (currently 16 bits per element in inputs/holdings and 32 bits per element in calculations/parameters/visibilities) or data points associated with this entry."
+      "description": "The number of elements associated with this entry (currently 16 bits per element in inputs/holdings and 32 bits per element in calculations/parameters/visibilities), or the number of data points."
   },
   "type": {
       "key": "type",
@@ -26,44 +26,44 @@ window.KEYS = {
   "names": {
       "key": "names",
       "requirement": "optional",
-      "default_value": "[]",
-      "description": "A list of human-readable names. The first one on the list is the preferred name for this field, but all the others are also valid; however, they will trigger a warning. For simplicity, a simple string is also allowed instead of a list of names."
+      "default_value": "None",
+      "description": "A list or tuple of human-readable names. The first name is preferred. The other names are also accepted, but using one triggers a warning. A single string can be used instead of a list/tuple."
   },
   "successor": {
       "key": "successor",
       "requirement": "optional",
       "default_value": "None",
-      "description": "Reference to a more recent definition for this entry. If this field is filled in with the preferred name of another field, a warning will be displayed if this field continues to be used."
+      "description": "Reference to a newer definition for this entry. Set this to the preferred name of another field to trigger a warning when this entry is used."
   },
   "since": {
       "key": "since",
       "requirement": "optional",
       "default_value": "",
-      "description": "The minimum firmware version (>=) required to support this field (deprecated). Use VERSION instead. This version requirement is AND-combined with the VERSION and UNTIL requirements. Example: 1.5"
+      "description": "The minimum firmware version (>=) required to support this field (deprecated). Use VERSION instead. This requirement is combined using logical AND with the VERSION and UNTIL requirements. Example: 1.5"
   },
   "until": {
       "key": "until",
       "requirement": "optional",
       "default_value": "",
-      "description": "The maximum firmware version (<=) required to support this field before removal (deprecated). Use VERSION instead. This version requirement is AND-combined with the VERSION and SINCE requirements.Example: 2.0"
+      "description": "The last firmware version (<=) that supports this field before it is removed (deprecated). Use VERSION instead. This requirement is combined using logical AND with the VERSION and SINCE requirements. Example: 2.0"
   },
   "version": {
       "key": "version",
       "requirement": "optional",
       "default_value": "",
-      "description": "The firmware version requirements to support this field. Multiple requirements, separated by a comma or semicolon, can be listed one after another. These version requirements are AND-combined with the SINCE and UNTIL requirements. Example: >=1.5,<2.0"
+      "description": "The firmware version requirements to support this field. Multiple requirements can be separated by commas or semicolons. They are combined using logical AND with the SINCE and UNTIL requirements. Example: >=1.5,<2.0"
   },
   "datatype": {
       "key": "datatype",
       "requirement": "optional",
       "default_value": "",
-      "description": "The target python data type or custom parser required to decode the raw bytes. Is mainly used to correctly interpret signed or unsigned data. Example: UINT32, INT16"
+      "description": "The raw data type used to decode the register value. It determines signed or unsigned interpretation and the register width. Example: UINT32, INT16"
   },
   "bit_offset": {
       "key": "bit_offset",
       "requirement": "optional",
       "default_value": "None",
-      "description": "The bit offset indicating the index from which the data for this field begins. Primarily used for elements that consist of multiple fields, such as the running-status bits grouped together in a single element."
+      "description": "The bit offset indicating the position at which this field's data begins. Primarily used for elements that consist of multiple fields, such as the running-status bits grouped together in a single element."
   },
   "bit_count": {
       "key": "bit_count",
@@ -81,25 +81,25 @@ window.KEYS = {
       "key": "default",
       "requirement": "information",
       "default_value": "",
-      "description": "For informational purposes only: The fallback or default value applied if no specific configuration is retrieved."
+      "description": "For informational purposes only: The fallback or default value used when no specific configuration is retrieved."
   },
   "range": {
       "key": "range",
       "requirement": "information",
       "default_value": "",
-      "description": "For informational purposes only: The allowed range of values, represented as a dict with MIN and MAX."
+      "description": "For informational purposes only: The allowed range of values, represented as a dictionary with the keys MIN and MAX."
   },
   "min": {
       "key": "min",
       "requirement": "information",
       "default_value": "",
-      "description": "For informational purposes only: This key is defined for the RANGE dictionary. The lower boundary or minimum valid numerical value for the raw value."
+      "description": "For informational purposes only: This key is defined for the RANGE dictionary. The lower bound or minimum valid numeric value for the raw value."
   },
   "max": {
       "key": "max",
       "requirement": "information",
       "default_value": "",
-      "description": "For informational purposes only: This key is defined for the RANGE dictionary. The upper boundary or maximum valid numerical value for the raw value."
+      "description": "For informational purposes only: This key is defined for the RANGE dictionary. The upper bound or maximum valid numeric value for the raw value."
   },
   "description": {
       "key": "description",

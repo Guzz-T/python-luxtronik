@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import argparse
 import logging
 from pathlib import Path
 from datetime import datetime
@@ -25,12 +26,13 @@ logger = logging.getLogger("docs generator")
 
 
 BASEPATH = Path(__file__).resolve().parent
+DOCPATH = (BASEPATH.parents[0] / "docs")
 
 
 def get_git_version():
     try:
         return subprocess.check_output(
-            ["git", "describe", "--tags"],
+            ["git", "describe", "--tags", "--always"],
             stderr=subprocess.STDOUT
         ).decode().strip()
     except Exception:
@@ -83,29 +85,43 @@ def gather_data():
         data[d.name] = get_items(d)
     return data
 
-def render_docs():
+def render_docs(no_meta=False):
     logger.info("render docs")
     env = Environment(loader=FileSystemLoader(str(BASEPATH / "templates")), autoescape=select_autoescape())
 
     data = gather_data()
-    (BASEPATH.parents[3] / "docs").mkdir(exist_ok=True)
+    DOCPATH.mkdir(exist_ok=True)
 
     # create data files
     template = env.get_template("definitions.js")
     for name, items in data.items():
-        with open(BASEPATH.parents[3] / f"docs/{name}.js", "w", encoding="UTF-8", newline="\n") as f:
+        with open(DOCPATH / f"{name}.js", "w", encoding="UTF-8", newline="\n") as f:
             f.write(template.render(group=name.upper(), data=items) + "\n")
 
-    # create meta file
-    template = env.get_template("meta.js")
-    with open(BASEPATH.parents[3] / "docs/meta.js", "w", encoding="UTF-8", newline="\n") as f:
-        f.write(template.render(version=get_git_version(), now=datetime.now().replace(microsecond=0)) + "\n")
+    if not no_meta:
+        # create meta file
+        template = env.get_template("meta.js")
+        with open(DOCPATH / "meta.js", "w", encoding="UTF-8", newline="\n") as f:
+            f.write(template.render(version=get_git_version(), now=datetime.now().replace(microsecond=0)) + "\n")
 
     # create keys file
     template = env.get_template("keys.js")
-    with open(BASEPATH.parents[3] / "docs/keys.js", "w", encoding="UTF-8", newline="\n") as f:
+    with open(DOCPATH / "keys.js", "w", encoding="UTF-8", newline="\n") as f:
         f.write(template.render(keys=Keys) + "\n")
 
 
+def main():
+    """Parse command-line arguments and generate documentation."""
+    parser = argparse.ArgumentParser(description="Generate documentation files.")
+    parser.add_argument(
+        "--no-meta",
+        action="store_true",
+        default=False,
+        help="Skip generating docs/meta.js.",
+    )
+    args = parser.parse_args()
+    render_docs(no_meta=args.no_meta)
+
+
 if __name__ == "__main__":
-    render_docs()
+    main()
