@@ -11657,7 +11657,18 @@ window.PARAMETER = [
       class: "energy",
       writeable: "",
       unit: "kWh",
-      version: "",
+      version: "< 3.0.0.0",
+      description: ""
+  },{
+      category: "parameter",
+      index: 1059,
+      name: "ID_Waermemenge_ZWE",
+      lsb: 0,
+      width: 32,
+      class: "energy",
+      writeable: "",
+      unit: "kWh",
+      version: ">= 3.0.0.0",
       description: ""
   },{
       category: "parameter",

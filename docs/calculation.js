@@ -2817,6 +2817,17 @@ window.CALCULATION = [
       description: ""
   },{
       category: "calculation",
+      index: 244,
+      name: "flow_temp_limit",
+      lsb: 0,
+      width: 32,
+      class: "temperature",
+      writeable: "",
+      unit: "°C",
+      version: ">= 3.88.0.0",
+      description: "Max supply (flow) temperature setpoint"
+  },{
+      category: "calculation",
       index: 245,
       name: "Unknown_Calculation_245",
       lsb: 0,
@@ -2903,6 +2914,28 @@ window.CALCULATION = [
       unit: "",
       version: "",
       description: ""
+  },{
+      category: "calculation",
+      index: 252,
+      name: "ID_WEB_Temperatur_THG_max",
+      lsb: 0,
+      width: 32,
+      class: "temperature",
+      writeable: "",
+      unit: "°C",
+      version: ">= 3.88.0.0",
+      description: "Max hot-gas (discharge) cut-off setpoint"
+  },{
+      category: "calculation",
+      index: 252,
+      name: "hot_gas_temp_limit",
+      lsb: 0,
+      width: 32,
+      class: "temperature",
+      writeable: "",
+      unit: "°C",
+      version: ">= 3.88.0.0",
+      description: "Max hot-gas (discharge) cut-off setpoint"
   },{
       category: "calculation",
       index: 253,
@@ -2993,6 +3026,17 @@ window.CALCULATION = [
       description: ""
   },{
       category: "calculation",
+      index: 259,
+      name: "cooling_active",
+      lsb: 0,
+      width: 32,
+      class: "boolean",
+      writeable: "",
+      unit: "",
+      version: "",
+      description: "Pin 9 on the main board. Signal to the room thermostat to switch between heating and cooling. If the expansion board is installed, this signal comes from calculation 140 `ID_WEB_FP3out`.\n\nTODO: Provisional new description based on #180"
+  },{
+      category: "calculation",
       index: 260,
       name: "Unknown_Calculation_260",
       lsb: 0,
@@ -3002,6 +3046,17 @@ window.CALCULATION = [
       unit: "",
       version: "",
       description: ""
+  },{
+      category: "calculation",
+      index: 260,
+      name: "ID_WEB_Time_ena_cooling",
+      lsb: 0,
+      width: 32,
+      class: "timespan",
+      writeable: "",
+      unit: "s",
+      version: "",
+      description: "Time in seconds until cooling is enabled\n\nTODO: Provisional new description based on #180"
   },{
       category: "calculation",
       index: 261,
