@@ -21,6 +21,7 @@ from tests.fake import (
 @patch("luxtronik.LuxtronikSocketInterface.read_visibilities", FakeSocketInterface.read_visibilities)
 @patch("luxtronik.LuxtronikSocketInterface.read_calculations", FakeSocketInterface.read_calculations)
 @patch("luxtronik.LuxtronikSocketInterface.write_parameters", FakeSocketInterface.write_parameters)
+#@patch("luxtronik.LuxtronikSocketInterface.determine_version", fake_determine_version)
 @patch("luxtronik.LuxtronikSocketInterface.write", FakeSocketInterface.write)
 @patch("luxtronik.LuxtronikSmartHomeInterface", FakeShiInterface)
 @patch("luxtronik.LuxtronikSmartHomeInterface.read_inputs", FakeShiInterface.read_inputs)

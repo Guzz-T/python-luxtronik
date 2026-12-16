@@ -358,6 +358,24 @@ class TestDefinitionFieldPair:
 
         assert field.raw is None
 
+    def test_integrate_all_int(self):
+        definition = LuxtronikDefinition.unknown(2, 'Foo', 30)
+        field = definition.create_field()
+        pair = LuxtronikDefFieldPair(definition, field)
+        data = [1, 3, 4, 'foo', 5, 6, 7]
+
+        field.concatenate_multiple_data_chunks = False
+
+        # set array
+        definition._count = 2
+        definition._data_type = 'INT32'
+        integrate_data(definition, field, data, 32)
+        assert field.raw is None
+        pair.integrate_data(data, 32, 3)
+        assert field.raw is None
+        integrate_data(definition, field, data, 32, 2)
+        assert field.raw is None
+
 
 class TestLuxtronikFieldsDictionary:
 

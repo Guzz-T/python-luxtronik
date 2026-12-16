@@ -78,6 +78,36 @@ def unpack_values(packed, count, num_bits_per_chunk, reverse=True):
 
     return values
 
+def get_raw_arr(definition, field_class, data, num_bits_per_register):
+    """
+    Normalize the data to a list of the correct size.
+
+    Args:
+        definition (LuxtronikDefinition): Meta-data of the field.
+        field_class (type Base): Field class containing the data to retrieve.
+        data (int | list[int]): Data to convert into the correct size.
+        num_bits_per_register (int): Number of bits per register.
+
+    Returns:
+        list[int] | None: List of length `definition.count`,
+            or None if the raw data is missing or its size does not match.
+    """
+    # Currently, no read-modify-write function is implemented.
+    # For this reason, we cannot write (and retrieve the data to write)
+    # from a field with a bit_offset.
+    # -> no additional code here like in `integrate_data`
+    should_unpack = field_class.concatenate_multiple_data_chunks \
+        and definition.count > 1
+    if should_unpack and isinstance(data, int):
+        # Usually big-endian (reverse=True) is used
+        data = unpack_values(data, definition.count, num_bits_per_register)
+    if not isinstance(data, list):
+        data = [data]
+    if not all(isinstance(d, int) for d in data):
+        return None
+    return data if len(data) == definition.count else None
+
+
 def get_data_arr(definition, field, num_bits_per_register):
     """
     Normalize the field's data to a list of the correct size.
@@ -92,23 +122,10 @@ def get_data_arr(definition, field, num_bits_per_register):
             or None if the raw data is missing or its size does not match.
     """
     data = field.raw
-    if data is None:
-        return None
-    # Currently, no read-modify-write function is implemented.
-    # For this reason, we cannot write (and retrieve the data to write)
-    # from a field with a bit_offset.
-    # -> no additional code here like in `integrate_data`
-    should_unpack = field.concatenate_multiple_data_chunks \
-        and definition.count > 1
-    if should_unpack and not isinstance(data, list):
-        # Usually big-endian (reverse=True) is used
-        data = unpack_values(data, definition.count, num_bits_per_register)
-    if not isinstance(data, list):
-        data = [data]
-    return data if len(data) == definition.count else None
+    return get_raw_arr(definition, field, data, num_bits_per_register)
 
 
-def _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_offset):
+def _extract_raw_data(definition, field_class, raw_data, num_bits_per_register, data_offset):
     """Extract the definition's register range and combine chunks if needed."""
     # Use data_offset if provided, otherwise the index
     if not isinstance(data_offset, int) or data_offset < 0:
@@ -118,13 +135,18 @@ def _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_o
         # Not enough data
         return None
     if definition.count == 1:
+        if not isinstance(raw_data[data_offset], int):
+            return None
         return raw_data[data_offset]
 
     raw = raw_data[data_offset : data_offset + definition.count]
+    print(raw)
+    if not all(isinstance(r, int) for r in raw):
+        return None
     if len(raw) != definition.count:
         # Data lengths are not as expected
         return None
-    if field.concatenate_multiple_data_chunks:
+    if field_class.concatenate_multiple_data_chunks:
         # Usually big-endian (reverse=True) is used
         return pack_values(raw, num_bits_per_register)
     return raw
@@ -132,7 +154,7 @@ def _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_o
 
 def _apply_bit_operations(definition, raw):
     """Apply bit offset and mask operations to the raw data."""
-    if definition.bit_offset is not None and definition.num_bits is not None:
+    if definition.bit_offset is not None and definition.num_bits is not None and raw is not None:
         if isinstance(raw, int):
             raw = (raw >> definition.bit_offset) & ((1 << definition.num_bits) - 1)
         else:
@@ -160,6 +182,24 @@ def _is_unavailable_marker(definition, raw):
     return False
 
 
+def extract_raw_value(definition, field_class, raw_data, num_bits_per_register, data_offset):
+    """
+    Extract the definition's register range and combine chunks if needed.
+    Handle unavailable markers and apply bit operations.
+
+    Args:
+        definition (LuxtronikDefinition): Meta-data of the field.
+        field_class (type Base): Field class where to integrate the data.
+        raw_data (list): Source array of register values.
+        num_bits_per_register (int): Number of bits per register.
+        data_offset (int): Optional offset. Defaults to `definition.index`.
+    """
+    raw = _extract_raw_data(definition, field_class, raw_data, num_bits_per_register, data_offset)
+    if _is_unavailable_marker(definition, raw):
+        return None
+    return _apply_bit_operations(definition, raw)
+
+
 def integrate_data(definition, field, raw_data, num_bits_per_register, data_offset=None):
     """
     Integrate the related parts of the `raw_data` into the field.
@@ -171,12 +211,7 @@ def integrate_data(definition, field, raw_data, num_bits_per_register, data_offs
         num_bits_per_register (int): Number of bits per register.
         data_offset (int): Optional offset. Defaults to `definition.index`.
     """
-    raw = _extract_raw_data(definition, field, raw_data, num_bits_per_register, data_offset)
-    if _is_unavailable_marker(definition, raw):
-        field.raw = None
-        return
-    raw = _apply_bit_operations(definition, raw)
-    field.raw = raw
+    field.raw = extract_raw_value(definition, field, raw_data, num_bits_per_register, data_offset)
 
 ###############################################################################
 # Definition / field pair

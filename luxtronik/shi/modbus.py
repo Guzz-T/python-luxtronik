@@ -36,6 +36,17 @@ class LuxtronikModbusTcpInterface:
     This class was implemented with thread-safety in mind.
     """
 
+    def _init_instance(self, host, port):
+        # Acquire a lock object for this host to ensure thread safety
+        self._lock = get_host_lock(host)
+        self._host = host
+        self._port = port
+        self._info = LuxtronikInterfaceInfo(
+            'Modbus',
+            host,
+            port
+        )
+
     def __init__(
         self,
         host,
@@ -52,23 +63,14 @@ class LuxtronikModbusTcpInterface:
             timeout (float): Timeout in seconds for communication
                      (default: LUXTRONIK_DEFAULT_MODBUS_TIMEOUT).
         """
-        # Acquire a lock object for this host to ensure thread safety
-        self._lock = get_host_lock(host)
-
+        self._init_instance(host, port)
         # Create the Modbus client (connection is not opened/closed automatically)
-        self._host = host
-        self._port = port
         self._client = ModbusClient(
             host=host,
             port=port,
             timeout=timeout,
             auto_open=False,
             auto_close=False,
-        )
-        self._info = LuxtronikInterfaceInfo(
-            'Modbus',
-            host,
-            port
         )
 
     @property
@@ -250,6 +252,8 @@ class LuxtronikModbusTcpInterface:
         Returns:
             bool: True if the write succeeded, False otherwise.
         """
+        if not isinstance(data, list):
+            data = [data]
         telegram = LuxtronikSmartHomeWriteHoldingsTelegram(addr, data)
         return self.send(telegram)
 

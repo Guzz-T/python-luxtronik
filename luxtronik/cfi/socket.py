@@ -49,6 +49,19 @@ class LuxtronikSocketRawInterface:
         LUXTRONIK_VISIBILITIES_READ: LUXTRONIK_SOCKET_READ_SIZE_CHAR,
     }
 
+    def _init_instance(self, host, port):
+        # Acquire a lock object for this host to ensure thread safety
+        self._lock = get_host_lock(host)
+        self._host = host
+        self._port = port
+        self._socket = None
+        self._connection_counter = 0
+        self._info = LuxtronikInterfaceInfo(
+            'SOK',
+            host,
+            port
+        )
+
     def __init__(
         self,
         host,
@@ -62,17 +75,7 @@ class LuxtronikSocketRawInterface:
             port (int): TCP port for the Socket connection
                   (default: LUXTRONIK_DEFAULT_CFI_PORT).
         """
-        # Acquire a lock object for this host to ensure thread safety
-        self._lock = get_host_lock(host)
-        self._host = host
-        self._port = port
-        self._socket = None
-        self._connection_counter = 0
-        self._info = LuxtronikInterfaceInfo(
-            'SOK',
-            host,
-            port
-        )
+        self._init_instance(host, port)
 
     @property
     def lock(self):
