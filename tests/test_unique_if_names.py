@@ -2,7 +2,7 @@ import ast
 import inspect
 import textwrap
 
-from luxtronik.cfi import LuxtronikData, LuxtronikSocketInterface
+from luxtronik.cfi import LuxtronikData, LuxtronikSocketInterface, LuxtronikSocketRawInterface
 from luxtronik.shi import LuxtronikSmartHomeData, LuxtronikSmartHomeInterface
 
 from tests.fake import FakeModbus
@@ -49,7 +49,8 @@ class TestUniqueFieldsAndFunctions:
         """
         The LuxtronikInterface() implementation requires unique public attribute names.
         """
-        cfi = LuxtronikSocketInterface('host')
+        sock = LuxtronikSocketRawInterface('host')
+        cfi = LuxtronikSocketInterface(sock)
         modbus = FakeModbus('host')
         shi = LuxtronikSmartHomeInterface(modbus)
 

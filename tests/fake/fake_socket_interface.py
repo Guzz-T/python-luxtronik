@@ -1,4 +1,22 @@
 from luxtronik import LuxtronikSocketInterface, Calculations, Parameters, Visibilities
+from luxtronik.cfi.socket import LuxtronikSocketRawInterface
+
+class FakeSocketRawInterface(LuxtronikSocketRawInterface):
+    read_result = [0, 1]
+    write_result = True
+
+    def with_lock_and_connect(self, func, *args, **kwargs):
+        return func(*args, **kwargs)
+
+    def write_raw(self, cmd: int, index: int, value: int):
+        if isinstance(self.write_result, Exception):
+            raise self.write_result
+        return self.write_result
+
+    def read_raw(self, cmd, index=0):
+        if isinstance(self.read_result, Exception):
+            raise self.read_result
+        return self.read_result
 
 
 class FakeSocketInterface(LuxtronikSocketInterface):

@@ -4,7 +4,7 @@ from tests.fake.fake_luxtronik import FakeLuxtronik  # noqa: F401
 from tests.fake.fake_modbus_client import FakeModbusClient  # noqa: F401
 from tests.fake.fake_modbus import FakeModbus  # noqa: F401
 from tests.fake.fake_shi_interface import FakeShiInterface  # noqa: F401
-from tests.fake.fake_socket_interface import FakeSocketInterface  # noqa: F401
+from tests.fake.fake_socket_interface import FakeSocketInterface, FakeSocketRawInterface  # noqa: F401
 from tests.fake.fake_socket import (
     fake_parameter_value,  # noqa: F401
     fake_calculation_value,  # noqa: F401
