@@ -14,6 +14,7 @@ from luxtronik.version import VER_IGNORE, resolve_version_input
 
 from luxtronik.cfi import (
     LUXTRONIK_DEFAULT_CFI_PORT,
+    LuxtronikSocketRawInterface,
     Calculations,  # noqa: F401
     Parameters,  # noqa: F401
     Visibilities,  # noqa: F401
@@ -154,12 +155,13 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
         """
         self.__lock = get_host_lock(host)
 
+        socket_interface = LuxtronikSocketRawInterface(host, port_config)
         modbus_interface = LuxtronikModbusTcpInterface(host, port_shi)
 
         version, auto_detect = resolve_version_input(version)
         if auto_detect:
             # Use the CFI since this should always be available
-            version = LuxtronikSocketInterface.determine_version(host, port_config)
+            version = LuxtronikSocketInterface.determine_version(socket_interface)
             # If the version is still unknown, try this via the SHI
             if version == VER_IGNORE:
                 version = LuxtronikSmartHomeInterface.determine_version(modbus_interface)
@@ -171,7 +173,7 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
             version
         )
 
-        LuxtronikSocketInterface.__init__(self, host, port_config, version)
+        LuxtronikSocketInterface.__init__(self, socket_interface, version)
         LuxtronikSmartHomeInterface.__init__(self, modbus_interface, version)
 
     @property

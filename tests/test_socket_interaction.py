@@ -11,6 +11,7 @@ from luxtronik import (
     Calculations,
     Visibilities,
 )
+from luxtronik.cfi.socket import LuxtronikSocketRawInterface
 from luxtronik.collections import integrate_data
 from tests.fake import (
     fake_create_connection,
@@ -64,7 +65,8 @@ class TestSocketInteraction:
         host = "my_heatpump"
         port = 4711
 
-        lux = LuxtronikSocketInterface(host, port)
+        sock = LuxtronikSocketRawInterface(host, port)
+        lux = LuxtronikSocketInterface(sock)
 
         # Read parameters
         p = lux.read_parameters()
@@ -289,7 +291,8 @@ class TestSocketInteraction:
     def test_connect(self):
         host = "my_heatpump"
         port = 4711
-        lux = LuxtronikSocketInterface(host, port)
+        sock = LuxtronikSocketRawInterface(host, port)
+        lux = LuxtronikSocketInterface(sock)
 
         p = lux.read_parameters()
         assert isinstance(p, Parameters)

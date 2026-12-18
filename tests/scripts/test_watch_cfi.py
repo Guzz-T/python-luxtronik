@@ -5,13 +5,14 @@ from unittest.mock import patch
 from luxtronik.scripts.watch_cfi import dump_all, dump_repeated
 import luxtronik.scripts.watch_cfi as watch_cfi
 from luxtronik import LuxtronikData
-from tests.fake import FakeSocketInterface, FakeScreen
+from tests.fake import FakeSocketInterface, FakeSocketRawInterface, FakeScreen
 
 
 class TestWatchCfi:
 
     def test_dump_all(self):
-        client = FakeSocketInterface("host", 0)
+        sock = FakeSocketRawInterface("host", 0)
+        client = FakeSocketInterface(sock)
         changes = {}
         prev_data = LuxtronikData()
         this_data = LuxtronikData()
@@ -21,7 +22,8 @@ class TestWatchCfi:
         dump_all(screen, client, changes, prev_data, this_data)
 
     def test_dump_repeated_stops_on_quit(self):
-        client = FakeSocketInterface("host", 0)
+        sock = FakeSocketRawInterface("host", 0)
+        client = FakeSocketInterface(sock)
         client.read = lambda read_data=None: read_data if read_data is not None else LuxtronikData()
 
         class Screen:
@@ -47,7 +49,8 @@ class TestWatchCfi:
             dump_repeated(client)
 
     def test_dump_repeated_reset_before_next_iteration(self):
-        client = FakeSocketInterface("host", 0)
+        sock = FakeSocketRawInterface("host", 0)
+        client = FakeSocketInterface(sock)
         client.read = lambda read_data=None: read_data if read_data is not None else LuxtronikData()
 
         class Screen:
@@ -100,7 +103,8 @@ class TestWatchCfi:
             def parse_args(self):
                 return args
 
-        client = FakeSocketInterface("host", 0)
+        sock = FakeSocketRawInterface("host", 0)
+        client = FakeSocketInterface(sock)
         client.read = lambda read_data=None: read_data if read_data is not None else LuxtronikData()
 
         class Screen:
