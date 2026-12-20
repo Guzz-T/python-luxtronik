@@ -133,6 +133,31 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
     Luckily, there's a pytest for that.
     """
 
+    def __init_instance(
+        self,
+        host,
+        port_cfi,
+        port_shi,
+        version,
+        socket_interface,
+        modbus_interface
+    ):
+        self.__lock = get_host_lock(host)
+
+        version, auto_detect = resolve_version_input(version)
+        if auto_detect:
+            version = self.determine_version(socket_interface, modbus_interface)
+
+        self.__info = LuxtronikInterfaceInfo(
+            'Lux',
+            host,
+            f"{port_cfi};{port_shi}",
+            version
+        )
+
+        LuxtronikSocketInterface.__init__(self, socket_interface, version)
+        LuxtronikSmartHomeInterface.__init__(self, modbus_interface, version)
+
     def __init__(
         self,
         host,
@@ -153,28 +178,33 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
                 This ensures that the created data vectors only contain valid fields.
                 If None is passed, all available fields will be added.
         """
-        self.__lock = get_host_lock(host)
-
         socket_interface = LuxtronikSocketRawInterface(host, port_config)
         modbus_interface = LuxtronikModbusTcpInterface(host, port_shi)
 
-        version, auto_detect = resolve_version_input(version)
-        if auto_detect:
-            # Use the CFI since this should always be available
-            version = LuxtronikSocketInterface.determine_version(socket_interface)
-            # If the version is still unknown, try this via the SHI
-            if version == VER_IGNORE:
-                version = LuxtronikSmartHomeInterface.determine_version(modbus_interface)
-
-        self.__info = LuxtronikInterfaceInfo(
-            'Lux',
+        self.__init_instance(
             host,
-            f"{port_config};{port_shi}",
-            version
+            port_config,
+            port_shi, version,
+            socket_interface,
+            modbus_interface
         )
 
-        LuxtronikSocketInterface.__init__(self, socket_interface, version)
-        LuxtronikSmartHomeInterface.__init__(self, modbus_interface, version)
+    @classmethod
+    def with_interface(
+        cls,
+        socket_interface,
+        modbus_interface,
+        version=LUXTRONIK_VERSION_DETECT
+    ):
+        obj = cls.__new__(cls) # This bypasses __init__().
+        obj.__init_instance(
+            socket_interface.info.host,
+            socket_interface.info.port,
+            modbus_interface.info.port,
+            version, socket_interface,
+            modbus_interface
+        )
+        return obj
 
     @property
     def lock(self):
@@ -186,8 +216,25 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
         """Return metadata identifying the combined interface."""
         return self.__info
 
-    # We do not need to override the determine_version() method
-    # def determine_version(cls, host, port):
+    @classmethod
+    def determine_version(cls, socket_interface, modbus_interface):
+        """
+        Determine the version of the Luxtronik controller.
+
+        This is a little bit ugly! The controller version is needed to locate
+        the version field. As a workaround, probe each known version field until one
+        returns a valid, parseable version. This works as long as the version field remains unchanged.
+
+        Returns:
+            tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
+                if no version could be determined.
+        """
+        # Use the CFI since this should always be available
+        version = LuxtronikSocketInterface.determine_version(socket_interface)
+        # If the version is still unknown, try this via the SHI
+        if version == VER_IGNORE:
+            version = LuxtronikSmartHomeInterface.determine_version(modbus_interface)
+        return version
 
     @property
     def version(self):
@@ -333,10 +380,23 @@ class Luxtronik(LuxtronikAllData):
         super().__init__(version=self._interface.version, safe=safe)
         self.read()
 
+    @classmethod
+    def with_interface(cls, interface, safe=True):
+        obj = cls.__new__(cls) # This bypasses __init__().
+        obj._interface = interface
+        super().__init__(obj, version=interface.version, safe=safe)
+        obj.read()
+        return obj
+
     @property
     def interface(self):
         """Return the combined interface used by this compatibility wrapper."""
         return self._interface
+
+    @property
+    def version(self):
+        """Return the version used by this compatibility wrapper."""
+        return self._interface.version
 
     def read(self):
         """Attempt to read all data vectors and return this wrapper instance, and return it."""
