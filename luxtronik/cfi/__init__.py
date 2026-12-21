@@ -13,7 +13,7 @@ from luxtronik.cfi.calculations import CALCULATIONS_DEFINITIONS, Calculations  #
 from luxtronik.cfi.parameters import PARAMETERS_DEFINITIONS, Parameters  # noqa: F401
 from luxtronik.cfi.visibilities import VISIBILITIES_DEFINITIONS, Visibilities  # noqa: F401
 from luxtronik.cfi.socket import LuxtronikSocketRawInterface
-from luxtronik.cfi.interface import LuxtronikData, LuxtronikSocketInterface  # noqa: F401
+from luxtronik.cfi.interface import LuxtronikData, LuxtronikConfigInterface  # noqa: F401
 
 
 LOGGER = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ def create_socket(
     version=LUXTRONIK_VERSION_DETECT
 ):
     """
-    Create a LuxtronikSocketInterface using a Socket connection.
+    Create a LuxtronikConfigInterface using a Socket connection.
 
     The function constructs a low-level socket interface and resolves the
     controller version according to the supplied `version` argument:
@@ -49,10 +49,10 @@ def create_socket(
             For an explanation, see what's written above.
 
     Returns:
-        LuxtronikSocketInterface:
+        LuxtronikConfigInterface:
             Initialized interface instance bound to the socket connection.
     """
     socket_interface = LuxtronikSocketRawInterface(host, port)
     LOGGER.info(f"Create config interface via Socket on {host}:{port}"
         + f" for version {version}")
-    return LuxtronikSocketInterface(socket_interface, version)
+    return LuxtronikConfigInterface(socket_interface, version)

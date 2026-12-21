@@ -1,4 +1,4 @@
-"""Test suite for the socket interaction of LuxtronikSocketInterface and Luxtronik"""
+"""Test suite for the socket interaction of LuxtronikConfigInterface and Luxtronik"""
 
 import unittest.mock as mock
 import socket
@@ -6,7 +6,7 @@ import socket
 from luxtronik import (
     Luxtronik,
     LuxtronikData,
-    LuxtronikSocketInterface,
+    LuxtronikConfigInterface,
     Parameters,
     Calculations,
     Visibilities,
@@ -66,7 +66,7 @@ class TestSocketInteraction:
         port = 4711
 
         sock = LuxtronikSocketRawInterface(host, port)
-        lux = LuxtronikSocketInterface(sock)
+        lux = LuxtronikConfigInterface(sock)
 
         # Read parameters
         p = lux.read_parameters()
@@ -292,7 +292,7 @@ class TestSocketInteraction:
         host = "my_heatpump"
         port = 4711
         sock = LuxtronikSocketRawInterface(host, port)
-        lux = LuxtronikSocketInterface(sock)
+        lux = LuxtronikConfigInterface(sock)
 
         p = lux.read_parameters()
         assert isinstance(p, Parameters)

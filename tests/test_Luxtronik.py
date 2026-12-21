@@ -16,13 +16,13 @@ from tests.fake import (
 )
 
 
-@patch("luxtronik.LuxtronikSocketInterface", FakeSocketInterface)
-@patch("luxtronik.LuxtronikSocketInterface.read_parameters", FakeSocketInterface.read_parameters)
-@patch("luxtronik.LuxtronikSocketInterface.read_visibilities", FakeSocketInterface.read_visibilities)
-@patch("luxtronik.LuxtronikSocketInterface.read_calculations", FakeSocketInterface.read_calculations)
-@patch("luxtronik.LuxtronikSocketInterface.write_parameters", FakeSocketInterface.write_parameters)
-#@patch("luxtronik.LuxtronikSocketInterface.determine_version", fake_determine_version)
-@patch("luxtronik.LuxtronikSocketInterface.write", FakeSocketInterface.write)
+@patch("luxtronik.LuxtronikConfigInterface", FakeSocketInterface)
+@patch("luxtronik.LuxtronikConfigInterface.read_parameters", FakeSocketInterface.read_parameters)
+@patch("luxtronik.LuxtronikConfigInterface.read_visibilities", FakeSocketInterface.read_visibilities)
+@patch("luxtronik.LuxtronikConfigInterface.read_calculations", FakeSocketInterface.read_calculations)
+@patch("luxtronik.LuxtronikConfigInterface.write_parameters", FakeSocketInterface.write_parameters)
+#@patch("luxtronik.LuxtronikConfigInterface.determine_version", fake_determine_version)
+@patch("luxtronik.LuxtronikConfigInterface.write", FakeSocketInterface.write)
 @patch("luxtronik.LuxtronikSmartHomeInterface", FakeShiInterface)
 @patch("luxtronik.LuxtronikSmartHomeInterface.read_inputs", FakeShiInterface.read_inputs)
 @patch("luxtronik.LuxtronikSmartHomeInterface.read_holdings", FakeShiInterface.read_holdings)
@@ -56,7 +56,7 @@ class TestLuxtronik:
         expected_version = (1, 2, 3, 4)
 
         with patch(
-            "luxtronik.LuxtronikSocketInterface.read_version",
+            "luxtronik.LuxtronikConfigInterface.read_version",
             return_value=expected_version,
         ) as read_version:
             assert lux.read_version() == expected_version

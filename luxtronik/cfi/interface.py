@@ -109,7 +109,7 @@ class LuxtronikData:
 # Config interface
 ###############################################################################
 
-class LuxtronikSocketInterface(LuxtronikBaseInterface):
+class LuxtronikConfigInterface(LuxtronikBaseInterface):
     """
     Luxtronik read/write interface for configuration fields.
 
@@ -153,7 +153,7 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         version, do_auto_detect = resolve_version_input(version)
 
         if do_auto_detect:
-            version = LuxtronikSocketInterface.determine_version(interface)
+            version = LuxtronikConfigInterface.determine_version(interface)
             LOGGER.info(f"Auto-detect version {version}")
 
         self.__init_instance(
@@ -198,7 +198,7 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
                 if no version could be determined.
         """
         # Create a temporary interface, that allows any field, to read out the version info
-        cfi_interface = LuxtronikSocketInterface.__temp(interface)
+        cfi_interface = LuxtronikConfigInterface.__temp(interface)
         return cfi_interface.read_version()
 
     @property

@@ -89,7 +89,7 @@ class TestWatchCfi:
             "luxtronik.scripts.watch_cfi.create_default_args_parser",
             return_value=Parser(),
         ), patch(
-            "luxtronik.scripts.watch_cfi.LuxtronikSocketInterface",
+            "luxtronik.scripts.watch_cfi.LuxtronikConfigInterface",
             return_value=object(),
         ), patch(
             "luxtronik.scripts.watch_cfi.dump_repeated",
@@ -123,7 +123,7 @@ class TestWatchCfi:
 
         monkeypatch.setattr(sys, "argv", ["watch_cfi"])
         with patch("luxtronik.scripts.create_default_args_parser", return_value=Parser()), patch(
-            "luxtronik.LuxtronikSocketInterface",
+            "luxtronik.LuxtronikConfigInterface",
             return_value=client,
         ), patch(
             "luxtronik.scripts.update_screen.UpdateScreen",

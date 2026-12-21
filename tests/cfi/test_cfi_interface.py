@@ -7,7 +7,7 @@ from luxtronik import (
   Calculations,
   Visibilities,
   LuxtronikData,
-  LuxtronikSocketInterface,
+  LuxtronikConfigInterface,
 )
 from luxtronik.version import VER_IGNORE
 from tests.fake import FakeSocketRawInterface
@@ -43,12 +43,12 @@ class TestLuxtronikConfigData:
         assert data.visibilities.safe
         assert data.visibilities.version == (1, 2, 0, 0)
 
-class TestLuxtronikSocketInterface:
+class TestLuxtronikConfigInterface:
 
     @staticmethod
     def create_interface(host, port=LUXTRONIK_DEFAULT_CFI_PORT, version=(3, 2)):
         sock = FakeSocketRawInterface(host, port)
-        interface = LuxtronikSocketInterface(sock, version)
+        interface = LuxtronikConfigInterface(sock, version)
         return interface
 
     def test_write_rejects_non_parameters(self):
@@ -59,7 +59,7 @@ class TestLuxtronikSocketInterface:
     def test_auto_detect(self, monkeypatch):
         detected_version = (1, 2, 3, 4)
         monkeypatch.setattr(
-            LuxtronikSocketInterface,
+            LuxtronikConfigInterface,
             "determine_version",
             classmethod(lambda cls, interface: detected_version),
         )

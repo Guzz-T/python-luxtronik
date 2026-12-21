@@ -19,7 +19,7 @@ from luxtronik.cfi import (
     Parameters,  # noqa: F401
     Visibilities,  # noqa: F401
     LuxtronikData,
-    LuxtronikSocketInterface,
+    LuxtronikConfigInterface,
 )
 from luxtronik.shi import (
     LUXTRONIK_DEFAULT_MODBUS_PORT,
@@ -122,12 +122,12 @@ class LuxtronikAllData(LuxtronikData, LuxtronikSmartHomeData):
         return LuxtronikData.get_firmware_version(self)
 
 
-class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
+class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
     """
     Combined interface that can be used to control both
     the config interface and the smart home interface.
 
-    Attention! It must be ensured that `LuxtronikSocketInterface` and
+    Attention! It must be ensured that `LuxtronikConfigInterface` and
     `LuxtronikSmartHomeInterface` do not instantiate the same fields.
     Otherwise, the derivations will overwrite each other.
     Luckily, there's a pytest for that.
@@ -155,7 +155,7 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
             version
         )
 
-        LuxtronikSocketInterface.__init__(self, socket_interface, version)
+        LuxtronikConfigInterface.__init__(self, socket_interface, version)
         LuxtronikSmartHomeInterface.__init__(self, modbus_interface, version)
 
     def __init__(
@@ -230,7 +230,7 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
                 if no version could be determined.
         """
         # Use the CFI since this should always be available
-        version = LuxtronikSocketInterface.determine_version(socket_interface)
+        version = LuxtronikConfigInterface.determine_version(socket_interface)
         # If the version is still unknown, try this via the SHI
         if version == VER_IGNORE:
             version = LuxtronikSmartHomeInterface.determine_version(modbus_interface)
@@ -239,11 +239,11 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
     @property
     def version(self):
         """Return the controller version detected or configured for the interface."""
-        return LuxtronikSocketInterface.version.fget(self)
+        return LuxtronikConfigInterface.version.fget(self)
 
     def read_version(self):
         """Return the controller version reported by the config interface."""
-        return LuxtronikSocketInterface.read_version(self)
+        return LuxtronikConfigInterface.read_version(self)
 
     def create_data(self, safe=True):
         """Create a version-filtered collection containing all interface data."""
@@ -278,7 +278,7 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
             read_data = self.create_all_data(True)
 
         with self.lock:
-            LuxtronikSocketInterface.read(self, read_data)
+            LuxtronikConfigInterface.read(self, read_data)
             LuxtronikSmartHomeInterface.read(self, read_data)
         return read_data
 
@@ -304,7 +304,7 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
         """
         if isinstance(write_data, Parameters):
             with self.lock:
-                return LuxtronikSocketInterface.write_parameters(self, write_data)
+                return LuxtronikConfigInterface.write_parameters(self, write_data)
         elif isinstance(write_data, Holdings):
             with self.lock:
                 return LuxtronikSmartHomeInterface.write_holdings(self, write_data)
@@ -314,10 +314,10 @@ class LuxtronikInterface(LuxtronikSocketInterface, LuxtronikSmartHomeInterface):
                 return LuxtronikSmartHomeInterface.write(self, write_data)
         elif type(write_data) is LuxtronikData:
             with self.lock:
-                return LuxtronikSocketInterface.write(self, write_data)
+                return LuxtronikConfigInterface.write(self, write_data)
         elif isinstance(write_data, LuxtronikAllData):
             with self.lock:
-                result = LuxtronikSocketInterface.write(self, write_data)
+                result = LuxtronikConfigInterface.write(self, write_data)
                 result = LuxtronikSmartHomeInterface.write(self, write_data) and result
                 return result
         else:

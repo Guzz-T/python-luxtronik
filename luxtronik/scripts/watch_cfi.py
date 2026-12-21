@@ -7,7 +7,7 @@ Script to watch all config interface value changes of the Luxtronik controller
 
 from collections import OrderedDict
 
-from luxtronik import LuxtronikSocketInterface, LuxtronikData, LUXTRONIK_DEFAULT_CFI_PORT
+from luxtronik import LuxtronikConfigInterface, LuxtronikData, LUXTRONIK_DEFAULT_CFI_PORT
 from luxtronik.scripts.update_screen import UpdateScreen
 from luxtronik.scripts import (
     create_default_args_parser,
@@ -55,7 +55,7 @@ def watch_cfi():
         LUXTRONIK_DEFAULT_CFI_PORT
     )
     args = parser.parse_args()
-    client = LuxtronikSocketInterface(args.ip, args.port)
+    client = LuxtronikConfigInterface(args.ip, args.port)
     dump_repeated(client)
 
 

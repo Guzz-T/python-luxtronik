@@ -49,7 +49,7 @@ def prepare(monkeypatch, cmd, value=None):
     )
     monkeypatch.setattr(
         debug_cfi,
-        "LuxtronikSocketInterface",
+        "LuxtronikConfigInterface",
         lambda host, port: client,
     )
     return client
@@ -121,7 +121,7 @@ def test_debug_cfi_module_entry_point(monkeypatch):
         "luxtronik.scripts.get_port_from_ip_string",
         return_value=1502,
     ), patch(
-        "luxtronik.LuxtronikSocketInterface",
+        "luxtronik.LuxtronikConfigInterface",
         return_value=FakeClient(),
     ):
         runpy.run_path(debug_cfi.__file__, run_name="__main__")

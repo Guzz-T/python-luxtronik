@@ -2,7 +2,7 @@
 from luxtronik import (
     Luxtronik,
     LuxtronikInterface,
-    LuxtronikSocketInterface,
+    LuxtronikConfigInterface,
     LuxtronikSmartHomeInterface,
 )
 from luxtronik.fake import (
@@ -23,8 +23,8 @@ class TestFakeInterface:
 
     def test_create_cfi(self):
         cfi = create_fake_cfi(self.DUMMY_HOST, version=(1, 0, 0, 0))
-        assert isinstance(cfi, LuxtronikSocketInterface)
-        assert isinstance(cfi._LuxtronikSocketInterface__interface, LuxtronikFakeSocketRawInterface)
+        assert isinstance(cfi, LuxtronikConfigInterface)
+        assert isinstance(cfi._LuxtronikConfigInterface__interface, LuxtronikFakeSocketRawInterface)
         assert isinstance(cfi.fake_data, LuxtronikFakeRawData)
         assert isinstance(cfi.fake_errors, LuxtronikFakeErrors.FakeSocketErrors)
         assert cfi.version == (1, 0, 0, 0)
@@ -40,7 +40,7 @@ class TestFakeInterface:
     def test_create_lux(self):
         lux = create_fake_lux(self.DUMMY_HOST, version=(3, 5, 0, 0))
         assert isinstance(lux, LuxtronikInterface)
-        assert isinstance(lux._LuxtronikSocketInterface__interface, LuxtronikFakeSocketRawInterface)
+        assert isinstance(lux._LuxtronikConfigInterface__interface, LuxtronikFakeSocketRawInterface)
         assert isinstance(lux._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
         assert isinstance(lux.fake_data, LuxtronikFakeRawData)
         assert isinstance(lux.fake_errors, LuxtronikFakeErrors)
@@ -50,7 +50,7 @@ class TestFakeInterface:
         lux = create_fake(self.DUMMY_HOST, False, version=(4, 7, 0, 0))
         assert isinstance(lux, Luxtronik)
         assert isinstance(lux._interface, LuxtronikInterface)
-        assert isinstance(lux._interface._LuxtronikSocketInterface__interface, LuxtronikFakeSocketRawInterface)
+        assert isinstance(lux._interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketRawInterface)
         assert isinstance(lux._interface._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
         assert isinstance(lux.fake_data, LuxtronikFakeRawData)
         assert isinstance(lux.fake_errors, LuxtronikFakeErrors)
