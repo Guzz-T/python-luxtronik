@@ -94,9 +94,7 @@ def create_fake(host, safe=True, heatpump=None, version=LUXTRONIK_VERSION_DETECT
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
     interface = create_fake_lux(host, heatpump, version)
-    print(interface)
     lux = Luxtronik.with_interface(interface, safe)
-    print(lux._interface)
     lux.fake_data = heatpump.fake_data
     lux.fake_errors = heatpump.fake_errors
     return lux
