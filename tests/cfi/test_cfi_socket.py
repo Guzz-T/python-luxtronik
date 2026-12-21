@@ -10,17 +10,17 @@ from luxtronik.cfi.socket import (
     LUXTRONIK_PARAMETERS_READ,
     LUXTRONIK_VISIBILITIES_READ,
     LUXTRONIK_PARAMETERS_WRITE,
-    LuxtronikSocketRawInterface,
+    LuxtronikSocketInterface,
 )
 
 ###############################################################################
 # Tests
 ###############################################################################
 
-class TestLuxtronikSocketRawInterface:
+class TestLuxtronikSocketInterface:
 
     def test_init(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         # Check that the interface is initialized correctly
         assert interface._host == "host"
         assert interface._port == 1234
@@ -30,25 +30,25 @@ class TestLuxtronikSocketRawInterface:
         assert isinstance(interface.info, LuxtronikInterfaceInfo)
 
     def test_info(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         assert interface.info.type == "SOK"
         assert interface.info.host == "host"
         assert interface.info.port == 1234
 
     def test_lock(self):
         # Check that the lock is the same at multiple accesses
-        interface1 = LuxtronikSocketRawInterface("host", 1234)
+        interface1 = LuxtronikSocketInterface("host", 1234)
         lock1a = interface1.lock
         lock2a = interface1.lock
         assert lock1a is lock2a
 
         # Check that the lock is the same at different instances with the same host and port
-        interface2 = LuxtronikSocketRawInterface("host", 4321)
+        interface2 = LuxtronikSocketInterface("host", 4321)
         lock2 = interface2.lock
         assert lock1a is lock2
 
         # Check that the lock is different for a different host
-        interface3 = LuxtronikSocketRawInterface("faz", 1234)
+        interface3 = LuxtronikSocketInterface("faz", 1234)
         lock3 = interface3.lock
         assert lock1a is not lock3
 
@@ -69,7 +69,7 @@ class TestLuxtronikSocketRawInterface:
             pass
 
     def test_connect_with_already_connected_socket(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate an already connected socket
         result = interface._connect()
         assert result is True
@@ -77,7 +77,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 1
 
     def test_connect_with_connection_error(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
 
         def mock_create_connection(address):
             raise ConnectionError("Simulated connection error")
@@ -89,7 +89,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 0
 
     def test_connect_with_refuesed_error(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
 
         def mock_create_connection(address):
             raise ConnectionRefusedError("Simulated connection refused error")
@@ -101,7 +101,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 0
 
     def test_connect_with_gaia_error(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
 
         def mock_create_connection(address):
             raise socket.gaierror("Simulated gaia error")
@@ -113,7 +113,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 0
 
     def test_connect_with_unknown_error(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
 
         def mock_create_connection(address):
             raise ValueError("Simulated unknown error")
@@ -125,7 +125,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 0
 
     def test_connect_with_successful_connection(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
 
         def mock_create_connection(address):
             return self.MockSocket()  # Simulate a successful connection
@@ -137,7 +137,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 1
 
     def test_reconnect(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = "dummy"
         interface._connection_counter = 2
 
@@ -147,7 +147,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 3
 
     def test_disconnect_with_already_disconnected_socket(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = None  # Simulate an already disconnected socket
         result = interface._disconnect()
         assert result is True
@@ -155,7 +155,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 0
 
     def test_disconnect_with_connected_socket(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
         result = interface._disconnect()
         assert result is True
@@ -163,7 +163,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 0
 
     def test_disconnect_with_connection_error(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
         def mock_close():
@@ -176,7 +176,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 0
 
     def test_disconnect_with_unknown_error(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
         def mock_close():
@@ -189,7 +189,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._connection_counter == 0
 
     def test_ints_to_bytes_and_bytes_to_ints(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         ints = (1, 2, 3, 4)
         data = interface._ints_to_bytes(*ints)
         assert isinstance(data, bytes)
@@ -207,7 +207,7 @@ class TestLuxtronikSocketRawInterface:
         assert result_ints == ints
 
     def test_chars_to_bytes_and_bytes_to_chars(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         chars = (4, 5, 6, 7)
         data = interface._chars_to_bytes(*chars)
         assert isinstance(data, bytes)
@@ -216,7 +216,7 @@ class TestLuxtronikSocketRawInterface:
         assert result_chars == chars
 
     def test_send_bytes_and_read_bytes(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()
         sent_data = b"test data"
         monkeypatch.setattr(interface._socket, "sendall", lambda data: None, raising=False)
@@ -237,7 +237,7 @@ class TestLuxtronikSocketRawInterface:
         ([(True, b'87'),  (True,  b'654'),      (True,  b'321')], True,  b'87654321'),
     ])
     def test_read_bytes(self, monkeypatch, data, result, received_data):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()
         self.idx = 0
         def mock_recv(count):
@@ -258,7 +258,7 @@ class TestLuxtronikSocketRawInterface:
                 assert received is None
 
     def test_read_int(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()
         # Simulate reading bytes for an integer
         monkeypatch.setattr(interface, "_read_bytes", lambda count: b'\x00\x00\x00\x05')
@@ -274,7 +274,7 @@ class TestLuxtronikSocketRawInterface:
         # assert b is None
 
     def test_with_lock_and_connect(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         monkeypatch.setattr(interface, "_connect", lambda: True, raising=False)
 
         # Simulate a successful connection
@@ -337,7 +337,7 @@ class TestLuxtronikSocketRawInterface:
         assert interface._socket is None
 
     def test_with_lock_and_connect_disconnect_failure(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         monkeypatch.setattr(interface, "_connect", lambda: True, raising=False)
         monkeypatch.setattr(interface, "_disconnect", lambda: False, raising=False)
 
@@ -349,7 +349,7 @@ class TestLuxtronikSocketRawInterface:
         assert isinstance(interface._socket, self.MockSocket) # not touched
 
     def test_write_raw_rejects_non_integer_arguments(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
         result = interface.write_raw("invalid", 1, 1)
@@ -362,7 +362,7 @@ class TestLuxtronikSocketRawInterface:
         assert result is False
 
     def test_write_raw_not_supported_command(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
         # Simulate unsupported command by not having the command in the conversion maps
@@ -373,7 +373,7 @@ class TestLuxtronikSocketRawInterface:
         interface.conv_to_byte_map = orig_conv
 
     def test_write_raw_connection_exception(self, monkeypatch):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         monkeypatch.setattr(interface, "with_lock_and_connect", lambda func, *args, **kwargs: None, raising=False)
 
         result = interface.write_raw(LUXTRONIK_PARAMETERS_WRITE, 1, 1)
@@ -394,7 +394,7 @@ class TestLuxtronikSocketRawInterface:
     ])
     def test_write_raw_data(self, monkeypatch, send_cmd, send_idx,
             send_value, send_result, recv_cmd, recv_idx, recv_result):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
         def mock_read_ints(count):
@@ -411,7 +411,7 @@ class TestLuxtronikSocketRawInterface:
         assert success is recv_result
 
     def test_read_raw_rejects_non_integer_arguments(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
         with pytest.raises(ValueError):
@@ -421,7 +421,7 @@ class TestLuxtronikSocketRawInterface:
             interface.read_raw(1, "invalid")
 
     def test_read_raw_not_supported_command(self):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
         # Simulate unsupported command by not having the command in the conversion maps
@@ -460,7 +460,7 @@ class TestLuxtronikSocketRawInterface:
     ])
     def test_read_raw_data(self, monkeypatch, send_cmd, send_idx,
             send_result, recv_cmd, recv_stat_len, recv_bytes, recv_result, recv_data):
-        interface = LuxtronikSocketRawInterface("host", 1234)
+        interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
         def mock_read_ints(count):

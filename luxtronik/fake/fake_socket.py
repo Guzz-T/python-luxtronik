@@ -6,10 +6,10 @@ from luxtronik.cfi.constants import (
      LUXTRONIK_CALCULATIONS_READ,
      LUXTRONIK_VISIBILITIES_READ,
 )
-from luxtronik.cfi import LuxtronikSocketRawInterface
+from luxtronik.cfi import LuxtronikSocketInterface
 
 
-class LuxtronikFakeSocketRawInterface(LuxtronikSocketRawInterface):
+class LuxtronikFakeSocketRawInterface(LuxtronikSocketInterface):
     """Socket transport that serves CFI data from a fake heat pump."""
 
     def __init__(self, host, port, heatpump):

@@ -201,8 +201,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 if no version could be determined.
         """
         # Create a temporary interface, that allows any field, to read out the version info
-        shi_interface = LuxtronikSmartHomeInterface.__temp(interface)
-        return shi_interface.read_version()
+        shi = LuxtronikSmartHomeInterface.__temp(interface)
+        return shi.read_version()
 
     @property
     def version(self):

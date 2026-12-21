@@ -6,7 +6,7 @@ from luxtronik.shi.constants import (
     LUXTRONIK_DEFAULT_MODBUS_PORT,
     LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
 )
-from luxtronik.cfi import LuxtronikSocketRawInterface
+from luxtronik.cfi import LuxtronikSocketInterface
 from luxtronik.shi import LuxtronikModbusTcpInterface
 from luxtronik.fake.fake_modbus import LuxtronikFakeModbusInterface
 from luxtronik.fake.fake_socket import LuxtronikFakeSocketRawInterface
@@ -31,7 +31,7 @@ def apply_socket_mock(monkeypatch, env):
         monkeypatch: Pytest monkeypatch fixture or compatible object.
         env (LuxtronikFakeEnvironment): Environment providing per-host fake state.
     """
-    _ensure_safe_new(LuxtronikSocketRawInterface)
+    _ensure_safe_new(LuxtronikSocketInterface)
 
     class FakeSocketConstructor(LuxtronikFakeSocketRawInterface):
         def __init__(self, host, port=LUXTRONIK_DEFAULT_CFI_PORT):
@@ -40,12 +40,12 @@ def apply_socket_mock(monkeypatch, env):
 
     def create_socket(cls, *args, **kwargs):
         """Return the fake subclass for the real CFI raw-interface class."""
-        if cls is LuxtronikSocketRawInterface:
+        if cls is LuxtronikSocketInterface:
             return object.__new__(FakeSocketConstructor)
         return object.__new__(cls)
 
     monkeypatch.setattr(
-        LuxtronikSocketRawInterface,
+        LuxtronikSocketInterface,
         "__new__",
         staticmethod(create_socket),
     )

@@ -2,7 +2,7 @@
 """Factory functions for creating fake Luxtronik interfaces."""
 
 from luxtronik import Luxtronik, LuxtronikInterface
-from luxtronik.cfi import LuxtronikSocketInterface
+from luxtronik.cfi import LuxtronikConfigInterface
 from luxtronik.shi import LuxtronikSmartHomeInterface
 from luxtronik.version import LUXTRONIK_VERSION_DETECT
 from luxtronik.fake.fake_heatpump import LuxtronikFakeHeatPump
@@ -21,12 +21,12 @@ def create_fake_cfi(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
         version: Firmware version passed to the CFI interface constructor.
 
     Returns:
-        LuxtronikSocketInterface: Config interface backed by fake data.
+        LuxtronikConfigInterface: Config interface backed by fake data.
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
     fake_socket = LuxtronikFakeSocketRawInterface(host, 1, heatpump)
-    interface = LuxtronikSocketInterface(fake_socket, version)
+    interface = LuxtronikConfigInterface(fake_socket, version)
     interface.fake_data = heatpump.fake_data
     interface.fake_errors = heatpump.fake_errors.socket
     return interface
