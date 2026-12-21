@@ -9,6 +9,7 @@ import logging
 from luxtronik.constants import LUXTRONIK_VERSION_DETECT, LUXTRONIK_VERSION_IGNORE
 from luxtronik.common import get_host_lock
 from luxtronik.discover import discover  # noqa: F401
+from luxtronik.exceptions import LuxError  # noqa: F401
 from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.version import VER_IGNORE, resolve_version_input
 

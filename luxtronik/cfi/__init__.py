@@ -53,6 +53,6 @@ def create_socket(
             Initialized interface instance bound to the socket connection.
     """
     socket_interface = LuxtronikSocketInterface(host, port)
-    LOGGER.info(f"Create config interface via Socket on {host}:{port}"
+    LOGGER.info(f"Create config interface via socket on {host}:{port}"
         + f" for version {version}")
     return LuxtronikConfigInterface(socket_interface, version)

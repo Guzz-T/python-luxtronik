@@ -7,6 +7,7 @@ from luxtronik.cfi.constants import (
      LUXTRONIK_VISIBILITIES_READ,
 )
 from luxtronik.cfi import LuxtronikSocketInterface
+from luxtronik.exceptions import LuxConnectionError, LuxDataTransferError
 
 
 class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
@@ -32,20 +33,16 @@ class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
     def _connect(self):
         """Simulate connecting, honoring configured connection failures."""
         if self.fake_errors.connection_error is True:
-            return False
+            raise LuxConnectionError("fake", "Connection error!")
         if isinstance(self.fake_errors.connection_error, Exception):
             raise self.fake_errors.connection_error
-
-        return True
 
     def _disconnect(self):
         """Simulate disconnecting, honoring configured disconnection failures."""
         if self.fake_errors.disconnection_error is True:
-            return False
+            raise LuxConnectionError("fake", "Connection error!")
         if isinstance(self.fake_errors.disconnection_error, Exception):
             raise self.fake_errors.disconnection_error
-
-        return True
 
     def _do_write(self, data: bytes) -> tuple[int, int]:
         """
@@ -62,7 +59,7 @@ class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
                 unavailable.
         """
         if self.fake_errors.write_error is True:
-            raise OSError("fake write error")
+            raise LuxDataTransferError("fake", "Write error!")
         if isinstance(self.fake_errors.write_error, Exception):
             raise self.fake_errors.write_error
 
@@ -72,7 +69,7 @@ class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
         # Check whether any register to write contains the value None
         raw = self.fake_data.parameters.get_raw(idx, 1)
         if any(value is None for value in raw):
-            raise OSError("fake error: None at address to write. Means the register to write is not available.")
+            raise LuxDataTransferError("fake", "None at address to write. Means the register to write is not available.")
         self.fake_data.parameters.set_raw(idx, values)
         return command, idx
 
@@ -94,7 +91,7 @@ class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
                 unavailable.
         """
         if self.fake_errors.read_error is True:
-            raise OSError("fake read error")
+            raise LuxDataTransferError("fake", "Read error!")
         if isinstance(self.fake_errors.read_error, Exception):
             raise self.fake_errors.read_error
 
@@ -109,7 +106,7 @@ class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
         elif command == LUXTRONIK_VISIBILITIES_READ:
             raw = self.fake_data.visibilities.default_data
         if any(value is None for value in raw):
-            raise OSError("fake error: None in read data. Means one of the requested register is not available.")
+            raise LuxDataTransferError("fake", "None in read data. Means one of the requested register is not available.")
         if command == LUXTRONIK_VISIBILITIES_READ:
             data = self._chars_to_bytes(*tuple(raw))
         else:
