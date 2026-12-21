@@ -140,7 +140,6 @@ def _extract_raw_data(definition, field_class, raw_data, num_bits_per_register, 
         return raw_data[data_offset]
 
     raw = raw_data[data_offset : data_offset + definition.count]
-    print(raw)
     if not all(isinstance(r, int) for r in raw):
         return None
     if len(raw) != definition.count:

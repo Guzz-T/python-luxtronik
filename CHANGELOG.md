@@ -17,6 +17,9 @@ is required for this. See the README for further information. [#190]
 `dump`, `dump-cfi`, `dump.shi`, `changes`, `watch-cfi`, `watch-shi`,
 `debug-cfi`, `debug-shi`, `discover`
 - Provide automatically generated documentation for the data fields. [#189]
+- Introduce fake transports, data, and helpers for testing Luxtronik
+interfaces (see `luxtronik.fake`), that can be used both for our tests and
+in projects that use this API.
 
 ### Changed
 

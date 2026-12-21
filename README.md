@@ -458,6 +458,59 @@ Every change of a parameter will eventually induce some file changes on the cont
 hence, **frequent parameter changes may limit the lifetime of your heat pump**.
 For further details, refer to [this discussion](https://github.com/Bouni/python-luxtronik/issues/158).
 
+### Testing
+
+The `LuxtronikFake` helper provides fake CFI and SHI transports for tests.
+Use `patch_global` to replace transport constructors globally, for a test
+class or module:
+
+```python
+import pytest
+
+from luxtronik import Luxtronik
+from luxtronik.fake import LuxtronikFake
+
+
+class TestHeatPump:
+    fake = LuxtronikFake.patch_global(
+        pytest,
+        scope="class",
+        # Optional early initialization of fake heat pump "test-host"
+        hosts=["test-host"],
+    )
+
+    def test_read_calculation(self):
+        lux = Luxtronik("test-host")
+        self.fake["test-host"].fake_data.calculations.set_user(
+            "ID_WEB_Temperatur_TA",
+            65.0,
+        )
+
+        lux.read()
+
+        assert lux.calculations["ID_WEB_Temperatur_TA"].value == 65.0
+```
+
+For an individual test, use `LuxtronikFake.patch_local(monkeypatch)` with
+pytest's `monkeypatch` fixture.
+
+```python
+def test_read_calculation(self, monkeypatch):
+    fake = LuxtronikFake.patch_local(monkeypatch)
+    lux = Luxtronik("test-host")
+    ...
+```
+
+To create a fake interface without patching
+constructors, instantiate `LuxtronikFake` and call `fake.create(host)`.
+
+```python
+def test_read_calculation(self):
+    fake = LuxtronikFake()
+    lux = fake.create("test-host")
+    ...
+```
+
 ## CONTRIBUTION
 
 The source code is maintained using git and lives in a dedicated
