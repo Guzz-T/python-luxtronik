@@ -198,8 +198,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
                 if no version could be determined.
         """
         # Create a temporary interface, that allows any field, to read out the version info
-        cfi_interface = LuxtronikConfigInterface.__temp(interface)
-        return cfi_interface.read_version()
+        cfi = LuxtronikConfigInterface.__temp(interface)
+        return cfi.read_version()
 
     @property
     def version(self):
