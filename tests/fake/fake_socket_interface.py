@@ -1,7 +1,7 @@
 from luxtronik import LuxtronikConfigInterface, Calculations, Parameters, Visibilities
-from luxtronik.cfi.socket import LuxtronikSocketRawInterface
+from luxtronik.cfi.socket import LuxtronikSocketInterface
 
-class FakeSocketRawInterface(LuxtronikSocketRawInterface):
+class FakeSocketRawInterface(LuxtronikSocketInterface):
     read_result = [0, 1]
     write_result = True
 

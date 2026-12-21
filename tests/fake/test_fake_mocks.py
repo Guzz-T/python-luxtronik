@@ -1,6 +1,6 @@
 
 from luxtronik import (
-    LuxtronikSocketRawInterface,
+    LuxtronikSocketInterface,
     LuxtronikModbusTcpInterface,
 )
 from luxtronik.fake import (
@@ -19,7 +19,7 @@ class TestFakeMocks:
         env = LuxtronikFakeEnvironment("host")
         apply_socket_mock(monkeypatch, env)
 
-        socket_interface = LuxtronikSocketRawInterface("host")
+        socket_interface = LuxtronikSocketInterface("host")
         modbus_interface = LuxtronikModbusTcpInterface("host")
 
         assert isinstance(socket_interface, LuxtronikFakeSocketRawInterface)
@@ -29,20 +29,20 @@ class TestFakeMocks:
         env = LuxtronikFakeEnvironment("host")
         apply_modbus_mock(monkeypatch, env)
 
-        socket_interface = LuxtronikSocketRawInterface("host")
+        socket_interface = LuxtronikSocketInterface("host")
         modbus_interface = LuxtronikModbusTcpInterface("host")
 
-        assert isinstance(socket_interface, LuxtronikSocketRawInterface)
+        assert isinstance(socket_interface, LuxtronikSocketInterface)
         assert isinstance(modbus_interface, LuxtronikFakeModbusInterface)
 
     def test_apply_mocks(self, monkeypatch):
         env = LuxtronikFakeEnvironment("host")
         apply_mocks(monkeypatch, env)
 
-        socket_interface = LuxtronikSocketRawInterface("host")
+        socket_interface = LuxtronikSocketInterface("host")
         modbus_interface = LuxtronikModbusTcpInterface("host")
 
-        assert isinstance(socket_interface, LuxtronikSocketRawInterface)
+        assert isinstance(socket_interface, LuxtronikSocketInterface)
         assert isinstance(modbus_interface, LuxtronikFakeModbusInterface)
 
     def test_subclass_constructable(self, monkeypatch):
@@ -53,5 +53,5 @@ class TestFakeMocks:
         socket_interface = LuxtronikFakeSocketRawInterface("host", 0, heatpump)
         modbus_interface = LuxtronikFakeModbusInterface("host", 0, heatpump)
 
-        assert isinstance(socket_interface, LuxtronikSocketRawInterface)
+        assert isinstance(socket_interface, LuxtronikSocketInterface)
         assert isinstance(modbus_interface, LuxtronikFakeModbusInterface)

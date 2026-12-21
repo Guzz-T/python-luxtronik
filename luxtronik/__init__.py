@@ -14,7 +14,7 @@ from luxtronik.version import VER_IGNORE, resolve_version_input
 
 from luxtronik.cfi import (
     LUXTRONIK_DEFAULT_CFI_PORT,
-    LuxtronikSocketRawInterface,
+    LuxtronikSocketInterface,
     Calculations,  # noqa: F401
     Parameters,  # noqa: F401
     Visibilities,  # noqa: F401
@@ -178,7 +178,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
                 This ensures that the created data vectors only contain valid fields.
                 If None is passed, all available fields will be added.
         """
-        socket_interface = LuxtronikSocketRawInterface(host, port_config)
+        socket_interface = LuxtronikSocketInterface(host, port_config)
         modbus_interface = LuxtronikModbusTcpInterface(host, port_shi)
 
         self.__init_instance(

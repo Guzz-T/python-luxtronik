@@ -12,7 +12,7 @@ from luxtronik.cfi.constants import (
 from luxtronik.cfi.calculations import CALCULATIONS_DEFINITIONS, Calculations  # noqa: F401
 from luxtronik.cfi.parameters import PARAMETERS_DEFINITIONS, Parameters  # noqa: F401
 from luxtronik.cfi.visibilities import VISIBILITIES_DEFINITIONS, Visibilities  # noqa: F401
-from luxtronik.cfi.socket import LuxtronikSocketRawInterface
+from luxtronik.cfi.socket import LuxtronikSocketInterface
 from luxtronik.cfi.interface import LuxtronikData, LuxtronikConfigInterface  # noqa: F401
 
 
@@ -52,7 +52,7 @@ def create_socket(
         LuxtronikConfigInterface:
             Initialized interface instance bound to the socket connection.
     """
-    socket_interface = LuxtronikSocketRawInterface(host, port)
+    socket_interface = LuxtronikSocketInterface(host, port)
     LOGGER.info(f"Create config interface via Socket on {host}:{port}"
         + f" for version {version}")
     return LuxtronikConfigInterface(socket_interface, version)

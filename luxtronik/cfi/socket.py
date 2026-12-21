@@ -24,7 +24,7 @@ LOGGER = logging.getLogger(__name__)
 # Socket interface
 ###############################################################################
 
-class LuxtronikSocketRawInterface:
+class LuxtronikSocketInterface:
     """Low-level socket transport for Luxtronik CFI commands."""
 
     conv_to_byte_map = {
