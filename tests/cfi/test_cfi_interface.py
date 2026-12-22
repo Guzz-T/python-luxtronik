@@ -10,7 +10,7 @@ from luxtronik import (
   LuxtronikConfigInterface,
 )
 from luxtronik.version import VER_IGNORE
-from tests.fake import FakeSocketInterface
+from tests.fake import FakeConfigInterface
 
 class TestLuxtronikConfigData:
 
@@ -47,7 +47,7 @@ class TestLuxtronikConfigInterface:
 
     @staticmethod
     def create_interface(host, port=LUXTRONIK_DEFAULT_CFI_PORT, version=(3, 2)):
-        sock = FakeSocketInterface(host, port)
+        sock = FakeConfigInterface(host, port)
         interface = LuxtronikConfigInterface(sock, version)
         return interface
 
