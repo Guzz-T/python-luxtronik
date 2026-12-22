@@ -24,7 +24,7 @@ from tests.fake import (
 
 
 @mock.patch("socket.create_connection", fake_create_connection)
-@mock.patch("luxtronik.LuxtronikModbusTcpInterface", FakeModbus)
+@mock.patch("luxtronik.LuxtronikModbusInterface", FakeModbus)
 class TestSocketInteraction:
 
     def check_luxtronik_data(self, lux, check_for_true=True):

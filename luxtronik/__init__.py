@@ -23,7 +23,7 @@ from luxtronik.cfi import (
 )
 from luxtronik.shi import (
     LUXTRONIK_DEFAULT_MODBUS_PORT,
-    LuxtronikModbusTcpInterface,
+    LuxtronikModbusInterface,
     Holdings,  # noqa: F401
     Inputs,  # noqa: F401
     LuxtronikSmartHomeData,
@@ -179,7 +179,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
                 If None is passed, all available fields will be added.
         """
         socket_interface = LuxtronikSocketInterface(host, port_config)
-        modbus_interface = LuxtronikModbusTcpInterface(host, port_shi)
+        modbus_interface = LuxtronikModbusInterface(host, port_shi)
 
         self.__init_instance(
             host,

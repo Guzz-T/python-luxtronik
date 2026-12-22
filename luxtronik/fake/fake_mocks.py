@@ -7,7 +7,7 @@ from luxtronik.shi.constants import (
     LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
 )
 from luxtronik.cfi import LuxtronikSocketInterface
-from luxtronik.shi import LuxtronikModbusTcpInterface
+from luxtronik.shi import LuxtronikModbusInterface
 from luxtronik.fake.fake_modbus import LuxtronikFakeModbusInterface
 from luxtronik.fake.fake_socket import LuxtronikFakeSocketInterface
 
@@ -59,7 +59,7 @@ def apply_modbus_mock(monkeypatch, env):
         monkeypatch: Pytest monkeypatch fixture or compatible object.
         env (LuxtronikFakeEnvironment): Environment providing per-host fake state.
     """
-    _ensure_safe_new(LuxtronikModbusTcpInterface)
+    _ensure_safe_new(LuxtronikModbusInterface)
 
     class FakeModbusConstructor(LuxtronikFakeModbusInterface):
         def __init__(
@@ -73,12 +73,12 @@ def apply_modbus_mock(monkeypatch, env):
 
     def create_modbus(cls, *args, **kwargs):
         """Return the fake subclass for the real Modbus interface class."""
-        if cls is LuxtronikModbusTcpInterface:
+        if cls is LuxtronikModbusInterface:
             return object.__new__(FakeModbusConstructor)
         return object.__new__(cls)
 
     monkeypatch.setattr(
-        LuxtronikModbusTcpInterface,
+        LuxtronikModbusInterface,
         "__new__",
         staticmethod(create_modbus),
     )
