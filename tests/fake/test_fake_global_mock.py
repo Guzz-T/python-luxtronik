@@ -7,7 +7,7 @@ from luxtronik import (
 from luxtronik.fake import (
     LuxtronikFakeEnvironment,
     apply_mocks,
-    LuxtronikFakeSocketRawInterface,
+    LuxtronikFakeSocketInterface,
     LuxtronikFakeModbusInterface,
 )
 
@@ -29,12 +29,12 @@ class TestGlobalMock:
       socket_interface = LuxtronikSocketInterface("host")
       modbus_interface = LuxtronikModbusTcpInterface("host")
 
-      assert isinstance(socket_interface, LuxtronikFakeSocketRawInterface)
+      assert isinstance(socket_interface, LuxtronikFakeSocketInterface)
       assert isinstance(modbus_interface, LuxtronikFakeModbusInterface)
 
     def test_mocks2(self):
       socket_interface = LuxtronikSocketInterface("host")
       modbus_interface = LuxtronikModbusTcpInterface("host")
 
-      assert isinstance(socket_interface, LuxtronikFakeSocketRawInterface)
+      assert isinstance(socket_interface, LuxtronikFakeSocketInterface)
       assert isinstance(modbus_interface, LuxtronikFakeModbusInterface)

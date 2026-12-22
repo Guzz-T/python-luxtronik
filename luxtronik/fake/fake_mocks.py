@@ -9,7 +9,7 @@ from luxtronik.shi.constants import (
 from luxtronik.cfi import LuxtronikSocketInterface
 from luxtronik.shi import LuxtronikModbusTcpInterface
 from luxtronik.fake.fake_modbus import LuxtronikFakeModbusInterface
-from luxtronik.fake.fake_socket import LuxtronikFakeSocketRawInterface
+from luxtronik.fake.fake_socket import LuxtronikFakeSocketInterface
 
 
 def _passthrough_new(cls, *args, **kwargs):
@@ -33,7 +33,7 @@ def apply_socket_mock(monkeypatch, env):
     """
     _ensure_safe_new(LuxtronikSocketInterface)
 
-    class FakeSocketConstructor(LuxtronikFakeSocketRawInterface):
+    class FakeSocketConstructor(LuxtronikFakeSocketInterface):
         def __init__(self, host, port=LUXTRONIK_DEFAULT_CFI_PORT):
             """Initialize a fake socket using the environment entry for host."""
             super().__init__(host, port, env.get(host))

@@ -9,7 +9,7 @@ from luxtronik.cfi.constants import (
 from luxtronik.cfi import LuxtronikSocketInterface
 
 
-class LuxtronikFakeSocketRawInterface(LuxtronikSocketInterface):
+class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
     """Socket transport that serves CFI data from a fake heat pump."""
 
     def __init__(self, host, port, heatpump):

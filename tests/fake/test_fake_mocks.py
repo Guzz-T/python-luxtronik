@@ -8,7 +8,7 @@ from luxtronik.fake import (
     apply_socket_mock,
     apply_modbus_mock,
     apply_mocks,
-    LuxtronikFakeSocketRawInterface,
+    LuxtronikFakeSocketInterface,
     LuxtronikFakeModbusInterface,
 )
 
@@ -22,7 +22,7 @@ class TestFakeMocks:
         socket_interface = LuxtronikSocketInterface("host")
         modbus_interface = LuxtronikModbusTcpInterface("host")
 
-        assert isinstance(socket_interface, LuxtronikFakeSocketRawInterface)
+        assert isinstance(socket_interface, LuxtronikFakeSocketInterface)
         assert isinstance(modbus_interface, LuxtronikModbusTcpInterface)
 
     def test_apply_modbus_mock(self, monkeypatch):
@@ -50,7 +50,7 @@ class TestFakeMocks:
         heatpump = env["host"]
         apply_mocks(monkeypatch, env)
 
-        socket_interface = LuxtronikFakeSocketRawInterface("host", 0, heatpump)
+        socket_interface = LuxtronikFakeSocketInterface("host", 0, heatpump)
         modbus_interface = LuxtronikFakeModbusInterface("host", 0, heatpump)
 
         assert isinstance(socket_interface, LuxtronikSocketInterface)

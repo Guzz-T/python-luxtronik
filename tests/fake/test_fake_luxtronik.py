@@ -5,7 +5,7 @@ from luxtronik import Luxtronik
 from luxtronik.fake import (
     LuxtronikFake,
     LuxtronikFakeModbusInterface,
-    LuxtronikFakeSocketRawInterface,
+    LuxtronikFakeSocketInterface,
 )
 
 
@@ -16,13 +16,13 @@ class TestLuxtronikFakeGlobal:
     def test_mock(self):
         lux = Luxtronik("my_host")
         assert isinstance(lux, Luxtronik)
-        assert isinstance(lux.interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketRawInterface)
+        assert isinstance(lux.interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketInterface)
         assert isinstance(lux.interface._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
 
     def test_create(self):
         lux = self.fake.create("my_host")
         assert isinstance(lux, Luxtronik)
-        assert isinstance(lux.interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketRawInterface)
+        assert isinstance(lux.interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketInterface)
         assert isinstance(lux.interface._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
 
     def test_read(self):
@@ -43,7 +43,7 @@ class TestLuxtronikFakeLocal:
         lux = Luxtronik("my_host")
 
         assert isinstance(lux, Luxtronik)
-        assert isinstance(lux.interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketRawInterface)
+        assert isinstance(lux.interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketInterface)
         assert isinstance(lux.interface._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
 
     def test_create(self):
@@ -51,7 +51,7 @@ class TestLuxtronikFakeLocal:
         lux = fake.create("my_host")
 
         assert isinstance(lux, Luxtronik)
-        assert isinstance(lux.interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketRawInterface)
+        assert isinstance(lux.interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketInterface)
         assert isinstance(lux.interface._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
 
     def test_read(self, monkeypatch):
