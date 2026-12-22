@@ -4,9 +4,10 @@
 """
 Script to debug the config interface of a Luxtronik controller
 """
+
 import logging
 
-from luxtronik import LuxtronikConfigInterface, LUXTRONIK_DEFAULT_CFI_PORT
+from luxtronik.cfi import create_socket, LUXTRONIK_DEFAULT_CFI_PORT
 from luxtronik.scripts import (
     create_default_args_parser,
     get_port_from_ip_string,
@@ -36,7 +37,7 @@ def debug_cfi():
     port = get_port_from_ip_string(args, LUXTRONIK_DEFAULT_CFI_PORT)
     cmd = args.cmd.lower().replace("_", "-").strip()
 
-    client = LuxtronikConfigInterface(args.ip, port)
+    client = create_socket(args.ip, port)
 
     if cmd == SUPPORTED_CMDS[0]:
         print(f"Write {args.value} to CFI parameter {args.target} of {args.ip}:{port}")

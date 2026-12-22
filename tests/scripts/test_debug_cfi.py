@@ -1,127 +1,106 @@
 from argparse import Namespace
+import pytest
 import runpy
-from unittest.mock import patch
 
 import luxtronik.scripts.debug_cfi as debug_cfi
+from luxtronik.fake import create_fake_cfi
+from tests.scripts.common import FakeParser, prepare
+
+TEST_IP = "192.0.2.1"
+TEST_PARAM_TARGET = 11 # we need a writeable celsius field
+TEST_CALC_TARGET = 10 # we need a celsius field
+TEST_VISI_TARGET = 10 # we need a unknown field
 
 
-class FakeParser:
-    def __init__(self, args):
-        self.args = args
+@pytest.mark.parametrize(
+"value",
+[
+    12.5,
+    44.4,
+])
+def test_debug_cfi_write_parameter(monkeypatch, capsys, value):
+    fake = prepare(monkeypatch, debug_cfi, TEST_IP, 105, "write-param", TEST_PARAM_TARGET, f"{value}")
 
-    def add_argument(self, *args, **kwargs):
-        pass
-
-    def parse_args(self):
-        return self.args
-
-
-class FakeClient:
-    def __init__(self):
-        self.write_parameter_calls = []
-
-    def write_parameter(self, target, value):
-        self.write_parameter_calls.append((target, value))
-
-    def read_parameters(self):
-        return {"10": "parameter-value"}
-
-    def read_calculations(self):
-        return {"10": "calculation-value"}
-
-    def read_visibilities(self):
-        return {"10": "visibility-value"}
-
-
-def prepare(monkeypatch, cmd, value=None):
-    args = Namespace(ip="192.0.2.1", cmd=cmd, target="10", value=value)
-    client = FakeClient()
-
-    monkeypatch.setattr(
-        debug_cfi,
-        "create_default_args_parser",
-        lambda *unused_args, **unused_kwargs: FakeParser(args),
-    )
-    monkeypatch.setattr(
-        debug_cfi,
-        "get_port_from_ip_string",
-        lambda args, default_port: 1502,
-    )
-    monkeypatch.setattr(
-        debug_cfi,
-        "LuxtronikConfigInterface",
-        lambda host, port: client,
-    )
-    return client
-
-
-def test_debug_cfi_write_parameter(monkeypatch, capsys):
-    client = prepare(monkeypatch, "write-param", "12.5")
+    assert fake[TEST_IP].fake_data.parameters.get_user(TEST_PARAM_TARGET) != value
+    assert fake[TEST_IP].fake_data.parameters.get_user(TEST_PARAM_TARGET) is not None
 
     debug_cfi.debug_cfi()
 
-    assert client.write_parameter_calls == [("10", 12)]
-    assert "Write 12.5 to CFI parameter 10" in capsys.readouterr().out
+    assert fake[TEST_IP].fake_data.parameters.get_user(TEST_PARAM_TARGET) == value
+    assert f"Write {value} to CFI parameter {TEST_PARAM_TARGET}" in capsys.readouterr().out
 
-    client = prepare(monkeypatch, "write_PARAM", "12.5")
+@pytest.mark.parametrize(
+"value",
+[
+    66.7,
+    200.1,
+])
+def test_debug_cfi_read_parameter(monkeypatch, capsys, value):
+    fake = prepare(monkeypatch, debug_cfi, TEST_IP, 105, "read-param", TEST_PARAM_TARGET)
 
-    debug_cfi.debug_cfi()
-
-    assert client.write_parameter_calls == [("10", 12)]
-    assert "Write 12.5 to CFI parameter 10" in capsys.readouterr().out
-
-
-def test_debug_cfi_read_parameter(monkeypatch, capsys):
-    prepare(monkeypatch, "read-param")
+    fake[TEST_IP].fake_data.parameters.set_user(TEST_PARAM_TARGET, value)
 
     debug_cfi.debug_cfi()
 
     output = capsys.readouterr().out
-    assert "Read parameter from CFI 10" in output
-    assert "'parameter-value'" in output
+    assert f"Read parameter from CFI {TEST_PARAM_TARGET}" in output
+    assert f"value: {value}" in output
 
+@pytest.mark.parametrize(
+"value",
+[
+    88.8,
+    -13.2,
+])
+def test_debug_cfi_read_calculation(monkeypatch, capsys, value):
+    fake = prepare(monkeypatch, debug_cfi, TEST_IP, 105, "read-calc", TEST_CALC_TARGET)
 
-def test_debug_cfi_read_calculation(monkeypatch, capsys):
-    prepare(monkeypatch, "read-calc")
-
-    debug_cfi.debug_cfi()
-
-    output = capsys.readouterr().out
-    assert "Read calculation from CFI 10" in output
-    assert "'calculation-value'" in output
-
-
-def test_debug_cfi_read_visibility(monkeypatch, capsys):
-    prepare(monkeypatch, "read-visi")
+    fake[TEST_IP].fake_data.calculations.set_user(TEST_CALC_TARGET, value)
 
     debug_cfi.debug_cfi()
 
     output = capsys.readouterr().out
-    assert "Read visibilities from CFI 10" in output
-    assert "'visibility-value'" in output
+    assert f"Read calculation from CFI {TEST_CALC_TARGET}" in output
+    assert f"value: {value}" in output
 
+@pytest.mark.parametrize(
+"value",
+[
+    1,
+    0,
+])
+def test_debug_cfi_read_visibility(monkeypatch, capsys, value):
+    fake = prepare(monkeypatch, debug_cfi, TEST_IP, 105, "read-visi", TEST_VISI_TARGET)
+
+    fake[TEST_IP].fake_data.visibilities.set_user(TEST_VISI_TARGET, value)
+
+    debug_cfi.debug_cfi()
+
+    output = capsys.readouterr().out
+    assert f"Read visibilities from CFI {TEST_VISI_TARGET}" in output
+    assert f"value: {value}" in output
 
 def test_debug_cfi_rejects_unknown_command(monkeypatch, capsys):
-    prepare(monkeypatch, "unknown")
+    prepare(monkeypatch, debug_cfi, TEST_IP, 105, "unknown", "foo")
 
     debug_cfi.debug_cfi()
 
     assert "Command 'unknown' not supported" in capsys.readouterr().out
 
-
 def test_debug_cfi_module_entry_point(monkeypatch):
     args = Namespace(ip="192.0.2.1", cmd="unknown", target="10", value=None)
+
     monkeypatch.setattr(
-        debug_cfi,
-        "create_default_args_parser",
-        lambda *unused_args, **unused_kwargs: FakeParser(args),
+        "luxtronik.scripts.create_default_args_parser",
+        lambda *a, **kw: FakeParser(args),
+    )
+    monkeypatch.setattr(
+        "luxtronik.scripts.get_port_from_ip_string",
+        lambda args, default: 1502,
+    )
+    monkeypatch.setattr(
+        "luxtronik.cfi.create_socket",
+        lambda host, port: create_fake_cfi(host, port),
     )
 
-    with patch("luxtronik.scripts.create_default_args_parser", return_value=FakeParser(args)), patch(
-        "luxtronik.scripts.get_port_from_ip_string",
-        return_value=1502,
-    ), patch(
-        "luxtronik.LuxtronikConfigInterface",
-        return_value=FakeClient(),
-    ):
-        runpy.run_path(debug_cfi.__file__, run_name="__main__")
+    runpy.run_path(debug_cfi.__file__, run_name="__main__")

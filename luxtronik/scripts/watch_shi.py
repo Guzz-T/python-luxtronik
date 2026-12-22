@@ -57,6 +57,7 @@ def watch_shi():
         LUXTRONIK_DEFAULT_MODBUS_PORT
     )
     args = parser.parse_args()
+    print(f"Watch SHI of {args.ip}:{args.port}")
     client = create_modbus(args.ip, args.port)
     dump_repeated(client)
 

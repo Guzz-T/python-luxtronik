@@ -1,121 +1,105 @@
 from argparse import Namespace
-from pathlib import Path
-from unittest.mock import patch
+import pytest
+import runpy
 
 import luxtronik.scripts.debug_shi as debug_shi
+from luxtronik.fake import create_fake_shi
+from tests.scripts.common import FakeParser, prepare
+
+TEST_IP = "192.0.2.2"
+TEST_HOLDING_TARGET = 21 # we need a writeable celsius field
+TEST_INPUT_TARGET = 100 # we need a celsius field
 
 
-class FakeParser:
-    def __init__(self, args):
-        self.args = args
+@pytest.mark.parametrize(
+"value",
+[
+    11.8,
+    39.7,
+])
+def test_debug_shi_write_holding(monkeypatch, capsys, value):
+    fake = prepare(monkeypatch, debug_shi, TEST_IP, 105, "write-holding", TEST_HOLDING_TARGET, f"{value}")
 
-    def add_argument(self, *args, **kwargs):
-        pass
-
-    def parse_args(self):
-        return self.args
-
-
-class FakeClient:
-    def __init__(self):
-        self.write_calls = []
-        self.read_holding_calls = []
-        self.read_input_calls = []
-
-    def write_holding(self, target, value):
-        self.write_calls.append((target, value))
-
-    def read_holding(self, target):
-        self.read_holding_calls.append(target)
-        return "holding-value"
-
-    def read_input(self, target):
-        self.read_input_calls.append(target)
-        return "input-value"
-
-
-def prepare(monkeypatch, cmd, value=None):
-    args = Namespace(ip="192.0.2.1", cmd=cmd, target="10", value=value)
-    client = FakeClient()
-
-    monkeypatch.setattr(
-        debug_shi,
-        "create_default_args_parser",
-        lambda *unused_args, **unused_kwargs: FakeParser(args),
-    )
-    monkeypatch.setattr(
-        debug_shi,
-        "get_port_from_ip_string",
-        lambda args, default_port: 1502,
-    )
-    monkeypatch.setattr(
-        debug_shi,
-        "create_modbus",
-        lambda host, port: client,
-    )
-    return client
-
-
-def test_debug_shi_write_holding(monkeypatch, capsys):
-    client = prepare(monkeypatch, "write-holding", "12.5")
+    assert fake[TEST_IP].fake_data.holdings.get_user(TEST_HOLDING_TARGET) != value
+    assert fake[TEST_IP].fake_data.holdings.get_user(TEST_HOLDING_TARGET) is not None
 
     debug_shi.debug_shi()
 
-    assert client.write_calls == [("10", 12)]
-    assert "Write 12.5 to SHI holding 10" in capsys.readouterr().out
+    assert fake[TEST_IP].fake_data.holdings.get_user(TEST_HOLDING_TARGET) == value
+    assert f"Write {value} to SHI holding {TEST_HOLDING_TARGET}" in capsys.readouterr().out
 
+@pytest.mark.parametrize(
+"value",
+[
+    66.7,
+    200.1,
+])
+def test_debug_shi_read_holding1(monkeypatch, capsys, value):
+    fake = prepare(monkeypatch, debug_shi, TEST_IP, 105, "read-holding", TEST_HOLDING_TARGET)
 
-def test_debug_shi_read_holding(monkeypatch, capsys):
-    client = prepare(monkeypatch, "read-holding")
+    fake[TEST_IP].fake_data.holdings.set_user(TEST_HOLDING_TARGET, value)
 
     debug_shi.debug_shi()
 
-    assert client.read_holding_calls == ["10"]
     output = capsys.readouterr().out
-    assert "Read holding from SHI 10" in output
-    assert "'holding-value'" in output
+    assert f"Read holding from SHI {TEST_HOLDING_TARGET}" in output
+    assert f"value: {value}" in output
 
-    client = prepare(monkeypatch, " READ_holding")
+@pytest.mark.parametrize(
+"value",
+[
+    -3.7,
+     4.5,
+])
+def test_debug_shi_read_holding2(monkeypatch, capsys, value):
+    fake = prepare(monkeypatch, debug_shi, TEST_IP, 105, " READ_holding", TEST_HOLDING_TARGET)
 
-    debug_shi.debug_shi()
-
-    assert client.read_holding_calls == ["10"]
-    output = capsys.readouterr().out
-    assert "Read holding from SHI 10" in output
-    assert "'holding-value'" in output
-
-
-def test_debug_shi_read_input(monkeypatch, capsys):
-    client = prepare(monkeypatch, "read-input")
+    fake[TEST_IP].fake_data.holdings.set_user(TEST_HOLDING_TARGET, value)
 
     debug_shi.debug_shi()
 
-    assert client.read_input_calls == ["10"]
     output = capsys.readouterr().out
-    assert "Read input from SHI 10" in output
-    assert "'input-value'" in output
+    assert f"Read holding from SHI {TEST_HOLDING_TARGET}" in output
+    assert f"value: {value}" in output
 
+@pytest.mark.parametrize(
+"value",
+[
+    20.0,
+    10.0,
+])
+def test_debug_shi_read_input(monkeypatch, capsys, value):
+    fake = prepare(monkeypatch, debug_shi, TEST_IP, 105, "read-input", TEST_INPUT_TARGET)
+
+    fake[TEST_IP].fake_data.inputs.set_user(TEST_INPUT_TARGET, value)
+
+    debug_shi.debug_shi()
+
+    output = capsys.readouterr().out
+    assert f"Read input from SHI {TEST_INPUT_TARGET}" in output
+    assert f"value: {value}" in output
 
 def test_debug_shi_rejects_unknown_command(monkeypatch, capsys):
-    prepare(monkeypatch, "unknown")
+    prepare(monkeypatch, debug_shi, TEST_IP, 105, "unknown", "foo")
 
     debug_shi.debug_shi()
 
     assert "Command 'unknown' not supported" in capsys.readouterr().out
 
+def test_debug_shi_module_entry_point(monkeypatch):
+    args = Namespace(ip="192.0.2.2", cmd="unknown", target="10", value=None)
 
-def test_debug_shi_module_entry_point():
-    args = Namespace(ip="192.0.2.1", cmd="unknown", target="10", value=None)
-    source = Path(debug_shi.__file__).read_text(encoding="utf-8")
-
-    with patch(
+    monkeypatch.setattr(
         "luxtronik.scripts.create_default_args_parser",
-        return_value=FakeParser(args),
-    ), patch(
+        lambda *a, **kw: FakeParser(args),
+    )
+    monkeypatch.setattr(
         "luxtronik.scripts.get_port_from_ip_string",
-        return_value=1502,
-    ), patch(
+        lambda args, default: 1502,
+    )
+    monkeypatch.setattr(
         "luxtronik.shi.create_modbus",
-        return_value=FakeClient(),
-    ):
-        exec(compile(source, debug_shi.__file__, "exec"), {"__name__": "__main__"})
+        lambda host, port: create_fake_shi(host, port),
+    )
+
+    runpy.run_path(debug_shi.__file__, run_name="__main__")

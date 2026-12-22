@@ -74,11 +74,11 @@ def try_text_to_number(text):
     """Attempt to convert input text to a number, retaining it if conversion fails."""
     value = text
     try:
-        value = float(value)
+        return float(value)
     except ValueError:
         pass
     try:
-        value = int(value)
+        return int(value)
     except ValueError:
         pass
     return value

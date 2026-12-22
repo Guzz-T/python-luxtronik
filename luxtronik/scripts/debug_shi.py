@@ -4,6 +4,7 @@
 """
 Script to debug the smart home interface of a Luxtronik controller
 """
+
 import logging
 
 from luxtronik.shi import create_modbus, LUXTRONIK_DEFAULT_MODBUS_PORT

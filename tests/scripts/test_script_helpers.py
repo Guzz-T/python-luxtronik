@@ -92,5 +92,5 @@ def test_get_watch_row_and_update_changes():
 
 def test_try_text_to_number_all_conversion_paths():
     assert scripts.try_text_to_number("unknown") == "unknown"
-    assert scripts.try_text_to_number("12.5") == 12
+    assert scripts.try_text_to_number("12.5") == 12.5
     assert scripts.try_text_to_number("42") == 42
