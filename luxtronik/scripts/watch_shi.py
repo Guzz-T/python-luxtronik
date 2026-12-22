@@ -8,7 +8,7 @@ Script to watch all smart home interface value changes of the Luxtronik controll
 from collections import OrderedDict
 import logging
 
-from luxtronik.shi import create_modbus_tcp, LUXTRONIK_DEFAULT_MODBUS_PORT
+from luxtronik.shi import create_modbus, LUXTRONIK_DEFAULT_MODBUS_PORT
 from luxtronik.scripts.update_screen import UpdateScreen
 from luxtronik.scripts import (
     create_default_args_parser,
@@ -57,7 +57,7 @@ def watch_shi():
         LUXTRONIK_DEFAULT_MODBUS_PORT
     )
     args = parser.parse_args()
-    client = create_modbus_tcp(args.ip, args.port)
+    client = create_modbus(args.ip, args.port)
     dump_repeated(client)
 
 

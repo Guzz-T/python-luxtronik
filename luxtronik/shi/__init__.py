@@ -58,3 +58,7 @@ def create_modbus_tcp(
     LOGGER.info(f"Create smart home interface via Modbus TCP on {host}:{port}"
         + f" for version {version}")
     return LuxtronikSmartHomeInterface(modbus_interface, version)
+
+# As long as there is no real Modbus implementation or connection,
+# we can use a shorter name here
+create_modbus = create_modbus_tcp

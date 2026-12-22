@@ -50,7 +50,7 @@ def prepare(monkeypatch, cmd, value=None):
     )
     monkeypatch.setattr(
         debug_shi,
-        "create_modbus_tcp",
+        "create_modbus",
         lambda host, port: client,
     )
     return client
@@ -115,7 +115,7 @@ def test_debug_shi_module_entry_point():
         "luxtronik.scripts.get_port_from_ip_string",
         return_value=1502,
     ), patch(
-        "luxtronik.shi.create_modbus_tcp",
+        "luxtronik.shi.create_modbus",
         return_value=FakeClient(),
     ):
         exec(compile(source, debug_shi.__file__, "exec"), {"__name__": "__main__"})
