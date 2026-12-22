@@ -10,7 +10,7 @@ from luxtronik.shi.common import (
     LuxtronikSmartHomeWriteHoldingsTelegram,
     LuxtronikSmartHomeTelegrams,
 )
-from luxtronik.shi.modbus import LuxtronikModbusTcpInterface
+from luxtronik.shi.modbus import LuxtronikModbusInterface
 from tests.fake import FakeModbusClient
 
 
@@ -26,7 +26,7 @@ class TestModbusInterface:
 
     @classmethod
     def setup_class(cls):
-        cls.modbus_interface = LuxtronikModbusTcpInterface(cls.host, cls.port)
+        cls.modbus_interface = LuxtronikModbusInterface(cls.host, cls.port)
         cls.modbus_interface._client = FakeModbusClient(cls.host, cls.port)
         assert isinstance(cls.modbus_interface._client, FakeModbusClient)
 

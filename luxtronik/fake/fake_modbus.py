@@ -3,10 +3,10 @@
 
 from luxtronik.definitions.holdings import HOLDINGS_OFFSET
 from luxtronik.definitions.inputs import INPUTS_OFFSET
-from luxtronik.shi import LuxtronikModbusTcpInterface
+from luxtronik.shi import LuxtronikModbusInterface
 
 
-class LuxtronikFakeModbusInterface(LuxtronikModbusTcpInterface):
+class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
     """Modbus transport that serves SHI data from a fake heat pump."""
 
     class FakeClient:

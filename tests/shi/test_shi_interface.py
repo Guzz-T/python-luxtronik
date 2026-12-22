@@ -73,7 +73,7 @@ class TestLuxtronikSmartHomeData:
         assert Inputs(VER_NONE).get_firmware_version() == ""
 
 
-@patch("luxtronik.shi.LuxtronikModbusTcpInterface", FakeModbus)
+@patch("luxtronik.shi.LuxtronikModbusInterface", FakeModbus)
 class TestLuxtronikSmartHomeInterface:
 
     @classmethod

@@ -7,7 +7,7 @@ from luxtronik.shi import LuxtronikSmartHomeInterface
 from luxtronik.version import LUXTRONIK_VERSION_DETECT
 from luxtronik.fake.fake_heatpump import LuxtronikFakeHeatPump
 from luxtronik.fake.fake_modbus import LuxtronikFakeModbusInterface
-from luxtronik.fake.fake_socket import LuxtronikFakeSocketRawInterface
+from luxtronik.fake.fake_socket import LuxtronikFakeSocketInterface
 
 
 def create_fake_cfi(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
@@ -25,7 +25,7 @@ def create_fake_cfi(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
-    fake_socket = LuxtronikFakeSocketRawInterface(host, 1, heatpump)
+    fake_socket = LuxtronikFakeSocketInterface(host, 1, heatpump)
     interface = LuxtronikConfigInterface(fake_socket, version)
     interface.fake_data = heatpump.fake_data
     interface.fake_errors = heatpump.fake_errors.socket
@@ -69,7 +69,7 @@ def create_fake_lux(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
-    fake_socket = LuxtronikFakeSocketRawInterface(host, 1, heatpump)
+    fake_socket = LuxtronikFakeSocketInterface(host, 1, heatpump)
     fake_modbus = LuxtronikFakeModbusInterface(host, 2, heatpump)
     interface = LuxtronikInterface.with_interface(fake_socket, fake_modbus, version)
     interface.fake_data = heatpump.fake_data

@@ -413,3 +413,8 @@ class LuxtronikModbusTcpInterface:
             return True
 
         return self._send_telegrams(_telegrams)
+
+
+# As long as there is no real Modbus implementation or connection,
+# we can use a shorter name here
+LuxtronikModbusInterface = LuxtronikModbusTcpInterface
