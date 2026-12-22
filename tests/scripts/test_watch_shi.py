@@ -1,131 +1,102 @@
+from argparse import Namespace
 import runpy
-import sys
-from unittest.mock import patch
 
 from luxtronik.scripts.watch_shi import dump_all, dump_repeated
 import luxtronik.scripts.watch_shi as watch_shi
-from luxtronik.shi import LuxtronikSmartHomeData
-from tests.fake import FakeShiInterface, FakeScreen
+from luxtronik.shi import create_modbus
+from luxtronik.fake import LuxtronikFake, create_fake_shi
+from tests.fake import FakeScreen
+from tests.scripts.common import FakeParser, prepare
+
+TEST_HOST = "host"
 
 
 class TestWatchShi:
 
-    def test_dump_all(self):
-        client = FakeShiInterface.for_script_test()
+    def test_dump_all(self, capsys):
+        fake = LuxtronikFake()
+
+        field_name = "outside_temp"
+        prev_value = 20.1
+        fake[TEST_HOST].fake_data.inputs.set_user(field_name, prev_value)
+
+        # Perform the test using the LuxtronikInterface class
+        lux = fake.create(TEST_HOST)
+        client = lux.interface
+
+        prev_data = client.read()
+        this_data = client.create_data()
         changes = {}
-        prev_data = LuxtronikSmartHomeData()
-        this_data = LuxtronikSmartHomeData()
         screen = FakeScreen()
 
-        # It is sufficient if no exception occurs.
         dump_all(screen, client, changes, prev_data, this_data)
 
-    def test_dump_repeated_stops_on_quit(self):
-        client = FakeShiInterface.for_script_test()
-        client.read = lambda data=None: data if data is not None else LuxtronikSmartHomeData()
-        client.create_data = lambda safe=True: LuxtronikSmartHomeData()
+        new_value = 19.9
+        fake[TEST_HOST].fake_data.inputs.set_user(field_name, new_value)
 
-        class Screen:
-            def clear(self):
-                pass
+        dump_all(screen, client, changes, prev_data, this_data)
 
-            def get_visible_size(self):
-                return 80, 24
+        assert (
+                f"Name: {field_name:<60} "
+                f"Value: {prev_value}"
+                f" -> {new_value}"
+            ) in capsys.readouterr().out
 
-            def write(self, text):
-                pass
+    def test_dump_repeated_stops_on_quit(self, monkeypatch):
+        LuxtronikFake.patch_local(monkeypatch)
+        client = create_modbus("host", 0)
 
-            def update(self):
-                pass
+        monkeypatch.setattr(watch_shi, "UpdateScreen", FakeScreen)
+        FakeScreen.num_calls = 0
+        FakeScreen.num_calls_to_quit = 1
+        dump_repeated(client)
 
-            def process_keys(self, count):
-                return True
+        assert FakeScreen.num_calls == 1
 
-            def reset(self):
-                pass
+    def test_dump_repeated_iteration(self, monkeypatch):
+        LuxtronikFake.patch_local(monkeypatch)
+        client = create_modbus("host", 0)
 
-        with patch("luxtronik.scripts.watch_shi.UpdateScreen", return_value=Screen()):
-            dump_repeated(client)
+        monkeypatch.setattr(watch_shi, "UpdateScreen", FakeScreen)
+        FakeScreen.num_calls = 0
+        FakeScreen.num_calls_to_quit = 3
+        dump_repeated(client)
 
-    def test_dump_repeated_reset_before_next_iteration(self):
-        client = FakeShiInterface.for_script_test()
-        client.read = lambda data=None: data if data is not None else LuxtronikSmartHomeData()
-        client.create_data = lambda safe=True: LuxtronikSmartHomeData()
+        assert FakeScreen.num_calls == 3
 
-        class Screen:
-            calls = 0
+    def test_watch_shi_entry_point(self, monkeypatch):
+        prepare(monkeypatch, watch_shi, TEST_HOST, 1234)
 
-            def clear(self):
-                pass
+        monkeypatch.setattr(
+            watch_shi,
+            "dump_repeated",
+            lambda client: None,
+        )
 
-            def get_visible_size(self):
-                return 80, 24
-
-            def write(self, text):
-                pass
-
-            def update(self):
-                pass
-
-            def process_keys(self, count):
-                Screen.calls += 1
-                return Screen.calls > 1
-
-            def reset(self):
-                pass
-
-        with patch("luxtronik.scripts.watch_shi.UpdateScreen", return_value=Screen()):
-            dump_repeated(client)
-
-    def test_watch_shi_entry_point(self):
-        args = type("Args", (), {"ip": "host", "port": 1234})()
-
-        class Parser:
-            def parse_args(self):
-                return args
-
-        with patch(
-            "luxtronik.scripts.watch_shi.create_default_args_parser",
-            return_value=Parser(),
-        ), patch(
-            "luxtronik.scripts.watch_shi.create_modbus",
-            return_value=object(),
-        ), patch(
-            "luxtronik.scripts.watch_shi.dump_repeated",
-        ):
-            watch_shi.watch_shi()
+        watch_shi.watch_shi()
 
     def test_watch_shi_main_guard(self, monkeypatch):
-        args = type("Args", (), {"ip": "host", "port": 1234})()
+        args = Namespace(ip="192.0.2.3", port="5678")
 
-        class Parser:
-            def parse_args(self):
-                return args
-
-        client = FakeShiInterface.for_script_test()
-        client.read = lambda data=None: data if data is not None else LuxtronikSmartHomeData()
-        client.create_data = lambda safe=True: LuxtronikSmartHomeData()
-
-        class Screen:
-            def clear(self):
-                pass
-            def get_visible_size(self):
-                return 80, 24
-            def write(self, text):
-                pass
-            def update(self):
-                pass
-            def process_keys(self, count):
-                return True
-            def reset(self):
-                pass
-
-        monkeypatch.setattr(sys, "argv", ["watch_shi"])
-        with patch("luxtronik.scripts.create_default_args_parser", return_value=Parser()), patch(
-            "luxtronik.shi.create_modbus",
-            return_value=client,
-        ), patch(
+        monkeypatch.setattr(
+            "luxtronik.scripts.create_default_args_parser",
+            lambda *a, **kw: FakeParser(args),
+        )
+        monkeypatch.setattr(
+            "luxtronik.scripts.get_port_from_ip_string",
+            lambda args, default: 1502,
+        )
+        monkeypatch.setattr(
             "luxtronik.scripts.update_screen.UpdateScreen",
-            return_value=Screen(),
-        ):
-            runpy.run_path(watch_shi.__file__, run_name="__main__")
+            FakeScreen
+        )
+        monkeypatch.setattr(
+            "luxtronik.shi.create_modbus",
+            lambda host, port: create_fake_shi(host, port),
+        )
+
+        FakeScreen.num_calls = 0
+        FakeScreen.num_calls_to_quit = 1
+        runpy.run_path(watch_shi.__file__, run_name="__main__")
+
+        assert FakeScreen.num_calls == 1

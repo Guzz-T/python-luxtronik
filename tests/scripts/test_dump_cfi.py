@@ -1,48 +1,58 @@
+from argparse import Namespace
 import runpy
-import sys
-from unittest.mock import patch
 
 from luxtronik.scripts.dump_cfi import dump_all
 import luxtronik.scripts.dump_cfi as dump_cfi
-from tests.fake import FakeLuxtronik
+from luxtronik.fake import LuxtronikFake, create_fake_cfi
+from tests.scripts.common import FakeParser, prepare
+
+TEST_HOST = "host"
 
 
 class TestDumpCfi:
 
-    def test_dump_all(self):
-        client = FakeLuxtronik()
+    def test_dump_all(self, capsys):
+        fake = LuxtronikFake()
 
-        # It is sufficient if no exception occurs.
+        field_name = "ID_WEB_Temperatur_TA"
+        value = 99.9
+        fake[TEST_HOST].fake_data.calculations.set_user(field_name, value)
+
+        # Perform the test using the Luxtronik class
+        client = fake.create(TEST_HOST)
         dump_all(client)
 
-    def test_dump_cfi_entry_point(self):
-        args = type("Args", (), {"ip": "host", "port": 1234})()
+        assert (
+                f"Name: {field_name:<60} "
+                "Type: Celsius              "
+                f"Value: {value}"
+            ) in capsys.readouterr().out
 
-        class Parser:
-            def parse_args(self):
-                return args
+    def test_dump_cfi_entry_point(self, monkeypatch, capsys):
+        fake = prepare(monkeypatch, dump_cfi, TEST_HOST, 1234)
 
-        with patch(
-            "luxtronik.scripts.dump_cfi.create_default_args_parser",
-            return_value=Parser(),
-        ), patch(
-            "luxtronik.scripts.dump_cfi.Luxtronik",
-            return_value=object(),
-        ), patch(
-            "luxtronik.scripts.dump_cfi.dump_all",
-        ):
-            dump_cfi.dump_cfi()
+        field_name = "ID_WEB_Temperatur_TBW"
+        value = 9.0
+        fake[TEST_HOST].fake_data.calculations.set_user(field_name, value)
+
+        dump_cfi.dump_cfi()
+
+        assert (
+                f"Name: {field_name:<60} "
+                "Type: Celsius              "
+                f"Value: {value}"
+            ) in capsys.readouterr().out
 
     def test_dump_cfi_main_guard(self, monkeypatch):
-        args = type("Args", (), {"ip": "host", "port": 1234})()
+        args = Namespace(ip="192.0.2.3", port="5678")
 
-        class Parser:
-            def parse_args(self):
-                return args
+        monkeypatch.setattr(
+            "luxtronik.scripts.create_default_args_parser",
+            lambda *a, **kw: FakeParser(args),
+        )
+        monkeypatch.setattr(
+            "luxtronik.cfi.create_socket",
+            lambda host, port: create_fake_cfi(host, port),
+        )
 
-        monkeypatch.setattr(sys, "argv", ["dump_cfi"])
-        with patch("luxtronik.scripts.create_default_args_parser", return_value=Parser()), patch(
-            "luxtronik.Luxtronik",
-            return_value=FakeLuxtronik(),
-        ):
-            runpy.run_path(dump_cfi.__file__, run_name="__main__")
+        runpy.run_path(dump_cfi.__file__, run_name="__main__")

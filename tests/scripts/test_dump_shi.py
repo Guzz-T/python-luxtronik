@@ -1,48 +1,57 @@
+from argparse import Namespace
 import runpy
-import sys
-from unittest.mock import patch
 
 from luxtronik.scripts.dump_shi import dump_all
 import luxtronik.scripts.dump_shi as dump_shi
-from tests.fake import FakeShiInterface
+from luxtronik.fake import LuxtronikFake, create_fake_shi
+from tests.scripts.common import FakeParser, prepare
+
+TEST_HOST = "host"
 
 
 class TestDumpShi:
 
-    def test_dump_all(self):
-        client = FakeShiInterface.for_script_test()
+    def test_dump_all(self, capsys):
+        fake = LuxtronikFake()
 
-        # It is sufficient if no exception occurs.
+        field_name = "flow_line_temp"
+        value = 77.7
+        fake[TEST_HOST].fake_data.inputs.set_user(field_name, value)
+
+        # Perform the test using the Luxtronik class
+        client = fake.create(TEST_HOST)
         dump_all(client)
 
-    def test_dump_shi_entry_point(self):
-        args = type("Args", (), {"ip": "host", "port": 1234})()
+        assert (
+                f"Name: {field_name:<60} "
+                "Type: CelsiusUInt16        "
+                f"Value: {value}"
+            ) in capsys.readouterr().out
 
-        class Parser:
-            def parse_args(self):
-                return args
+    def test_dump_shi_entry_point(self, monkeypatch, capsys):
+        fake = prepare(monkeypatch, dump_shi, TEST_HOST, 1234)
 
-        with patch(
-            "luxtronik.scripts.dump_shi.create_default_args_parser",
-            return_value=Parser(),
-        ), patch(
-            "luxtronik.scripts.dump_shi.create_modbus",
-            return_value=object(),
-        ), patch(
-            "luxtronik.scripts.dump_shi.dump_all",
-        ):
-            dump_shi.dump_shi()
+        field_name = "room_temperature"
+        value = -10.0
+        fake[TEST_HOST].fake_data.inputs.set_user(field_name, value)
+
+        dump_shi.dump_shi()
+
+        assert (
+                f"Name: {field_name:<60} "
+                "Type: CelsiusInt16         "
+                f"Value: {value}"
+            ) in capsys.readouterr().out
 
     def test_dump_shi_main_guard(self, monkeypatch):
-        args = type("Args", (), {"ip": "host", "port": 1234})()
+        args = Namespace(ip="192.0.2.4", port="5678")
 
-        class Parser:
-            def parse_args(self):
-                return args
-
-        monkeypatch.setattr(sys, "argv", ["dump_shi"])
-        with patch("luxtronik.scripts.create_default_args_parser", return_value=Parser()), patch(
+        monkeypatch.setattr(
+            "luxtronik.scripts.create_default_args_parser",
+            lambda *a, **kw: FakeParser(args),
+        )
+        monkeypatch.setattr(
             "luxtronik.shi.create_modbus",
-            return_value=FakeShiInterface.for_script_test(),
-        ):
-            runpy.run_path(dump_shi.__file__, run_name="__main__")
+            lambda host, port: create_fake_shi(host, port),
+        )
+        runpy.run_path(dump_shi.__file__, run_name="__main__")
