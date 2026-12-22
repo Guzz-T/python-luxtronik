@@ -15,7 +15,12 @@ class LuxtronikFakeHeatPump:
 
         Args:
             host (str): Host identifier associated with this fake heat pump.
+
+        Raises:
+            ValueError: If the provided host is not a string.
         """
+        if not isinstance(host, str):
+            raise ValueError(f"host must be a string instead of {host}")
         self.host = host
         self.fake_data = LuxtronikFakeRawData()
         self.fake_errors = LuxtronikFakeErrors()

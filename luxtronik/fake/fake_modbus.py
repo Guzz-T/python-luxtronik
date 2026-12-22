@@ -7,7 +7,11 @@ from luxtronik.shi import LuxtronikModbusInterface
 
 
 class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
-    """Modbus transport that serves SHI data from a fake heat pump."""
+    """
+    Modbus transport that serves SHI data from a fake heat pump.
+
+    It should behave exactly like the original LuxtronikModbusInterface.
+    """
 
     class FakeClient:
         """Minimal Modbus client backed by fake register vectors."""

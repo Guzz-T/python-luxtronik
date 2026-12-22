@@ -1,4 +1,6 @@
 
+import pytest
+
 from luxtronik.cfi import (
     CALCULATIONS_DEFINITIONS,
     PARAMETERS_DEFINITIONS,
@@ -47,8 +49,10 @@ class TestFakeBaseRawData:
         raw_data.definitions = MagicMock()
         raw_data.definitions.__getitem__.return_value = None
 
-        assert raw_data.get_raw('foo') is None
-        raw_data.set_raw('foo', 8)
+        with pytest.raises(ValueError):
+            raw_data.get_raw('foo')
+        with pytest.raises(ValueError):
+            raw_data.set_raw('foo', 8)
 
     def test_none_and_extend(self, monkeypatch):
         raw_data = LuxtronikFakeBaseRawData()
@@ -83,8 +87,10 @@ class TestFakeBaseRawData:
         raw_data.definitions = MagicMock()
         raw_data.definitions.__getitem__.return_value = None
 
-        assert raw_data.get_user("xxx") is None
-        assert raw_data.set_user("xxx", 8) is None
+        with pytest.raises(ValueError):
+            raw_data.get_user("xxx")
+        with pytest.raises(ValueError):
+            raw_data.set_user("xxx", 8)
         assert raw_data.default_data == self.default_data
 
         raw_data.definitions.__getitem__.return_value = MyDef()
@@ -93,13 +99,15 @@ class TestFakeBaseRawData:
         monkeypatch.setattr("luxtronik.fake.fake_data.extract_raw_value", lambda d, t, v, s, o: v)
 
         assert raw_data.get_user("xxx") is None
-        assert raw_data.set_user("xxx", 8) is None
+        with pytest.raises(ValueError):
+             raw_data.set_user("xxx", 8)
 
 
         monkeypatch.setattr(MyDef.field_type, "to_heatpump", lambda value: value)
         monkeypatch.setattr("luxtronik.fake.fake_data.get_raw_arr", lambda d, t, r, s: None)
 
-        assert raw_data.set_user("xxx", 8) is None
+        with pytest.raises(ValueError):
+            raw_data.set_user("xxx", 8)
 
     def test_set_and_get_user(self, monkeypatch):
         raw_data = LuxtronikFakeBaseRawData()
