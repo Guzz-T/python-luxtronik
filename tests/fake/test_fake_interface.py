@@ -47,7 +47,7 @@ class TestFakeInterface:
         assert lux.version == (3, 5, 0, 0)
 
     def test_create(self):
-        lux = create_fake(self.DUMMY_HOST, False, version=(4, 7, 0, 0))
+        lux = create_fake(self.DUMMY_HOST, safe=False, version=(4, 7, 0, 0))
         assert isinstance(lux, Luxtronik)
         assert isinstance(lux._interface, LuxtronikInterface)
         assert isinstance(lux._interface._LuxtronikConfigInterface__interface, LuxtronikFakeSocketInterface)

@@ -74,4 +74,4 @@ class LuxtronikFake(LuxtronikFakeEnvironment):
                 heat pump.
         """
         heatpump = self[host]
-        return create_fake(host, safe, heatpump, version)
+        return create_fake(host, safe=safe, version=version, heatpump=heatpump)

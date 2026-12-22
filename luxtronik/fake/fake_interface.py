@@ -2,17 +2,24 @@
 """Factory functions for creating fake Luxtronik interfaces."""
 
 from luxtronik import Luxtronik, LuxtronikInterface
-from luxtronik.cfi import LuxtronikConfigInterface
-from luxtronik.shi import LuxtronikSmartHomeInterface
+from luxtronik.cfi import LuxtronikConfigInterface, LUXTRONIK_DEFAULT_CFI_PORT
+from luxtronik.shi import LuxtronikSmartHomeInterface, LUXTRONIK_DEFAULT_MODBUS_PORT, LUXTRONIK_DEFAULT_MODBUS_TIMEOUT
 from luxtronik.version import LUXTRONIK_VERSION_DETECT
 from luxtronik.fake.fake_heatpump import LuxtronikFakeHeatPump
 from luxtronik.fake.fake_modbus import LuxtronikFakeModbusInterface
 from luxtronik.fake.fake_socket import LuxtronikFakeSocketInterface
 
 
-def create_fake_cfi(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
+def create_fake_cfi(
+        host,
+        port=LUXTRONIK_DEFAULT_CFI_PORT,
+        version=LUXTRONIK_VERSION_DETECT,
+        heatpump=None
+    ):
     """
     Create a fake config interface for a host.
+    Implements the same signature as `create_socket`,
+    so that this function can be patched.
 
     Args:
         host (str): Host identifier for the fake interface.
@@ -25,16 +32,23 @@ def create_fake_cfi(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
-    fake_socket = LuxtronikFakeSocketInterface(host, 1, heatpump)
+    fake_socket = LuxtronikFakeSocketInterface(host, port, heatpump)
     interface = LuxtronikConfigInterface(fake_socket, version)
     interface.fake_data = heatpump.fake_data
     interface.fake_errors = heatpump.fake_errors.socket
     return interface
 
-
-def create_fake_shi(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
+def create_fake_shi(
+    host,
+    port=LUXTRONIK_DEFAULT_MODBUS_PORT,
+    timeout=LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
+    version=LUXTRONIK_VERSION_DETECT,
+    heatpump=None
+):
     """
     Create a fake smart home interface for a host.
+    Implements the same signature as `create_modbus`,
+    so that this function can be patched.
 
     Args:
         host (str): Host identifier for the fake interface.
@@ -47,16 +61,24 @@ def create_fake_shi(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
-    fake_modbus = LuxtronikFakeModbusInterface(host, 2, heatpump)
+    fake_modbus = LuxtronikFakeModbusInterface(host, port, heatpump)
     interface = LuxtronikSmartHomeInterface(fake_modbus, version)
     interface.fake_data = heatpump.fake_data
     interface.fake_errors = heatpump.fake_errors.modbus
     return interface
 
 
-def create_fake_lux(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
+def create_fake_lux(
+        host,
+        port_config=LUXTRONIK_DEFAULT_CFI_PORT,
+        port_shi=LUXTRONIK_DEFAULT_MODBUS_PORT,
+        version=LUXTRONIK_VERSION_DETECT,
+        heatpump=None
+):
     """
     Create a combined CFI and SHI interface for a host.
+    Implements the same signature as `LuxtronikInterface()`,
+    so that this constructor can be patched.
 
     Args:
         host (str): Host identifier for both fake transports.
@@ -69,17 +91,26 @@ def create_fake_lux(host, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
-    fake_socket = LuxtronikFakeSocketInterface(host, 1, heatpump)
-    fake_modbus = LuxtronikFakeModbusInterface(host, 2, heatpump)
+    fake_socket = LuxtronikFakeSocketInterface(host, port_config, heatpump)
+    fake_modbus = LuxtronikFakeModbusInterface(host, port_shi, heatpump)
     interface = LuxtronikInterface.with_interface(fake_socket, fake_modbus, version)
     interface.fake_data = heatpump.fake_data
     interface.fake_errors = heatpump.fake_errors
     return interface
 
 
-def create_fake(host, safe=True, heatpump=None, version=LUXTRONIK_VERSION_DETECT):
+def create_fake(
+        host,
+        port=LUXTRONIK_DEFAULT_CFI_PORT,
+        safe=True,
+        port_shi=LUXTRONIK_DEFAULT_MODBUS_PORT,
+        version=LUXTRONIK_VERSION_DETECT,
+        heatpump=None
+):
     """
     Create the high-level Luxtronik facade backed by fake interfaces.
+    Implements the same signature as `Luxtronik()`,
+    so that this constructor can be patched.
 
     Args:
         host (str): Host identifier for the fake interfaces.
@@ -93,7 +124,7 @@ def create_fake(host, safe=True, heatpump=None, version=LUXTRONIK_VERSION_DETECT
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
-    interface = create_fake_lux(host, heatpump, version)
+    interface = create_fake_lux(host, port, port_shi, version=version, heatpump=heatpump)
     lux = Luxtronik.with_interface(interface, safe)
     lux.fake_data = heatpump.fake_data
     lux.fake_errors = heatpump.fake_errors
