@@ -1,4 +1,6 @@
 
+import pytest
+
 from luxtronik.fake import (
     LuxtronikFakeRawData,
     LuxtronikFakeErrors,
@@ -15,3 +17,7 @@ class TestFakeHeatpump:
         assert heatpump.host == self.DUMMY_HOST
         assert isinstance(heatpump.fake_data, LuxtronikFakeRawData)
         assert isinstance(heatpump.fake_errors, LuxtronikFakeErrors)
+
+    def test_invalid_init(self):
+        with pytest.raises(ValueError):
+            LuxtronikFakeHeatPump(123)
