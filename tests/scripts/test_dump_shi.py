@@ -26,7 +26,7 @@ class TestDumpShi:
             "luxtronik.scripts.dump_shi.create_default_args_parser",
             return_value=Parser(),
         ), patch(
-            "luxtronik.scripts.dump_shi.create_modbus_tcp",
+            "luxtronik.scripts.dump_shi.create_modbus",
             return_value=object(),
         ), patch(
             "luxtronik.scripts.dump_shi.dump_all",
@@ -42,7 +42,7 @@ class TestDumpShi:
 
         monkeypatch.setattr(sys, "argv", ["dump_shi"])
         with patch("luxtronik.scripts.create_default_args_parser", return_value=Parser()), patch(
-            "luxtronik.shi.create_modbus_tcp",
+            "luxtronik.shi.create_modbus",
             return_value=FakeShiInterface.for_script_test(),
         ):
             runpy.run_path(dump_shi.__file__, run_name="__main__")

@@ -88,7 +88,7 @@ class TestWatchShi:
             "luxtronik.scripts.watch_shi.create_default_args_parser",
             return_value=Parser(),
         ), patch(
-            "luxtronik.scripts.watch_shi.create_modbus_tcp",
+            "luxtronik.scripts.watch_shi.create_modbus",
             return_value=object(),
         ), patch(
             "luxtronik.scripts.watch_shi.dump_repeated",
@@ -122,7 +122,7 @@ class TestWatchShi:
 
         monkeypatch.setattr(sys, "argv", ["watch_shi"])
         with patch("luxtronik.scripts.create_default_args_parser", return_value=Parser()), patch(
-            "luxtronik.shi.create_modbus_tcp",
+            "luxtronik.shi.create_modbus",
             return_value=client,
         ), patch(
             "luxtronik.scripts.update_screen.UpdateScreen",
