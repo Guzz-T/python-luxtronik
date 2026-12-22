@@ -26,18 +26,21 @@ class LuxtronikFakeBaseRawData:
 
     def set_raw(self, def_name_or_idx, values):
         """
-        Store raw register values by definition name or starting index.
+        Store raw register values by the index of a matching definition
+        or the provided starting index. The vector is extended with unavailable
+        values on non-written indices when the requested range exceeds
+        its current size.
 
         Args:
             def_name_or_idx (str | int): Definition name or register index.
             values (int | list | tuple): One value or a sequence of values.
 
-        Unknown definition names are ignored. The vector is extended with
-        unavailable values when the requested range exceeds its current size.
+        Raises:
+            ValueError: If no suitable index was found for the data to be set.
         """
         definition = self.definitions[def_name_or_idx]
         if definition is None and not isinstance(def_name_or_idx, int):
-            return
+            raise ValueError(f"Can not resolve definition or index for {def_name_or_idx}.")
         if definition is not None:
             index = definition.index
         else:
@@ -52,7 +55,8 @@ class LuxtronikFakeBaseRawData:
 
     def get_raw(self, def_name_or_idx, count=None):
         """
-        Return raw register values by definition name or starting index.
+        Return raw register values by the index of a matching definition
+        or the provided starting index.
 
         Args:
             def_name_or_idx (str | int): Definition name or register index.
@@ -60,12 +64,14 @@ class LuxtronikFakeBaseRawData:
                 definition count, or one value for a raw register index.
 
         Returns:
-            list | None: Register values padded with None when unavailable,
-                or None when a definition name is unknown.
+            list: Register values padded with None when unavailable.
+
+        Raises:
+            ValueError: If no suitable index was found for the data to be retrieved.
         """
         definition = self.definitions[def_name_or_idx]
         if definition is None and not isinstance(def_name_or_idx, int):
-            return None
+            raise ValueError(f"Can not resolve definition or index for {def_name_or_idx}.")
         if definition is not None:
             index = definition.index
         else:
@@ -87,14 +93,16 @@ class LuxtronikFakeBaseRawData:
             def_name_or_idx (str | int): Definition name or definition index.
             user_value: Value in the field's user-facing representation.
 
-        Unknown definitions and values that cannot be converted are ignored.
+        Raises:
+            ValueError: If no suitable index was found for the data to be set,
+                or the value could not be converted into its raw data format.
         """
         definition = self.definitions[def_name_or_idx]
         if definition is None:
-            return
+            raise ValueError(f"Can not resolve definition for {def_name_or_idx}.")
         raw = definition.field_type.to_heatpump(user_value)
         if raw is None:
-            return
+            raise ValueError(f"Cannot convert the value '{user_value}' to its raw data format.")
         values = get_raw_arr(
             definition,
             definition.field_type,
@@ -102,7 +110,7 @@ class LuxtronikFakeBaseRawData:
             self.register_bit_size,
         )
         if values is None:
-            return
+            raise ValueError(f"Cannot extract the raw value array from the fields raw data '{raw}'.")
         self.set_raw(definition.index, values)
 
     def get_user(self, def_name_or_idx):
@@ -114,11 +122,16 @@ class LuxtronikFakeBaseRawData:
 
         Returns:
             The converted field value, or None if the definition is unknown.
+
+        Raises:
+            ValueError: If no suitable index was found for the data to be retrieved.
         """
         definition = self.definitions[def_name_or_idx]
         if definition is None:
-            return None
+            raise ValueError(f"Can not resolve definition for {def_name_or_idx}.")
+        # This should never fail
         values = self.get_raw(definition.index, definition.count)
+        # None is a valid response
         raw = extract_raw_value(
             definition,
             definition.field_type,
@@ -126,6 +139,7 @@ class LuxtronikFakeBaseRawData:
             self.register_bit_size,
             0
         )
+        # None is still a valid response
         user_value = definition.field_type.from_heatpump(raw)
         return user_value
 

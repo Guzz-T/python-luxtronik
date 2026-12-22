@@ -10,7 +10,11 @@ from luxtronik.cfi import LuxtronikSocketInterface
 
 
 class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
-    """Socket transport that serves CFI data from a fake heat pump."""
+    """
+    Socket transport that serves CFI data from a fake heat pump.
+
+    It should behave exactly like the original LuxtronikSocketInterface.
+    """
 
     def __init__(self, host, port, heatpump):
         """
