@@ -7,7 +7,7 @@ Script to debug the smart home interface of a Luxtronik controller
 
 import logging
 
-from luxtronik.shi import create_modbus, LUXTRONIK_DEFAULT_MODBUS_PORT
+from luxtronik.shi import create_shi_via_modbus, LUXTRONIK_DEFAULT_MODBUS_PORT
 from luxtronik.scripts import (
     create_default_args_parser,
     get_port_from_ip_string,
@@ -37,7 +37,7 @@ def debug_shi():
     port = get_port_from_ip_string(args, LUXTRONIK_DEFAULT_MODBUS_PORT)
     cmd = args.cmd.lower().replace("_", "-").strip()
 
-    client = create_modbus(args.ip, port)
+    client = create_shi_via_modbus(args.ip, port)
 
     if cmd == SUPPORTED_CMDS[0]:
         print(f"Write {args.value} to SHI holding {args.target} of {args.ip}:{port}")

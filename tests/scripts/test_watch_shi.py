@@ -3,7 +3,7 @@ import runpy
 
 from luxtronik.scripts.watch_shi import dump_all, dump_repeated
 import luxtronik.scripts.watch_shi as watch_shi
-from luxtronik.shi import create_modbus
+from luxtronik.shi import create_shi_via_modbus
 from luxtronik.fake import LuxtronikFake, create_fake_shi
 from tests.fake import FakeScreen
 from tests.scripts.common import FakeParser, prepare
@@ -44,7 +44,7 @@ class TestWatchShi:
 
     def test_dump_repeated_stops_on_quit(self, monkeypatch):
         LuxtronikFake.patch_local(monkeypatch)
-        client = create_modbus("host", 0)
+        client = create_shi_via_modbus("host", 0)
 
         monkeypatch.setattr(watch_shi, "UpdateScreen", FakeScreen)
         FakeScreen.num_calls = 0
@@ -55,7 +55,7 @@ class TestWatchShi:
 
     def test_dump_repeated_iteration(self, monkeypatch):
         LuxtronikFake.patch_local(monkeypatch)
-        client = create_modbus("host", 0)
+        client = create_shi_via_modbus("host", 0)
 
         monkeypatch.setattr(watch_shi, "UpdateScreen", FakeScreen)
         FakeScreen.num_calls = 0
@@ -91,7 +91,7 @@ class TestWatchShi:
             FakeScreen
         )
         monkeypatch.setattr(
-            "luxtronik.shi.create_modbus",
+            "luxtronik.shi.create_shi_via_modbus",
             lambda host, port: create_fake_shi(host, port),
         )
 

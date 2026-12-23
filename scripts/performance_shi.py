@@ -9,7 +9,7 @@ import time
 from luxtronik.scripts import (
     create_default_args_parser
 )
-from luxtronik.shi import create_modbus
+from luxtronik.shi import create_shi_via_modbus
 from luxtronik.shi.constants import LUXTRONIK_DEFAULT_MODBUS_PORT
 from luxtronik.shi.common import LuxtronikSmartHomeReadInputsTelegram
 
@@ -40,7 +40,7 @@ def performance_shi():
     args = parser.parse_args()
     print(f"Measure SHI performance of {args.ip}:{args.port}")
 
-    shi = create_modbus(args.ip, args.port)
+    shi = create_shi_via_modbus(args.ip, args.port)
     client = shi._interface
     num_inputs = len(shi.inputs)
 

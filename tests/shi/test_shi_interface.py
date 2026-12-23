@@ -28,7 +28,7 @@ from luxtronik.shi import (
     Inputs,
     LuxtronikSmartHomeData,
     LuxtronikSmartHomeInterface,
-    create_modbus,
+    create_shi_via_modbus,
 )
 from tests.fake import FakeModbus
 
@@ -1405,34 +1405,34 @@ class TestLuxtronikSmartHomeInterface:
             assert f.name in definitions
             assert f.name in interface.inputs
 
-    def test_create_modbus(self):
-        interface = create_modbus('host', version=None)
+    def test_create_shi_via_modbus(self):
+        interface = create_shi_via_modbus('host', version=None)
         assert interface.version is VER_IGNORE
         self.check_definitions(interface)
 
-        interface = create_modbus('host', version=1)
+        interface = create_shi_via_modbus('host', version=1)
         assert interface.version is VER_IGNORE
         self.check_definitions(interface)
 
-        interface = create_modbus('host', version="1.2.3")
+        interface = create_shi_via_modbus('host', version="1.2.3")
         assert interface.version == (1, 2, 3, 0)
         self.check_definitions(interface)
 
-        interface = create_modbus('host', version="latest")
+        interface = create_shi_via_modbus('host', version="latest")
         assert interface.version == LUXTRONIK_LATEST_VERSION
         self.check_definitions(interface)
 
-        interface = create_modbus('host', version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
+        interface = create_shi_via_modbus('host', version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
         assert interface.version == LUXTRONIK_FIRST_VERSION_WITH_SHI
         self.check_definitions(interface)
 
-        interface = create_modbus('host')
+        interface = create_shi_via_modbus('host')
         assert interface.version == (400, 401, 402, 0)
         self.check_definitions(interface)
 
         FakeModbus.result = False
 
-        interface = create_modbus('host')
+        interface = create_shi_via_modbus('host')
         assert interface.version is VER_IGNORE
         self.check_definitions(interface)
 

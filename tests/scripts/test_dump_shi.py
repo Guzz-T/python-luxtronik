@@ -51,7 +51,7 @@ class TestDumpShi:
             lambda *a, **kw: FakeParser(args),
         )
         monkeypatch.setattr(
-            "luxtronik.shi.create_modbus",
+            "luxtronik.shi.create_shi_via_modbus",
             lambda host, port: create_fake_shi(host, port),
         )
         runpy.run_path(dump_shi.__file__, run_name="__main__")

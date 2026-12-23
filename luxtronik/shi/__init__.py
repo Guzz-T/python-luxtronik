@@ -23,7 +23,7 @@ LOGGER = logging.getLogger(__name__)
 # Factory methods
 ###############################################################################
 
-def create_modbus_tcp(
+def create_shi_via_modbus_tcp(
     host,
     port=LUXTRONIK_DEFAULT_MODBUS_PORT,
     timeout=LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
@@ -61,4 +61,4 @@ def create_modbus_tcp(
 
 # As long as there is no real Modbus implementation or connection,
 # we can use a shorter name here
-create_modbus = create_modbus_tcp
+create_shi_via_modbus = create_shi_via_modbus_tcp
