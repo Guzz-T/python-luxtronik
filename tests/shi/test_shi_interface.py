@@ -470,6 +470,24 @@ class TestLuxtronikSmartHomeInterface:
         assert field.raw == []
         assert field.write_pending is True
 
+        # supported valid write with list
+        field.raw = [10]
+        field.write_pending = True
+        valid = self.interface._prepare_write_field(definition, field, False, None)
+        assert valid
+        assert field.raw == [10]
+        assert field.write_pending is True
+
+        # insufficient data
+        definition._count = 2
+        field.raw = [10]
+        field.write_pending = True
+        valid = self.interface._prepare_write_field(definition, field, False, None)
+        assert not valid
+        assert field.raw == [10]
+        assert field.write_pending is True
+        definition._count = 1
+
         definition = HOLDINGS_DEFINITIONS[3]
         field = definition.create_field()
         field.raw = 1
@@ -1332,7 +1350,7 @@ class TestLuxtronikSmartHomeInterface:
         assert interface._blocks_list[3][0][0].field.name == 'unknown_holding_4'
         assert not interface._blocks_list[3][0][0].field.writeable
 
-        # add not existing write (success)
+        # add not existing write (fail)
         field = interface.collect_holding_for_write('unknown_bar_4', 17, True)
         assert field is None
         assert len(interface._blocks_list) == 4

@@ -1,7 +1,8 @@
 
+import pytest
 
 from luxtronik.cfi.constants import LUXTRONIK_DEFAULT_CFI_PORT
-from luxtronik.cfi import CALCULATIONS_DEFINITIONS, create_cfi_via_socket
+from luxtronik.cfi import CALCULATIONS_DEFINITIONS
 from luxtronik import (
   Parameters,
   Calculations,
@@ -9,7 +10,7 @@ from luxtronik import (
   LuxtronikConfigData,
   LuxtronikConfigInterface,
 )
-from luxtronik.version import VER_IGNORE
+from luxtronik.version import VER_IGNORE, VersionRequirements
 from tests.fake import FakeSocketInterface
 
 class TestLuxtronikConfigData:
@@ -50,11 +51,6 @@ class TestLuxtronikConfigInterface:
         sock = FakeSocketInterface(host, port)
         interface = LuxtronikConfigInterface(sock, version)
         return interface
-
-    def test_write_rejects_non_parameters(self):
-        interface = self.create_interface("host", 1234)
-
-        assert interface._write(object()) is False
 
     def test_auto_detect(self, monkeypatch):
         detected_version = (1, 2, 3, 4)
@@ -101,7 +97,7 @@ class TestLuxtronikConfigInterface:
         interface = self.create_interface("host")
         supplied_data = LuxtronikConfigData.empty()
 
-        read_data = interface.write_and_read(Parameters.empty(), supplied_data)
+        read_data = interface.write_and_read(LuxtronikConfigData.empty(), supplied_data)
         assert read_data is supplied_data
 
     def test_read_returns_data(self):
@@ -118,7 +114,7 @@ class TestLuxtronikConfigInterface:
     def test_write_and_read_returns_data(self, monkeypatch):
         interface = self.create_interface("host")
 
-        write_data = Parameters.empty()
+        write_data = LuxtronikConfigData.empty()
         read_data = interface.write_and_read(write_data)
         assert isinstance(read_data, LuxtronikConfigData)
         assert read_data is not write_data
@@ -147,7 +143,7 @@ class TestLuxtronikConfigInterface:
         assert field.raw == 1
 
     def test_parse(self):
-        lux = create_cfi_via_socket('host', 3456, None)
+        lux = self.create_interface('host', 3456, None)
         parameters = Parameters()
         calculations = Calculations()
         visibilities = Visibilities()
@@ -205,3 +201,78 @@ class TestLuxtronikConfigInterface:
             #if definition.index > n:
             #    assert field.raw is None # no update
             assert not field.write_pending
+
+    def test_read_parameters_reject_other_types(self):
+        lux = self.create_interface('host', 3456, None)
+
+        with pytest.raises(ValueError):
+            lux.read_parameters(object())
+
+    def test_write_parameters_reject_other_types(self):
+        lux = self.create_interface('host', 3456, None)
+
+        with pytest.raises(ValueError):
+            lux.write_parameters(object())
+
+    def test_write_parameter_reject_other_types(self):
+        lux = self.create_interface('host', 3456, None)
+
+        with pytest.raises(ValueError):
+            lux.write_parameter(object())
+
+    def test_read_calculations_reject_other_types(self):
+        lux = self.create_interface('host', 3456, None)
+
+        with pytest.raises(ValueError):
+            lux.read_calculations(object())
+
+    def test_read_visibilities_reject_other_types(self):
+        lux = self.create_interface('host', 3456, None)
+
+        with pytest.raises(ValueError):
+            lux.read_visibilities(object())
+
+    def test_read_reject_other_types(self):
+        lux = self.create_interface('host', 3456, None)
+
+        with pytest.raises(ValueError):
+            lux.read(object())
+
+    def test_write_reject_other_types(self):
+        lux = self.create_interface('host', 3456, None)
+
+        with pytest.raises(ValueError):
+            lux.write(object())
+
+    def test_write_and_read_reject_other_types(self):
+        lux = self.create_interface('host', 3456, None)
+
+        with pytest.raises(ValueError):
+            lux.write_and_read(object())
+
+        data = LuxtronikConfigData()
+        with pytest.raises(ValueError):
+            lux.write_and_read(data, object())
+
+    def test_write_error_on_version_mismatch(self, monkeypatch):
+        lux = self.create_interface('host', 3456, None)
+        p = Parameters()
+        p[11] = 11.0
+
+        monkeypatch.setattr(
+            VersionRequirements,
+            "matches",
+            lambda self, version: False
+        )
+
+        with pytest.raises(ValueError):
+            lux.write_parameters(p)
+
+    def test_write_error_on_non_safe(self):
+        lux = self.create_interface('host', 3456, None)
+        p = Parameters()
+        p[84] = 12.0 # Celsius / non-writeable
+        p[84].writeable = False
+
+        with pytest.raises(ValueError):
+            lux.write_parameters(p)

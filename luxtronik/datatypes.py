@@ -221,30 +221,27 @@ class Base:
         if not preserve_raw_value:
             self._raw = None
 
-    def check_for_write(self, safe=True):
+    def is_raw_valid(self):
         """
-        Return True if the field is writable and its data is valid.
-
-        Args:
-            safe (bool, Default: True): Flag for blocking write operations
-                if the field is not marked as writable
+        Return True if the field's raw value is an integer or a
+        list of integers.
 
         Returns:
-            bool: True if the value is valid and either the field is writable
-                or `safe` is False; otherwise False.
+            bool: True if the value is valid; otherwise False.
         """
-        if self.writeable or not safe:
-            # We support integers
-            if isinstance(self._raw, int):
-                return True
-            # and list of integers
-            elif isinstance(self._raw, list) and all(isinstance(value, int) for value in self._raw):
-                return True
-            else:
-                LOGGER.error(f"Value of '{self.name}' invalid!")
+        # We support integers
+        if isinstance(self._raw, int):
+            return True
+        # and list of integers
+        elif (
+            isinstance(self._raw, list)
+            and len(self._raw) > 0
+            and all(isinstance(value, int)
+                for value in self._raw)
+        ):
+            return True
         else:
-            LOGGER.warning(f"'{self.name}' not safe for writing!")
-        return False
+            return False
 
 
 class SelectionBase(Base):

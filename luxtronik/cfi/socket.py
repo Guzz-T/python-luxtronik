@@ -228,14 +228,8 @@ class LuxtronikSocketInterface:
         else:
             command, length = self._read_ints(2)
         LOGGER.debug(f"{self._info.short_desc}: Read: Read-back length {length}")
-        # TODO: Evaluate if we can read the entire data in one go instead of reading it in chunks.
         raw = self._read_bytes(length * read_size)
         return command, length, raw
-        # raw = bytearray()
-        # for _ in range(0, length):
-        #     chunk = self._read_bytes(read_size)
-        #     raw.extend(chunk)
-        # return command, length, bytes(raw)
 
 
 # Common read/write methods ###################################################

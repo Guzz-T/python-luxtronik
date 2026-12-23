@@ -473,8 +473,12 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if data is not None:
             field.value = data
 
+        # Abort if field's value is invalid
+        if not field.is_raw_valid():
+            return False
+
         # Abort if field is not writable or the value is invalid
-        if not field.check_for_write(safe):
+        if safe and not field.writeable:
             return False
 
         # Abort if insufficient data is provided
@@ -484,7 +488,6 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 f"name={definition.name}, data={field.raw}"
             )
             return False
-
         return True
 
     def _resolve_field_for_collection(self, def_field_name_or_idx, definitions):
