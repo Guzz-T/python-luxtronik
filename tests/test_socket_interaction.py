@@ -13,7 +13,7 @@ from luxtronik import (
     Calculations,
     Visibilities,
 )
-from luxtronik.cfi import create_socket
+from luxtronik.cfi import create_cfi_via_socket
 from luxtronik.cfi.socket import LuxtronikSocketInterface
 from luxtronik.collections import integrate_data
 from tests.fake import (
@@ -278,7 +278,7 @@ class TestSocketInteraction:
     def test_connect(self):
         host = "my_heatpump"
         port = 4711
-        lux = create_socket(host, port)
+        lux = create_cfi_via_socket(host, port)
 
         p = lux.read_parameters()
         assert isinstance(p, Parameters)
@@ -314,7 +314,7 @@ class TestSocketInteraction:
 
     def test_operation_errors_are_not_reported_as_connection_errors(self):
         FakeSocket.create_connection_exception = None
-        lux = create_socket("my_heatpump", 4711)
+        lux = create_cfi_via_socket("my_heatpump", 4711)
 
         def fail_operation():
             raise ValueError("operation failed")

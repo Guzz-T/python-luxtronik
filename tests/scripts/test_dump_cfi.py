@@ -51,7 +51,7 @@ class TestDumpCfi:
             lambda *a, **kw: FakeParser(args),
         )
         monkeypatch.setattr(
-            "luxtronik.cfi.create_socket",
+            "luxtronik.cfi.create_cfi_via_socket",
             lambda host, port: create_fake_cfi(host, port),
         )
 

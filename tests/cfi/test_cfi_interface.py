@@ -1,7 +1,7 @@
 
 
 from luxtronik.cfi.constants import LUXTRONIK_DEFAULT_CFI_PORT
-from luxtronik.cfi import CALCULATIONS_DEFINITIONS, create_socket
+from luxtronik.cfi import CALCULATIONS_DEFINITIONS, create_cfi_via_socket
 from luxtronik import (
   Parameters,
   Calculations,
@@ -147,7 +147,7 @@ class TestLuxtronikConfigInterface:
         assert field.raw == 1
 
     def test_parse(self):
-        lux = create_socket('host', 3456, None)
+        lux = create_cfi_via_socket('host', 3456, None)
         parameters = Parameters()
         calculations = Calculations()
         visibilities = Visibilities()

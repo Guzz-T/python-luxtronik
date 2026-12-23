@@ -23,7 +23,7 @@ LOGGER = logging.getLogger(__name__)
 # Factory methods
 ###############################################################################
 
-def create_socket(
+def create_cfi_via_socket(
     host,
     port=LUXTRONIK_DEFAULT_CFI_PORT,
     version=LUXTRONIK_VERSION_DETECT
