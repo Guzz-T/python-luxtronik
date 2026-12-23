@@ -6,6 +6,7 @@ import socket
 import struct
 
 from luxtronik.common import get_host_lock
+from luxtronik.exceptions import LuxConnectionError, LuxDataTransferError
 from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.cfi.constants import (
     LUXTRONIK_DEFAULT_CFI_PORT,
@@ -95,80 +96,53 @@ class LuxtronikSocketInterface:
         Create a socket connection. Can be called in a nested manner,
         but must always be used in conjunction with `_disconnect`.
 
-        Returns:
-            bool: True if connected or already connected
+        Raises:
+            LuxError: If the connection fails to be established.
         """
         if self._socket is not None:
             self._connection_counter += 1
-            return True
+            return
         self._connection_counter = 0
 
         try:
             self._socket = socket.create_connection((self._host, self._port))
-        except socket.gaierror as e:
-            LOGGER.error(
-                f"{self._info.long_desc}: Failed to connect to Luxtronik heat pump. "
-                f"Address-related error: {e}."
-            )
+        except OSError as error:
             self._socket = None
-            return False
-        except ConnectionRefusedError as e:
-            LOGGER.error(
-                f"{self._info.long_desc}: Failed to connect to Luxtronik heat pump. "
-                f"Connection refused: {e}."
-            )
-            self._socket = None
-            return False
-        except Exception as e:
-            LOGGER.error(
-                f"{self._info.long_desc}: Failed to connect to Luxtronik heat pump. "
-                f"Unknown error: {e}."
-            )
-            self._socket = None
-            return False
+            raise LuxConnectionError(self._info.short_desc, "Failed to connect.") from error
+
+        if self._socket is None:
+            raise LuxConnectionError(self._info.short_desc, "Socket connection is not available.")
 
         self._connection_counter = 1
         LOGGER.info(f"{self._info.short_desc}: Connected to the CFI of the Luxtronik heat pump.")
-        return True
 
     def _disconnect(self):
         """
         Clear the stored socket reference. Can be called in a nested manner,
         but must always be used in conjunction with `_connect`.
 
-        Returns:
-            bool: True if disconnected or still connected
+        Raises:
+            LuxError: If the disconnection fails.
         """
         if self._connection_counter > 1:
             self._connection_counter -= 1
-            return True
+            return
 
         sock = self._socket
         self._socket = None
         self._connection_counter = 0
 
         if sock is None:
-            return True
+            return
 
         try:
             sock.close()
-        except OSError as e:
-            LOGGER.error(
-                f"{self._info.short_desc}: Failed to close the CFI socket. "
-                f"OSError: {e}."
-            )
-            return False
-        except Exception as e:
-            LOGGER.error(
-                f"{self._info.long_desc}: Failed to close the CFI socket. "
-                f"Unknown error: {e}."
-            )
-            return False
+        except OSError as error:
+            raise LuxConnectionError(self._info.short_desc, "Failed to disconnect.") from error
         finally:
             sock = False
 
         LOGGER.info(f"{self._info.short_desc}: Disconnected from the CFI of the Luxtronik heat pump.")
-        return True
 
 
 # Low-level methods ###########################################################
@@ -198,7 +172,10 @@ class LuxtronikSocketInterface:
     def _send_bytes(self, data: bytes):
         """Send all bytes and report whether the socket operation succeeded."""
         LOGGER.debug(f"{self._info.short_desc}: Sending {len(data)} byte(s) = {data}.")
-        self._socket.sendall(data)
+        try:
+            self._socket.sendall(data)
+        except OSError as error:
+            raise LuxDataTransferError(self._info.short_desc, "Failed to send request header.") from error
 
     def _read_bytes(self, count: int) -> bytes:
         """Read exactly `count` bytes and return them."""
@@ -207,10 +184,13 @@ class LuxtronikSocketInterface:
         while len(total_reading) < count:
             missing = count - len(total_reading)
 
-            reading = self._socket.recv(missing)
+            try:
+                reading = self._socket.recv(missing)
+            except OSError as error:
+                raise LuxDataTransferError(self._info.short_desc, "Failed to receive data.") from error
+
             if not reading:
-                LOGGER.error(f"{self._info.short_desc}: Connection died.")
-                raise ConnectionError(f"{self._info.short_desc}: Connection died.")
+                raise LuxConnectionError(self._info.short_desc, "Connection closed by remote peer.")
 
             diff = len(reading) - missing
             if diff > 0:
@@ -273,38 +253,15 @@ class LuxtronikSocketInterface:
         Returns:
             The operation result.
 
-        Socket and operation failures are logged and return None.
+        Raises:
+            LuxError: If any operation has failed.
         """
         with self._lock:
             try:
-                if not self._connect():
-                    return None
-
-                result = func(*args, **kwargs)
-            except socket.timeout as e:
-                LOGGER.error(
-                    f"{self._info.long_desc}: Socket operation with Luxtronik heat pump "
-                    f"timed out: {e}."
-                )
-                result = None
-            except OSError as e:
-                LOGGER.error(
-                    f"{self._info.long_desc}: Socket operation with Luxtronik heat pump "
-                    f"failed: {e}."
-                )
-                result = None
-            except Exception as e:
-                LOGGER.error(
-                    f"{self._info.long_desc}: Socket operation with Luxtronik heat pump "
-                    f"failed. Unknown exception: {e}."
-                )
-                result = None
-
+                self._connect()
+                return func(*args, **kwargs)
             finally:
-                disconnected = self._disconnect()
-            if not disconnected:
-                return None
-            return result
+                self._disconnect()
 
     def write_raw(self, cmd: int, index: int, value: int):
         """
@@ -315,39 +272,34 @@ class LuxtronikSocketInterface:
             index: Parameter index to write.
             value: Signed integer value to write.
 
-        Returns:
-            bool: True if the controller response matched the requested command
-                and index, otherwise False.
+        Raises:
+            ValueError: If an argument is invalid or the command is unsupported.
+            LuxError: If any operation has failed.
         """
         if not isinstance(cmd, int):
-            return False
+            raise ValueError(f"{self._info.short_desc}: Write: Command '{cmd}' invalid! Must be an integer.")
         if not isinstance(index, int):
-            LOGGER.error(
-                f"{self._info.short_desc}: Write: Index '{index}' invalid! Must be an integer."
-            )
-            return False
+            raise ValueError(f"{self._info.short_desc}: Write: Index '{index}' invalid! Must be an integer.")
         if not isinstance(value, int):
-            LOGGER.error(
-                f"{self._info.short_desc}: Write: Value '{value}' invalid! Must be an integer."
-            )
-            return False
+            raise ValueError(f"{self._info.short_desc}: Write: Value '{value}' invalid! Must be an integer.")
 
         to_bytes_cb = self.conv_to_byte_map.get(cmd, None)
 
         if to_bytes_cb is None:
-            LOGGER.error(
-                f"{self._info.short_desc}: Write: Command '{cmd}' invalid! Command not supported."
-            )
-            return False
+            raise ValueError(f"{self._info.short_desc}: Write: Command '{cmd}' invalid! Command not supported.")
 
         LOGGER.info(f"{self._info.short_desc}: Write: Cmd '{cmd}' Index '{index}' set to '{value}'")
         data = self._ints_to_bytes(cmd, index) + to_bytes_cb(self, value)
 
-        response = self.with_lock_and_connect(self._do_write, data)
-        if response is None:
-            return False
-        command, idx = response
-        return (command == cmd) and (index == idx)
+        command, idx = self.with_lock_and_connect(self._do_write, data)
+
+        if command != cmd:
+            raise LuxDataTransferError(self._info.short_desc,
+                f"{self._info.short_desc}: Write: Read-back command {command} differs from sent {cmd}.")
+
+        if index != idx:
+            raise LuxDataTransferError(self._info.short_desc,
+                f"{self._info.short_desc}: Write: Read-back index {index} differs from sent {idx}.")
 
 
     def read_raw(self, cmd, index=0):
@@ -361,28 +313,35 @@ class LuxtronikSocketInterface:
         Returns:
             The decoded register values. Values are integers
             for parameter/calculation reads and one-byte values for visibility reads.
+
+        Raises:
+            ValueError: If `cmd` or `index` is not an integer, the command is
+                unsupported, or the index is non-zero.
+            LuxError: If any operation has failed.
         """
         if not isinstance(cmd, int):
-            raise ValueError(f"Read: Command '{cmd}' invalid! Must be an integer.")
+            raise ValueError(f"{self._info.short_desc}: Read: Command '{cmd}' invalid! Must be an integer.")
         if not isinstance(index, int):
-            raise ValueError(f"Read: Index '{index}' invalid! Must be an integer.")
+            raise ValueError(f"{self._info.short_desc}: Read: Index '{index}' invalid! Must be an integer.")
         if index != 0:
-            raise ValueError(f"Read: Index '{index}' invalid! Currently only 0 is supported.")
+            raise ValueError(f"{self._info.short_desc}: Read: Index '{index}' invalid! Currently only 0 is supported.")
 
         from_bytes_cb = self.conv_from_byte_map.get(cmd, None)
         has_status = self.has_status_map.get(cmd, None)
         read_size = self.read_size_map.get(cmd, None)
 
         if from_bytes_cb is None or has_status is None or read_size is None:
-            raise ValueError(f"Read: Command '{cmd}' invalid! Command not supported.")
+            raise ValueError(f"{self._info.short_desc}: Read: Command '{cmd}' invalid! Command not supported.")
 
         LOGGER.info(f"{self._info.short_desc}: Read: Cmd '{cmd}' Index '{index}'")
         request_data = self._ints_to_bytes(cmd, index)
 
-        response = self.with_lock_and_connect(self._do_read, request_data, has_status, read_size)
-        if response is None:
-            return []
-        _, length, raw = response
+        command, length, raw = self.with_lock_and_connect(self._do_read, request_data, has_status, read_size)
+
+        if command != cmd:
+            raise LuxDataTransferError(self._info.short_desc,
+                f"{self._info.short_desc}: Read: Read-back command {command} differs from sent {cmd}.")
+
         LOGGER.info(f"{self._info.short_desc}: Read {length} register(s)")
 
         data = from_bytes_cb(self, raw)

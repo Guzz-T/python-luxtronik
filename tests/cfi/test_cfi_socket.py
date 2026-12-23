@@ -4,6 +4,7 @@
 import pytest
 import socket
 
+from luxtronik.exceptions import LuxError, LuxConnectionError
 from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.cfi.socket import (
     LUXTRONIK_CALCULATIONS_READ,
@@ -70,11 +71,24 @@ class TestLuxtronikSocketInterface:
 
     def test_connect_with_already_connected_socket(self):
         interface = LuxtronikSocketInterface("host", 1234)
-        interface._socket = self.MockSocket()  # Simulate an already connected socket
-        result = interface._connect()
-        assert result is True
-        assert isinstance(interface._socket, self.MockSocket)
-        assert interface._connection_counter == 1
+        mock = self.MockSocket()
+        interface._socket = mock  # Simulate an already connected socket
+        interface._connection_counter = 1
+        interface._connect()
+        assert interface._socket is mock
+        assert interface._connection_counter == 2
+
+    def test_connect_without_socket(self, monkeypatch):
+        interface = LuxtronikSocketInterface("host", 1234)
+
+        def mock_create_connection(address):
+            return None
+        monkeypatch.setattr("socket.create_connection", mock_create_connection)
+
+        with pytest.raises(LuxError):
+            interface._connect()
+        assert interface._socket is None
+        assert interface._connection_counter == 0
 
     def test_connect_with_connection_error(self, monkeypatch):
         interface = LuxtronikSocketInterface("host", 1234)
@@ -83,8 +97,8 @@ class TestLuxtronikSocketInterface:
             raise ConnectionError("Simulated connection error")
         monkeypatch.setattr("socket.create_connection", mock_create_connection)
 
-        result = interface._connect()
-        assert result is False
+        with pytest.raises(LuxError):
+            interface._connect()
         assert interface._socket is None
         assert interface._connection_counter == 0
 
@@ -95,8 +109,8 @@ class TestLuxtronikSocketInterface:
             raise ConnectionRefusedError("Simulated connection refused error")
         monkeypatch.setattr("socket.create_connection", mock_create_connection)
 
-        result = interface._connect()
-        assert result is False
+        with pytest.raises(LuxError):
+            interface._connect()
         assert interface._socket is None
         assert interface._connection_counter == 0
 
@@ -107,8 +121,8 @@ class TestLuxtronikSocketInterface:
             raise socket.gaierror("Simulated gaia error")
         monkeypatch.setattr("socket.create_connection", mock_create_connection)
 
-        result = interface._connect()
-        assert result is False
+        with pytest.raises(LuxError):
+            interface._connect()
         assert interface._socket is None
         assert interface._connection_counter == 0
 
@@ -119,8 +133,8 @@ class TestLuxtronikSocketInterface:
             raise ValueError("Simulated unknown error")
         monkeypatch.setattr("socket.create_connection", mock_create_connection)
 
-        result = interface._connect()
-        assert result is False
+        with pytest.raises(ValueError):
+            interface._connect()
         assert interface._socket is None
         assert interface._connection_counter == 0
 
@@ -131,8 +145,7 @@ class TestLuxtronikSocketInterface:
             return self.MockSocket()  # Simulate a successful connection
         monkeypatch.setattr("socket.create_connection", mock_create_connection)
 
-        result = interface._connect()
-        assert result is True
+        assert interface._connect() is None
         assert isinstance(interface._socket, self.MockSocket)
         assert interface._connection_counter == 1
 
@@ -141,24 +154,30 @@ class TestLuxtronikSocketInterface:
         interface._socket = "dummy"
         interface._connection_counter = 2
 
-        result = interface._connect()
-        assert result is True
+        assert interface._connect() is None
         assert interface._socket == "dummy" # should not be touched
         assert interface._connection_counter == 3
 
     def test_disconnect_with_already_disconnected_socket(self):
         interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = None  # Simulate an already disconnected socket
-        result = interface._disconnect()
-        assert result is True
+        assert interface._disconnect() is None
         assert interface._socket is None
         assert interface._connection_counter == 0
+
+    def test_disconnect_with_multiple_connected_socket(self):
+        interface = LuxtronikSocketInterface("host", 1234)
+        mock = self.MockSocket()
+        interface._socket = mock  # Simulate an multiple connected socket
+        interface._connection_counter = 2
+        assert interface._disconnect() is None
+        assert interface._socket is mock # should not be touched
+        assert interface._connection_counter == 1
 
     def test_disconnect_with_connected_socket(self):
         interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
-        result = interface._disconnect()
-        assert result is True
+        assert interface._disconnect() is None
         assert interface._socket is None
         assert interface._connection_counter == 0
 
@@ -170,8 +189,8 @@ class TestLuxtronikSocketInterface:
             raise ConnectionError("Simulated connection error")
         monkeypatch.setattr(interface._socket, "close", mock_close)
 
-        result = interface._disconnect()
-        assert result is False
+        with pytest.raises(LuxError):
+            interface._disconnect()
         assert interface._socket is None
         assert interface._connection_counter == 0
 
@@ -183,8 +202,8 @@ class TestLuxtronikSocketInterface:
             raise ValueError("Unknown connection error")
         monkeypatch.setattr(interface._socket, "close", mock_close)
 
-        result = interface._disconnect()
-        assert result is False
+        with pytest.raises(ValueError):
+            interface._disconnect()
         assert interface._socket is None
         assert interface._connection_counter == 0
 
@@ -215,6 +234,17 @@ class TestLuxtronikSocketInterface:
         result_chars = interface._bytes_to_chars(data)
         assert result_chars == chars
 
+    def test_send_bytes_error(self, monkeypatch):
+        interface = LuxtronikSocketInterface("host", 1234)
+        interface._socket = self.MockSocket()
+        sent_data = b"test data"
+        def mock_sendall(data):
+            raise socket.timeout("Timeout")
+        monkeypatch.setattr(interface._socket, "sendall", mock_sendall, raising=False)
+
+        with pytest.raises(LuxError):
+            interface._send_bytes(sent_data)
+
     def test_send_bytes_and_read_bytes(self, monkeypatch):
         interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()
@@ -243,7 +273,7 @@ class TestLuxtronikSocketInterface:
         def mock_recv(count):
             self.idx
             if data[self.idx][0] is False:
-                return None
+                raise ConnectionError("Simulated connection error")
             r = data[self.idx][1]  # Simulate sending data without error
             self.idx += 1
             return r
@@ -253,7 +283,7 @@ class TestLuxtronikSocketInterface:
             received = interface._read_bytes(8)
             assert received == received_data
         else:
-            with pytest.raises(ConnectionError):
+            with pytest.raises(LuxError):
                 received = interface._read_bytes(8)
                 assert received is None
 
@@ -275,7 +305,7 @@ class TestLuxtronikSocketInterface:
 
     def test_with_lock_and_connect(self, monkeypatch):
         interface = LuxtronikSocketInterface("host", 1234)
-        monkeypatch.setattr(interface, "_connect", lambda: True, raising=False)
+        monkeypatch.setattr(interface, "_connect", lambda: None, raising=False)
 
         # Simulate a successful connection
         def my_func(x):
@@ -289,77 +319,82 @@ class TestLuxtronikSocketInterface:
         def my_func_with_exception(x):
             raise ValueError("Simulated error")
         interface._socket = self.MockSocket()
-        result = interface.with_lock_and_connect(my_func_with_exception, 3)
-        assert result is None
+        with pytest.raises(ValueError):
+            result = interface.with_lock_and_connect(my_func_with_exception, 3)
         assert interface._socket is None
 
         def gaierror():
             raise socket.gaierror("gaierror")
         interface._socket = self.MockSocket()
-        result = interface.with_lock_and_connect(gaierror)
-        assert result is None
+        with pytest.raises(OSError):
+            interface.with_lock_and_connect(gaierror)
         assert interface._socket is None
 
         def RefusedError():
             raise ConnectionRefusedError("RefusedError")
         interface._socket = self.MockSocket()
-        result = interface.with_lock_and_connect(RefusedError)
-        assert result is None
+        with pytest.raises(OSError):
+            interface.with_lock_and_connect(RefusedError)
         assert interface._socket is None
 
         def ExceptionFunc():
             raise Exception("Exception")
         interface._socket = self.MockSocket()
-        result = interface.with_lock_and_connect(ExceptionFunc)
-        assert result is None
+        with pytest.raises(Exception):
+            interface.with_lock_and_connect(ExceptionFunc)
         assert interface._socket is None
 
         def timeoutFunc():
             raise socket.timeout("timed out")
         interface._socket = self.MockSocket()
-        result = interface.with_lock_and_connect(timeoutFunc)
-        assert result is None
+        with pytest.raises(OSError):
+            interface.with_lock_and_connect(timeoutFunc)
         assert interface._socket is None
 
-        def OSError():
+        def OSErrorFunc():
             raise OSError("OSError")
         interface._socket = self.MockSocket()
-        result = interface.with_lock_and_connect(OSError)
-        assert result is None
+        with pytest.raises(OSError):
+            interface.with_lock_and_connect(OSErrorFunc)
         assert interface._socket is None
 
         # At least, with connect=False
         # Simulate a failed connection
-        monkeypatch.setattr(interface, "_connect", lambda: False, raising=False)
+        def OSErrorFunc():
+            raise OSError("OSError")
         interface._socket = self.MockSocket()
-        result = interface.with_lock_and_connect(my_func, 3)
-        assert result is None
+        monkeypatch.setattr(interface, "_connect", OSErrorFunc, raising=False)
+        with pytest.raises(OSError):
+            interface.with_lock_and_connect(my_func, 3)
         assert interface._socket is None
 
     def test_with_lock_and_connect_disconnect_failure(self, monkeypatch):
         interface = LuxtronikSocketInterface("host", 1234)
-        monkeypatch.setattr(interface, "_connect", lambda: True, raising=False)
-        monkeypatch.setattr(interface, "_disconnect", lambda: False, raising=False)
+        def OSErrorFunc():
+            raise OSError("OSError")
+        monkeypatch.setattr(interface, "_connect", lambda: None, raising=False)
+        monkeypatch.setattr(interface, "_disconnect", OSErrorFunc, raising=False)
 
         def my_func(x):
             return x * 2
-        interface._socket = self.MockSocket()
-        result = interface.with_lock_and_connect(my_func, 3)
-        assert result is None
-        assert isinstance(interface._socket, self.MockSocket) # not touched
+        mock = self.MockSocket()
+        interface._socket = mock
+        with pytest.raises(OSError):
+            interface.with_lock_and_connect(my_func, 3)
+        assert interface._socket is mock # not touched, but should never happen
 
     def test_write_raw_rejects_non_integer_arguments(self):
         interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
-        result = interface.write_raw("invalid", 1, 1)
-        assert result is False
+        with pytest.raises(ValueError):
+            interface.write_raw("invalid", 1, 1)
 
-        result = interface.write_raw(1, "invalid", 1)
-        assert result is False
+        with pytest.raises(ValueError):
+            interface.write_raw(1, "invalid", 1)
 
-        result = interface.write_raw(1, 1, "invalid")
-        assert result is False
+        with pytest.raises(ValueError):
+            interface.write_raw(1, 1, "invalid")
 
     def test_write_raw_not_supported_command(self):
         interface = LuxtronikSocketInterface("host", 1234)
@@ -368,32 +403,33 @@ class TestLuxtronikSocketInterface:
         # Simulate unsupported command by not having the command in the conversion maps
         orig_conv = interface.conv_to_byte_map
         interface.conv_to_byte_map = {}
-        result = interface.write_raw(LUXTRONIK_PARAMETERS_WRITE, 1, 1)
-        assert result is False
+        with pytest.raises(ValueError):
+            interface.write_raw(LUXTRONIK_PARAMETERS_WRITE, 1, 1)
         interface.conv_to_byte_map = orig_conv
 
     def test_write_raw_connection_exception(self, monkeypatch):
         interface = LuxtronikSocketInterface("host", 1234)
-        monkeypatch.setattr(interface, "with_lock_and_connect", lambda func, *args, **kwargs: None, raising=False)
+        def LuxErr(func, *args, **kwargs):
+            raise LuxConnectionError("host", "connection error")
+        monkeypatch.setattr(interface, "with_lock_and_connect", LuxErr, raising=False)
 
-        result = interface.write_raw(LUXTRONIK_PARAMETERS_WRITE, 1, 1)
-        assert result is False
+        with pytest.raises(LuxConnectionError):
+            interface.write_raw(LUXTRONIK_PARAMETERS_WRITE, 1, 1)
 
     @pytest.mark.parametrize(
-    "send_cmd, send_idx, send_value, send_result, recv_cmd, recv_idx, recv_result",
+    "send_cmd, send_idx, send_value, raise_exc, recv_cmd, recv_idx, recv_result",
     [
-        (LUXTRONIK_PARAMETERS_WRITE, 1, 42, True,  LUXTRONIK_PARAMETERS_WRITE, 1, True),
-        (LUXTRONIK_PARAMETERS_WRITE, 2, 43, True,  LUXTRONIK_PARAMETERS_WRITE, 2, True),
-        (LUXTRONIK_PARAMETERS_WRITE, 3, 44, True,  LUXTRONIK_PARAMETERS_WRITE, 3, True),
-        # Invalid send command, should return False
+        (LUXTRONIK_PARAMETERS_WRITE, 1, 42, False, LUXTRONIK_PARAMETERS_WRITE, 1, True),
+        (LUXTRONIK_PARAMETERS_WRITE, 2, 43, False, LUXTRONIK_PARAMETERS_WRITE, 2, True),
+        (LUXTRONIK_PARAMETERS_WRITE, 3, 44, False, LUXTRONIK_PARAMETERS_WRITE, 3, True),
         (LUXTRONIK_PARAMETERS_WRITE, 4, 45, False, LUXTRONIK_PARAMETERS_WRITE, 4, True),
-        # Invalid receive command, should return False
+        # Invalid receive command, should raise an exception
         (LUXTRONIK_PARAMETERS_WRITE, 5, 46, True,  9999,                       5, False),
-        # Invalid receive index, should return False
+        # Invalid receive index, should raise an exception
         (LUXTRONIK_PARAMETERS_WRITE, 6, 47, True,  LUXTRONIK_PARAMETERS_WRITE, 0, False),
     ])
     def test_write_raw_data(self, monkeypatch, send_cmd, send_idx,
-            send_value, send_result, recv_cmd, recv_idx, recv_result):
+            send_value, raise_exc, recv_cmd, recv_idx, recv_result):
         interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
@@ -402,13 +438,16 @@ class TestLuxtronikSocketInterface:
                 return recv_cmd
             if count == 2:
                 return recv_cmd, recv_idx
-            return None
+            raise ValueError('this should not happen')
         # Simulate a successful write and read-back
         monkeypatch.setattr(interface, "_send_bytes", lambda data: None)
         monkeypatch.setattr(interface, "_read_ints", mock_read_ints)
 
-        success = interface.write_raw(send_cmd, send_idx, send_value)
-        assert success is recv_result
+        if raise_exc:
+            with pytest.raises(LuxError):
+                interface.write_raw(send_cmd, send_idx, send_value)
+        else:
+            assert interface.write_raw(send_cmd, send_idx, send_value) is None
 
     def test_read_raw_rejects_non_integer_arguments(self):
         interface = LuxtronikSocketInterface("host", 1234)
@@ -444,22 +483,20 @@ class TestLuxtronikSocketInterface:
         interface.read_size_map = orig_conv
 
     @pytest.mark.parametrize(
-    "send_cmd, send_idx, send_result, recv_cmd, recv_stat_len, recv_bytes, recv_result, recv_data",
+    "send_cmd, send_idx, raise_exc, recv_cmd, recv_stat_len, recv_bytes, recv_result, recv_data",
     [
-        (LUXTRONIK_CALCULATIONS_READ, 0, True,  LUXTRONIK_CALCULATIONS_READ, 1, bytes((0x01, 0x02, 0x03, 0x04)), True, [0x01020304]),
-        (LUXTRONIK_PARAMETERS_READ,   0, True,  LUXTRONIK_PARAMETERS_READ,   1, bytes((0x05, 0x06, 0x07, 0x08)), True, [0x05060708]),
-        (LUXTRONIK_VISIBILITIES_READ, 0, True,  LUXTRONIK_VISIBILITIES_READ, 2, b'\x05\x06',                     True, [0x05, 0x06]),
-        # Invalid send command, should return False
+        (LUXTRONIK_CALCULATIONS_READ, 0, False, LUXTRONIK_CALCULATIONS_READ, 1, bytes((0x01, 0x02, 0x03, 0x04)), True, [0x01020304]),
+        (LUXTRONIK_PARAMETERS_READ,   0, False, LUXTRONIK_PARAMETERS_READ,   1, bytes((0x05, 0x06, 0x07, 0x08)), True, [0x05060708]),
+        (LUXTRONIK_VISIBILITIES_READ, 0, False, LUXTRONIK_VISIBILITIES_READ, 2, b'\x05\x06',                     True, [0x05, 0x06]),
         (LUXTRONIK_CALCULATIONS_READ, 0, False, LUXTRONIK_CALCULATIONS_READ, 1, bytes((0x0B, 0x0C, 0x0D, 0x0E)), False, [0x0B0C0D0E]),
-        # Invalid receive command, should return False
+        # Invalid receive command, should raise an exception
         (LUXTRONIK_PARAMETERS_READ,   0, True,  9999,                        1, bytes((0x11, 0x12, 0x13, 0x14)), False, [0x11121314]),
-        # Invalid receive status / length, should return False
-        (LUXTRONIK_VISIBILITIES_READ, 0, True,  LUXTRONIK_VISIBILITIES_READ, 2, bytes(()),                       False, []),
-        (LUXTRONIK_VISIBILITIES_READ, 0, True,  LUXTRONIK_VISIBILITIES_READ, 2, b'\x01\x02',                     True,  [0x01, 0x02]),
-        (LUXTRONIK_VISIBILITIES_READ, 1, True,  LUXTRONIK_VISIBILITIES_READ, 2, b'\x03\x04',                     True,  [0x03, 0x04]),
+        (LUXTRONIK_VISIBILITIES_READ, 0, False, LUXTRONIK_VISIBILITIES_READ, 2, bytes(()),                       False, []),
+        (LUXTRONIK_VISIBILITIES_READ, 0, False, LUXTRONIK_VISIBILITIES_READ, 2, b'\x01\x02',                     True,  [0x01, 0x02]),
+        (LUXTRONIK_VISIBILITIES_READ, 1, False, LUXTRONIK_VISIBILITIES_READ, 2, b'\x03\x04',                     True,  [0x03, 0x04]),
     ])
     def test_read_raw_data(self, monkeypatch, send_cmd, send_idx,
-            send_result, recv_cmd, recv_stat_len, recv_bytes, recv_result, recv_data):
+            raise_exc, recv_cmd, recv_stat_len, recv_bytes, recv_result, recv_data):
         interface = LuxtronikSocketInterface("host", 1234)
         interface._socket = self.MockSocket()  # Simulate a connected socket
 
@@ -470,7 +507,7 @@ class TestLuxtronikSocketInterface:
                 return recv_cmd, recv_stat_len
             if count == 3:
                 return recv_cmd, recv_stat_len, recv_stat_len
-            return None
+            raise ValueError('this should not happen')
 
         self.b_idx = 0
         def mock_read_bytes(size):
@@ -478,12 +515,15 @@ class TestLuxtronikSocketInterface:
             return recv_bytes
 
         # Simulate a successful write and read-back
-        monkeypatch.setattr(interface, "_send_bytes", lambda data: send_result)
+        monkeypatch.setattr(interface, "_send_bytes", lambda data: None)
         monkeypatch.setattr(interface, "_read_ints", mock_read_ints)
         monkeypatch.setattr(interface, "_read_bytes", mock_read_bytes)
 
         if send_idx != 0:
             with pytest.raises(ValueError):
+                interface.read_raw(send_cmd, send_idx)
+        elif raise_exc:
+            with pytest.raises(LuxError):
                 interface.read_raw(send_cmd, send_idx)
         else:
             data = interface.read_raw(send_cmd, send_idx)

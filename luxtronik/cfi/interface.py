@@ -437,7 +437,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
                 f"or value '{value}' invalid!"
             )
             return False
-        return self.__interface.write_raw(cmd, index, value)
+        self.__interface.write_raw(cmd, index, value)
+        return True
 
     def _read_vector(self, vector, cmd, name):
         data = self.__interface.read_raw(cmd, 0)
