@@ -36,6 +36,9 @@ from luxtronik.shi import (
 LOGGER = logging.getLogger(__name__)
 
 
+# Also offering the old name for backward compatibility
+LuxtronikData = LuxtronikConfigData
+
 class LuxtronikAllData(LuxtronikConfigData, LuxtronikSmartHomeData):
     """
     Data vector collection for all Luxtronik data vectors.
