@@ -7,7 +7,7 @@ Script to dump all available smart home interface values of the Luxtronik contro
 
 import logging
 
-from luxtronik.shi import create_modbus, LUXTRONIK_DEFAULT_MODBUS_PORT
+from luxtronik.shi import create_shi_via_modbus, LUXTRONIK_DEFAULT_MODBUS_PORT
 from luxtronik.scripts import create_default_args_parser, dump_fields
 
 logging.disable(logging.CRITICAL)
@@ -26,7 +26,7 @@ def dump_shi():
     )
     args = parser.parse_args()
     print(f"Dump SHI of {args.ip}:{args.port}")
-    client = create_modbus(args.ip, args.port)
+    client = create_shi_via_modbus(args.ip, args.port)
     dump_all(client)
 
 

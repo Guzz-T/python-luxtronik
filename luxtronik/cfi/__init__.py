@@ -13,7 +13,7 @@ from luxtronik.cfi.calculations import CALCULATIONS_DEFINITIONS, Calculations  #
 from luxtronik.cfi.parameters import PARAMETERS_DEFINITIONS, Parameters  # noqa: F401
 from luxtronik.cfi.visibilities import VISIBILITIES_DEFINITIONS, Visibilities  # noqa: F401
 from luxtronik.cfi.socket import LuxtronikSocketInterface
-from luxtronik.cfi.interface import LuxtronikData, LuxtronikConfigInterface  # noqa: F401
+from luxtronik.cfi.interface import LuxtronikConfigData, LuxtronikConfigInterface  # noqa: F401
 
 
 LOGGER = logging.getLogger(__name__)
@@ -23,7 +23,7 @@ LOGGER = logging.getLogger(__name__)
 # Factory methods
 ###############################################################################
 
-def create_socket(
+def create_cfi_via_socket(
     host,
     port=LUXTRONIK_DEFAULT_CFI_PORT,
     version=LUXTRONIK_VERSION_DETECT

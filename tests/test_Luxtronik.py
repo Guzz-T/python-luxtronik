@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from luxtronik.shi.interface import LuxtronikSmartHomeData
 from luxtronik import (
-    LuxtronikData,
+    LuxtronikConfigData,
     Parameters,
     Holdings,
     LuxtronikAllData,
@@ -116,7 +116,7 @@ class TestLuxtronik:
         assert FakeConfigInterface.write_counter == 2
         assert FakeShiInterface.write_counter == 2
 
-        a = LuxtronikData()
+        a = LuxtronikConfigData()
         result = lux.write(a)
         assert result is True
         assert FakeConfigInterface.write_counter == 3

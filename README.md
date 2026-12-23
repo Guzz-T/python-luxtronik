@@ -125,7 +125,7 @@ classDiagram
     class Holdings
     class Inputs
 
-    class LuxtronikData {
+    class LuxtronikConfigData {
       + parameters
       + calculations
       + visibilities
@@ -148,14 +148,14 @@ classDiagram
     Holdings --|> data_vector : inherits
     Inputs --|> data_vector : inherits
 
-    LuxtronikData "1" --* "1" Parameters : creates
-    LuxtronikData "1" --* "1" Calculations : creates
-    LuxtronikData "1" --* "1" Visibilities : creates
+    LuxtronikConfigData "1" --* "1" Parameters : creates
+    LuxtronikConfigData "1" --* "1" Calculations : creates
+    LuxtronikConfigData "1" --* "1" Visibilities : creates
 
     LuxtronikSmartHomeData "1" --* "1" Holdings : creates
     LuxtronikSmartHomeData "1" --* "1" Inputs : creates
 
-    LuxtronikAllData --|> LuxtronikData : inherits
+    LuxtronikAllData --|> LuxtronikConfigData : inherits
     LuxtronikAllData --|> LuxtronikSmartHomeData : inherits
 ```
 
@@ -163,7 +163,7 @@ The heat pump data is stored in so-called `fields` and can be retrieved
 from there in a user-friendly format. Several fields of the same type are
 combined into a `data_vector`, which works like a field-dictionary.
 
-The CFI uses `LuxtronikData`, the SHI uses `LuxtronikSmartHomeData`,
+The CFI uses `LuxtronikConfigData`, the SHI uses `LuxtronikSmartHomeData`,
 and the general interface uses `LuxtronikAllData`.
 
 ## DOCUMENTATION

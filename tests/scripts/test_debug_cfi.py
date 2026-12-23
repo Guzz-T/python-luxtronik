@@ -99,7 +99,7 @@ def test_debug_cfi_module_entry_point(monkeypatch):
         lambda args, default: 1502,
     )
     monkeypatch.setattr(
-        "luxtronik.cfi.create_socket",
+        "luxtronik.cfi.create_cfi_via_socket",
         lambda host, port: create_fake_cfi(host, port),
     )
 

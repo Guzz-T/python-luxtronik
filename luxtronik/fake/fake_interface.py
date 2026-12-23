@@ -18,7 +18,7 @@ def create_fake_cfi(
     ):
     """
     Create a fake config interface for a host.
-    Implements the same signature as `create_socket`,
+    Implements the same signature as `create_cfi_via_socket`,
     so that this function can be patched.
 
     Args:
@@ -47,7 +47,7 @@ def create_fake_shi(
 ):
     """
     Create a fake smart home interface for a host.
-    Implements the same signature as `create_modbus`,
+    Implements the same signature as `create_shi_via_modbus`,
     so that this function can be patched.
 
     Args:

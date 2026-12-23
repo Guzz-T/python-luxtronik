@@ -98,7 +98,7 @@ def test_debug_shi_module_entry_point(monkeypatch):
         lambda args, default: 1502,
     )
     monkeypatch.setattr(
-        "luxtronik.shi.create_modbus",
+        "luxtronik.shi.create_shi_via_modbus",
         lambda host, port: create_fake_shi(host, port),
     )
 

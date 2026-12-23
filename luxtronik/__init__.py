@@ -19,7 +19,7 @@ from luxtronik.cfi import (
     Calculations,  # noqa: F401
     Parameters,  # noqa: F401
     Visibilities,  # noqa: F401
-    LuxtronikData,
+    LuxtronikConfigData,
     LuxtronikConfigInterface,
 )
 from luxtronik.shi import (
@@ -36,7 +36,10 @@ from luxtronik.shi import (
 LOGGER = logging.getLogger(__name__)
 
 
-class LuxtronikAllData(LuxtronikData, LuxtronikSmartHomeData):
+# Also offering the old name for backward compatibility
+LuxtronikData = LuxtronikConfigData
+
+class LuxtronikAllData(LuxtronikConfigData, LuxtronikSmartHomeData):
     """
     Data vector collection for all Luxtronik data vectors.
 
@@ -79,7 +82,7 @@ class LuxtronikAllData(LuxtronikData, LuxtronikSmartHomeData):
                 not secure from being written to.
         """
         version, _ = resolve_version_input(version) # no auto-detect possible here
-        LuxtronikData.__init__(self, parameters, calculations, visibilities, version, safe)
+        LuxtronikConfigData.__init__(self, parameters, calculations, visibilities, version, safe)
         LuxtronikSmartHomeData.__init__(self, holdings, inputs, version, safe)
 
     @classmethod
@@ -101,7 +104,7 @@ class LuxtronikAllData(LuxtronikData, LuxtronikSmartHomeData):
         """
         obj = cls.__new__(cls)
         version, _ = resolve_version_input(version) # no auto-detect possible here
-        LuxtronikData.__init__(
+        LuxtronikConfigData.__init__(
             obj,
             Parameters.empty(version, safe),
             Calculations.empty(version),
@@ -120,7 +123,7 @@ class LuxtronikAllData(LuxtronikData, LuxtronikSmartHomeData):
 
     def get_firmware_version(self):
         """Return the firmware version reported by the calculations data vector."""
-        return LuxtronikData.get_firmware_version(self)
+        return LuxtronikConfigData.get_firmware_version(self)
 
 
 class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
@@ -296,7 +299,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         that match the configured controller version.
 
         Args:
-            write_data (LuxtronikAllData | LuxtronikData | LuxtronikSmartHomeData |
+            write_data (LuxtronikAllData | LuxtronikConfigData | LuxtronikSmartHomeData |
                 Parameters | Holdings): The data vector collection or data vector containing field data.
                 If None is provided, the write is aborted.
 
@@ -313,7 +316,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         elif type(write_data) is LuxtronikSmartHomeData:
             with self.lock:
                 return LuxtronikSmartHomeInterface.write(self, write_data)
-        elif type(write_data) is LuxtronikData:
+        elif type(write_data) is LuxtronikConfigData:
             with self.lock:
                 return LuxtronikConfigInterface.write(self, write_data)
         elif isinstance(write_data, LuxtronikAllData):
@@ -338,7 +341,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         that match the configured controller version.
 
         Args:
-            write_data (LuxtronikAllData | LuxtronikData | LuxtronikSmartHomeData |
+            write_data (LuxtronikAllData | LuxtronikConfigData | LuxtronikSmartHomeData |
                 Parameters | Holdings): The data vector collection or data vector containing field data.
                 If None is provided, the write is aborted.
             read_data (LuxtronikAllData | None): Optional existing data vector collection

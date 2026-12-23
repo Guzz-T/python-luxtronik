@@ -3,7 +3,7 @@ import runpy
 
 from luxtronik.scripts.watch_cfi import dump_all, dump_repeated
 import luxtronik.scripts.watch_cfi as watch_cfi
-from luxtronik.cfi import create_socket
+from luxtronik.cfi import create_cfi_via_socket
 from luxtronik.fake import LuxtronikFake, create_fake_cfi
 from tests.fake import FakeScreen
 from tests.scripts.common import FakeParser, prepare
@@ -44,7 +44,7 @@ class TestWatchCfi:
 
     def test_dump_repeated_stops_on_quit(self, monkeypatch):
         LuxtronikFake.patch_local(monkeypatch)
-        client = create_socket("host", 0)
+        client = create_cfi_via_socket("host", 0)
 
         monkeypatch.setattr(watch_cfi, "UpdateScreen", FakeScreen)
         FakeScreen.num_calls = 0
@@ -55,7 +55,7 @@ class TestWatchCfi:
 
     def test_dump_repeated_iteration(self, monkeypatch):
         LuxtronikFake.patch_local(monkeypatch)
-        client = create_socket("host", 0)
+        client = create_cfi_via_socket("host", 0)
 
         monkeypatch.setattr(watch_cfi, "UpdateScreen", FakeScreen)
         FakeScreen.num_calls = 0
@@ -91,7 +91,7 @@ class TestWatchCfi:
             FakeScreen
         )
         monkeypatch.setattr(
-            "luxtronik.cfi.create_socket",
+            "luxtronik.cfi.create_cfi_via_socket",
             lambda host, port: create_fake_cfi(host, port),
         )
 

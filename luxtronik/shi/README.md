@@ -46,10 +46,10 @@ It is worth noting that some functions supported by the firmware may be disabled
 To begin using the interface, it must first be instantiated. During this step, the communication method is selected — currently, only Modbus-TCP is supported. Once initialized, the interface automatically reads the firmware version from the Luxtronik controller and configures itself accordingly. This ensures that all subsequent operations are aligned with the capabilities and structure of the detected version, providing a reliable foundation for interacting with the system.
 
 ```python
-from luxtronik.shi import create_modbus
+from luxtronik.shi import create_shi_via_modbus
 
 # Use the default values for all arguments except the IP address
-shi = create_modbus('your.lux.ip.addr')
+shi = create_shi_via_modbus('your.lux.ip.addr')
 ```
 
 ### Read
@@ -212,10 +212,10 @@ It is possible to create a data vector or data object directly, but its fields a
 To use a specific version:
 
 ```python
-from luxtronik.shi import create_modbus
+from luxtronik.shi import create_shi_via_modbus
 from luxtronik.shi.holdings import Holdings
 
-shi = create_modbus('your.lux.ip.addr', version="3.92.0")
+shi = create_shi_via_modbus('your.lux.ip.addr', version="3.92.0")
 holdings = Holdings("3.92.0")
 shi.read_holdings(holdings)
 
@@ -227,9 +227,9 @@ The special value `latest` creates the interface
 using the latest supported version:
 
 ```python
-from luxtronik.shi import create_modbus_
+from luxtronik.shi import create_shi_via_modbus
 
-shi = create_modbus('your.lux.ip.addr', version="latest")
+shi = create_shi_via_modbus('your.lux.ip.addr', version="latest")
 ```
 
 ### Trial-and-error mode
@@ -240,10 +240,10 @@ field or definition individually, potentially twice. Some operations may fail, b
 interface attempts as many as possible.
 
 ```python
-from luxtronik.shi import create_modbus
+from luxtronik.shi import create_shi_via_modbus
 from luxtronik.shi.interface import LuxtronikSmartHomeData
 
-shi = create_modbus('your.lux.ip.addr', version=None)
+shi = create_shi_via_modbus('your.lux.ip.addr', version=None)
 
 data = LuxtronikSmartHomeData(version='ignore')
 shi.read(data)

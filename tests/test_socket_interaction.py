@@ -6,14 +6,14 @@ import socket
 
 from luxtronik import (
     Luxtronik,
-    LuxtronikData,
+    LuxtronikConfigData,
     LuxtronikConfigInterface,
     LuxError,
     Parameters,
     Calculations,
     Visibilities,
 )
-from luxtronik.cfi import create_socket
+from luxtronik.cfi import create_cfi_via_socket
 from luxtronik.cfi.socket import LuxtronikSocketInterface
 from luxtronik.collections import integrate_data
 from tests.fake import (
@@ -103,7 +103,7 @@ class TestSocketInteraction:
 
         # Now, for the read() routine
         data = lux.read()
-        assert isinstance(data, LuxtronikData)
+        assert isinstance(data, LuxtronikConfigData)
         s = FakeSocket.last_instance
         assert len(s._buffer) == 0
         assert self.check_luxtronik_data(data)
@@ -130,14 +130,14 @@ class TestSocketInteraction:
         assert lux.write_parameters(None) is False
         assert lux.write(None) is False
 
-        d = LuxtronikData()
+        d = LuxtronikConfigData()
         p = d.parameters
         p[3].raw = 300
         p[3].write_pending = True
         p[4].raw = "test"
         p[4].write_pending = True
         d = lux.write_and_read(d, d)
-        assert isinstance(d, LuxtronikData)
+        assert isinstance(d, LuxtronikConfigData)
         s = FakeSocket.last_instance
         assert s.written_values[3] == 300
         # Make sure that the non-int value is not written:
@@ -278,7 +278,7 @@ class TestSocketInteraction:
     def test_connect(self):
         host = "my_heatpump"
         port = 4711
-        lux = create_socket(host, port)
+        lux = create_cfi_via_socket(host, port)
 
         p = lux.read_parameters()
         assert isinstance(p, Parameters)
@@ -314,7 +314,7 @@ class TestSocketInteraction:
 
     def test_operation_errors_are_not_reported_as_connection_errors(self):
         FakeSocket.create_connection_exception = None
-        lux = create_socket("my_heatpump", 4711)
+        lux = create_cfi_via_socket("my_heatpump", 4711)
 
         def fail_operation():
             raise ValueError("operation failed")
