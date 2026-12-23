@@ -6,7 +6,7 @@ from luxtronik import (
   Parameters,
   Calculations,
   Visibilities,
-  LuxtronikData,
+  LuxtronikConfigData,
   LuxtronikConfigInterface,
 )
 from luxtronik.version import VER_IGNORE
@@ -15,7 +15,7 @@ from tests.fake import FakeSocketInterface
 class TestLuxtronikConfigData:
 
     def test_init(self):
-        data1 = LuxtronikData()
+        data1 = LuxtronikConfigData()
         assert data1.parameters is not None
         assert data1.parameters.version == VER_IGNORE
         assert data1.parameters.safe
@@ -26,13 +26,13 @@ class TestLuxtronikConfigData:
         assert data1.visibilities.version == VER_IGNORE
         assert data1.visibilities.safe
 
-        data2 = LuxtronikData(data1.parameters)
+        data2 = LuxtronikConfigData(data1.parameters)
         assert data2.parameters is data1.parameters
         assert data2.calculations is not data1.calculations
         assert data2.visibilities is not data1.visibilities
 
     def test_empty(self):
-        data = LuxtronikData.empty((1, 2, 0, 0), False)
+        data = LuxtronikConfigData.empty((1, 2, 0, 0), False)
         assert data.parameters is not None
         assert not data.parameters.safe
         assert data.parameters.version == (1, 2, 0, 0)
@@ -76,7 +76,7 @@ class TestLuxtronikConfigInterface:
         interface = self.create_interface("host", 1234)
         data = interface.create_data(safe=False)
 
-        assert isinstance(data, LuxtronikData)
+        assert isinstance(data, LuxtronikConfigData)
         assert data.parameters.safe is False
 
     def test_read_version_with_no_version_fields(self, monkeypatch):
@@ -99,37 +99,37 @@ class TestLuxtronikConfigInterface:
 
     def test_write_and_read_uses_supplied_data(self):
         interface = self.create_interface("host")
-        supplied_data = LuxtronikData.empty()
+        supplied_data = LuxtronikConfigData.empty()
 
         read_data = interface.write_and_read(Parameters.empty(), supplied_data)
         assert read_data is supplied_data
 
     def test_read_returns_data(self):
         interface = self.create_interface("host")
-        supplied_data = LuxtronikData.empty()
+        supplied_data = LuxtronikConfigData.empty()
 
         read_data = interface.read(supplied_data)
         assert read_data is supplied_data
 
         read_data = interface.read()
         assert read_data is not supplied_data
-        assert isinstance(read_data, LuxtronikData)
+        assert isinstance(read_data, LuxtronikConfigData)
 
     def test_write_and_read_returns_data(self, monkeypatch):
         interface = self.create_interface("host")
 
         write_data = Parameters.empty()
         read_data = interface.write_and_read(write_data)
-        assert isinstance(read_data, LuxtronikData)
+        assert isinstance(read_data, LuxtronikConfigData)
         assert read_data is not write_data
 
-        supplied_data = LuxtronikData.empty()
+        supplied_data = LuxtronikConfigData.empty()
         read_data = interface.write_and_read(write_data, supplied_data)
         assert read_data is supplied_data
 
         read_data = interface.write_and_read(write_data)
         assert read_data is not supplied_data
-        assert isinstance(read_data, LuxtronikData)
+        assert isinstance(read_data, LuxtronikConfigData)
 
     def test_parse_skips_definitions_for_other_versions(self):
         interface = self.create_interface("host", version=(1, 0, 0, 0))

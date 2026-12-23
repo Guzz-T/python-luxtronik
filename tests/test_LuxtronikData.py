@@ -1,9 +1,9 @@
-"""Test suite for LuxtronikData"""
+"""Test suite for LuxtronikConfigData"""
 
 import pytest
 
 from luxtronik import (
-    LuxtronikData,
+    LuxtronikConfigData,
     LuxtronikAllData,
     Parameters,
     Calculations,
@@ -15,26 +15,26 @@ from luxtronik.shi import (
 )
 
 
-class TestLuxtronikData:
-    """Test suite for LuxtronikData datatype"""
+class TestLuxtronikConfigData:
+    """Test suite for LuxtronikConfigData datatype"""
 
     def test_init(self):
         """Test cases for __init__"""
 
-        a = LuxtronikData()
+        a = LuxtronikConfigData()
         assert a.parameters.safe
 
-        b = LuxtronikData(safe=False)
+        b = LuxtronikConfigData(safe=False)
         assert not b.parameters.safe
 
         para = Parameters()
-        c = LuxtronikData(para)
+        c = LuxtronikConfigData(para)
         assert c.parameters == para
         assert a.parameters != para
 
         calc = Calculations()
         visi = Visibilities()
-        d = LuxtronikData(calculations=calc, visibilities=visi)
+        d = LuxtronikConfigData(calculations=calc, visibilities=visi)
         assert d.calculations == calc
         assert d.visibilities == visi
         assert c.calculations != calc
@@ -43,7 +43,7 @@ class TestLuxtronikData:
     def test_get_firmware_version(self):
         """Test cases for get_firmware_version()"""
 
-        a = LuxtronikData()
+        a = LuxtronikConfigData()
         for i in range(81, 91):
             a.calculations.get(i).raw = 0
         assert a.get_firmware_version() == ""
@@ -76,7 +76,7 @@ class TestLuxtronikData:
     def test_obsolete(self, vector, index, names):
         """Test data access with outdated names"""
 
-        data = LuxtronikData()
+        data = LuxtronikConfigData()
 
         if vector == "para":
             vector = data.parameters

@@ -6,7 +6,7 @@ import socket
 
 from luxtronik import (
     Luxtronik,
-    LuxtronikData,
+    LuxtronikConfigData,
     LuxtronikConfigInterface,
     LuxError,
     Parameters,
@@ -103,7 +103,7 @@ class TestSocketInteraction:
 
         # Now, for the read() routine
         data = lux.read()
-        assert isinstance(data, LuxtronikData)
+        assert isinstance(data, LuxtronikConfigData)
         s = FakeSocket.last_instance
         assert len(s._buffer) == 0
         assert self.check_luxtronik_data(data)
@@ -130,14 +130,14 @@ class TestSocketInteraction:
         assert lux.write_parameters(None) is False
         assert lux.write(None) is False
 
-        d = LuxtronikData()
+        d = LuxtronikConfigData()
         p = d.parameters
         p[3].raw = 300
         p[3].write_pending = True
         p[4].raw = "test"
         p[4].write_pending = True
         d = lux.write_and_read(d, d)
-        assert isinstance(d, LuxtronikData)
+        assert isinstance(d, LuxtronikConfigData)
         s = FakeSocket.last_instance
         assert s.written_values[3] == 300
         # Make sure that the non-int value is not written:

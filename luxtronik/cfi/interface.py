@@ -34,7 +34,7 @@ SAFE = True
 # Config interface data
 ###############################################################################
 
-class LuxtronikData:
+class LuxtronikConfigData:
     """
     Data vector collection of parameters, calculations, and visibilities.
     Also provides high-level access to their data values.
@@ -55,7 +55,7 @@ class LuxtronikData:
         safe=SAFE
     ):
         """
-        Initialize a LuxtronikData instance.
+        Initialize a LuxtronikConfigData instance.
 
         Args:
             parameters (Parameters): Optional parameters data vector. If not provided,
@@ -83,7 +83,7 @@ class LuxtronikData:
         safe=SAFE
     ):
         """
-        Initialize an empty LuxtronikData instance
+        Initialize an empty LuxtronikConfigData instance
         (= no fields are added to the data vectors).
 
         Args:
@@ -232,7 +232,7 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
     def create_data(self, safe=SAFE):
         """See LuxtronikBaseInterface.create_data description"""
-        return LuxtronikData(None, None, None, self.__version, safe)
+        return LuxtronikConfigData(None, None, None, self.__version, safe)
 
 
 # Read methods ################################################################
@@ -243,13 +243,13 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         The data vector collection is returned, including when it was created by this method.
 
         Args:
-            read_data (LuxtronikData | None): Existing data vector collection to update.
+            read_data (LuxtronikConfigData | None): Existing data vector collection to update.
 
         Returns:
-            LuxtronikData: The updated or newly created data vector collection.
+            LuxtronikConfigData: The updated or newly created data vector collection.
         """
-        if not isinstance(read_data, LuxtronikData):
-            read_data = LuxtronikData(None, None, None, self.__version, True)
+        if not isinstance(read_data, LuxtronikConfigData):
+            read_data = LuxtronikConfigData(None, None, None, self.__version, True)
         self.__interface.with_lock_and_connect(self._read, read_data)
         return read_data
 
@@ -324,7 +324,7 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Write all pending parameters to the heat pump.
 
         Args:
-            parameters (LuxtronikData): Parameter data vector containing values to write.
+            parameters (LuxtronikConfigData): Parameter data vector containing values to write.
 
         Returns:
             bool: True if the write operation was executed, otherwise False.
@@ -341,13 +341,13 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Write all pending parameters to the heat pump.
 
         Args:
-            write_data (LuxtronikData): Parameter data vector containing values to write.
+            write_data (LuxtronikConfigData): Parameter data vector containing values to write.
 
         Returns:
             bool: True if the write operation was executed, otherwise False.
         """
-        if not isinstance(write_data, LuxtronikData):
-            LOGGER.error(f"{self.__info.short_desc}: Provided data is not a LuxtronikData instance.")
+        if not isinstance(write_data, LuxtronikConfigData):
+            LOGGER.error(f"{self.__info.short_desc}: Provided data is not a LuxtronikConfigData instance.")
             return False
 
         result = self.__interface.with_lock_and_connect(self._write, write_data)
@@ -358,17 +358,17 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Write pending parameters, then read all available data.
 
         Args:
-            write_data (LuxtronikData): Parameter data vector containing values to write.
-            read_data (LuxtronikData | None): Existing data vector collection to update.
+            write_data (LuxtronikConfigData): Parameter data vector containing values to write.
+            read_data (LuxtronikConfigData | None): Existing data vector collection to update.
 
         Returns:
-            LuxtronikData: The updated or newly created data vector collection.
+            LuxtronikConfigData: The updated or newly created data vector collection.
         """
-        if not isinstance(read_data, LuxtronikData):
-            read_data = LuxtronikData(None, None, None, self.__version, True)
+        if not isinstance(read_data, LuxtronikConfigData):
+            read_data = LuxtronikConfigData(None, None, None, self.__version, True)
 
-        if not isinstance(write_data, LuxtronikData):
-            LOGGER.error(f"{self.__info.short_desc}: Provided data is not a LuxtronikData instance.")
+        if not isinstance(write_data, LuxtronikConfigData):
+            LOGGER.error(f"{self.__info.short_desc}: Provided data is not a LuxtronikConfigData instance.")
             return read_data
 
         self.__interface.with_lock_and_connect(self._write_and_read, write_data, read_data)
@@ -390,7 +390,7 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
     def _write(self, write_data):
         """Write pending parameter fields."""
-        if isinstance(write_data, LuxtronikData):
+        if isinstance(write_data, LuxtronikConfigData):
             write_data = write_data.parameters
         if not isinstance(write_data, Parameters):
             LOGGER.error(f"{self.__info.short_desc}: Only parameters are writable!")
