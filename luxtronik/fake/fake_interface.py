@@ -73,8 +73,8 @@ def create_fake_shi(
 
 def create_fake_lux(
         host,
-        port_config=LUXTRONIK_DEFAULT_CFI_PORT,
-        port_shi=LUXTRONIK_DEFAULT_MODBUS_PORT,
+        port_socket=LUXTRONIK_DEFAULT_CFI_PORT,
+        port_modbus=LUXTRONIK_DEFAULT_MODBUS_PORT,
         version=LUXTRONIK_VERSION_DETECT,
         heatpump=None
 ):
@@ -85,8 +85,8 @@ def create_fake_lux(
 
     Args:
         host (str): Host identifier for both fake transports.
-        port_config (int): Dummy socket port value. Not used. Just to match the original signature.
-        port_shi (int): Dummy modbus port value. Not used. Just to match the original signature.
+        port_socket (int): Dummy socket port value. Not used. Just to match the original signature.
+        port_modbus (int): Dummy modbus port value. Not used. Just to match the original signature.
         version: Firmware version passed to the combined interface.
         heatpump (LuxtronikFakeHeatPump | None): Shared fake state to use.
             A new fake heat pump is created when omitted.
@@ -96,8 +96,8 @@ def create_fake_lux(
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
-    fake_socket = LuxtronikFakeSocketInterface(host, port_config, heatpump)
-    fake_modbus = LuxtronikFakeModbusInterface(host, port_shi, heatpump)
+    fake_socket = LuxtronikFakeSocketInterface(host, port_socket, heatpump)
+    fake_modbus = LuxtronikFakeModbusInterface(host, port_modbus, heatpump)
     interface = LuxtronikInterface.with_interface(fake_socket, fake_modbus, version)
     interface.fake_data = heatpump.fake_data
     interface.fake_errors = heatpump.fake_errors
@@ -108,7 +108,7 @@ def create_fake(
         host,
         port=LUXTRONIK_DEFAULT_CFI_PORT,
         safe=True,
-        port_shi=LUXTRONIK_DEFAULT_MODBUS_PORT,
+        port_modbus=LUXTRONIK_DEFAULT_MODBUS_PORT,
         version=LUXTRONIK_VERSION_DETECT,
         heatpump=None
 ):
@@ -121,7 +121,7 @@ def create_fake(
         host (str): Host identifier for the fake interfaces.
         port (int): Dummy socket port value. Not used. Just to match the original signature.
         safe (bool): Whether writes to unsafe fields are prevented.
-        port_shi (int): Dummy modbus port value. Not used. Just to match the original signature.
+        port_modbus (int): Dummy modbus port value. Not used. Just to match the original signature.
         version: Firmware version passed to the underlying interfaces.
         heatpump (LuxtronikFakeHeatPump | None): Shared fake state to use.
             A new fake heat pump is created when omitted.
@@ -131,7 +131,7 @@ def create_fake(
     """
     if heatpump is None:
         heatpump = LuxtronikFakeHeatPump(host)
-    interface = create_fake_lux(host, port, port_shi, version=version, heatpump=heatpump)
+    interface = create_fake_lux(host, port, port_modbus, version=version, heatpump=heatpump)
     lux = Luxtronik.with_interface(interface, safe)
     lux.fake_data = heatpump.fake_data
     lux.fake_errors = heatpump.fake_errors
