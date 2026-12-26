@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Optional, Tuple, Type, Union
 
+from luxtronik.common import format_debug
 from luxtronik.version import VER_IGNORE, VER_NONE, get_version_str
 
 
@@ -29,6 +30,10 @@ class LuxtronikInterfaceInfo:
     def long_desc(self):
         """Return the interface type, endpoint, and version as a string."""
         return f"{self.type}/{self.host}:{self.port}/{get_version_str(self.version)}"
+
+    def get_debug(self, message):
+        """Combine the provided message with the device information to create a standardized log message."""
+        return format_debug(self.short_desc, message)
 
 
 class LuxtronikBaseInterface(ABC):

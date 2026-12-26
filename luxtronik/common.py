@@ -4,6 +4,11 @@ from collections.abc import MutableMapping
 from threading import RLock
 from uuid import uuid4
 
+
+def format_debug(desc, message):
+    """Combine the provided device info and message to create a standardized log message."""
+    return f"[{desc}] {message}"
+
 ###############################################################################
 # Multi-threading lock mechanism
 ###############################################################################

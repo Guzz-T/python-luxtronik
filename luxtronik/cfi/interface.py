@@ -236,9 +236,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
                 parsed = parse_version(field.get_version_str())
                 if parsed is not None:
                     return parsed
-        LOGGER.warning(
-            f"{self.__info.short_desc}: It was not possible to determine the controller version via the CFI."
-        )
+        LOGGER.warning(self.__info.get_debug(
+            "It was not possible to determine the controller version via the CFI."
+        ))
         return VER_IGNORE
 
 # Helper methods ##############################################################
@@ -270,7 +270,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         if read_data is None:
             read_data = LuxtronikConfigData(None, None, None, self.__version, True)
         if not isinstance(read_data, LuxtronikConfigData):
-            raise ValueError(f"{self.__info.short_desc}: read: `read_data` must be of type `LuxtronikConfigData`.")
+            raise ValueError(self.__info.get_debug(
+                "`read_data` must be of type `LuxtronikConfigData`."))
         self.__interface.with_lock_and_connect(self._read, read_data)
         return read_data
 
@@ -293,7 +294,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         if parameters is None:
             parameters = Parameters(self.__version)
         if not isinstance(parameters, Parameters):
-            raise ValueError(f"{self.__info.short_desc}: read_parameters: `parameters` must be of type `Parameters`.")
+            raise ValueError(self.__info.get_debug(
+                "`parameters` must be of type `Parameters`."))
         self.__interface.with_lock_and_connect(self._read_parameters, parameters)
         return parameters
 
@@ -316,7 +318,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         if calculations is None:
             calculations = Calculations(self.__version)
         if not isinstance(calculations, Calculations):
-            raise ValueError(f"{self.__info.short_desc}: read_calculations: `calculations` must be of type `Calculations`.")
+            raise ValueError(self.__info.get_debug(
+                "`calculations` must be of type `Calculations`."))
         self.__interface.with_lock_and_connect(self._read_calculations, calculations)
         return calculations
 
@@ -339,7 +342,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         if visibilities is None:
             visibilities = Visibilities(self.__version)
         if not isinstance(visibilities, Visibilities):
-            raise ValueError(f"{self.__info.short_desc}: read_visibilities: `visibilities` must be of type `Visibilities`.")
+            raise ValueError(self.__info.get_debug(
+                "`visibilities` must be of type `Visibilities`."))
         self.__interface.with_lock_and_connect(self._read_visibilities, visibilities)
         return visibilities
 
@@ -364,7 +368,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Unknown exceptions are also passed through.
         """
         if not isinstance(def_field_name_or_idx, Base) and value is None:
-            raise ValueError(f"{self.__info.short_desc}: write_parameter: Value is `None` for a non-field target.")
+            raise ValueError(self.__info.get_debug(
+                "Value is `None` for a non-field target."))
         self.__interface.with_lock_and_connect(self._write_parameter, def_field_name_or_idx, value, safe)
 
     def write_parameters(self, parameters):
@@ -381,7 +386,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Unknown exceptions are also passed through.
         """
         if not isinstance(parameters, Parameters):
-            raise ValueError(f"{self.__info.short_desc}: write_parameters: `parameters` must be of type `Parameters`.")
+            raise ValueError(self.__info.get_debug(
+                "`parameters` must be of type `Parameters`."))
         self.__interface.with_lock_and_connect(self._write, parameters)
 
     def write(self, write_data):
@@ -398,7 +404,8 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Unknown exceptions are also passed through.
         """
         if not isinstance(write_data, LuxtronikConfigData):
-            raise ValueError(f"{self.__info.short_desc}: write: `write_data` must be of type `LuxtronikConfigData`.")
+            raise ValueError(self.__info.get_debug(
+                "`write_data` must be of type `LuxtronikConfigData`."))
         self.__interface.with_lock_and_connect(self._write, write_data)
 
     def write_and_read(self, write_data, read_data=None):
@@ -421,9 +428,11 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         if read_data is None:
             read_data = LuxtronikConfigData(None, None, None, self.__version, True)
         if not isinstance(read_data, LuxtronikConfigData):
-            raise ValueError(f"{self.__info.short_desc}: write_and_read: `read_data` must be of type `LuxtronikConfigData`.")
+            raise ValueError(self.__info.get_debug(
+                "`read_data` must be of type `LuxtronikConfigData`."))
         if not isinstance(write_data, LuxtronikConfigData):
-            raise ValueError(f"{self.__info.short_desc}: write_and_read: `write_data` must be of type `LuxtronikConfigData`.")
+            raise ValueError(self.__info.get_debug(
+                "`write_data` must be of type `LuxtronikConfigData`."))
         self.__interface.with_lock_and_connect(self._write_and_read, write_data, read_data)
         return read_data
 
@@ -450,14 +459,15 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
             for definition, field in write_data.items():
                 if field.write_pending:
                     if not definition.version.matches(self.__version):
-                        raise ValueError(f"{self.__info.short_desc}: Write: Field {definition.name} not supported in this version!")
+                        raise ValueError(self.__info.get_debug(
+                            f"Field {definition.name} not supported in this version!"))
                     self._do_write_field(LUXTRONIK_PARAMETERS_WRITE, \
                         definition.index, field, write_data.safe)
                     count += 1
         finally:
             # Give the heat pump a short time to handle the value changes/calculations:
             time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
-        LOGGER.info(f"{self.__info.short_desc}: Write {count} parameters")
+        LOGGER.info(self.__info.get_debug(f"Write {count} parameters"))
 
     def _do_write_field(self, cmd, index, field, safe=True):
         """
@@ -487,16 +497,18 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         value = field.raw
 
         if not field.is_raw_valid():
-            raise ValueError(f"{self.__info.short_desc}: Write: Value {value} of '{field.name}' is invalid!")
+            raise ValueError(self.__info.get_debug(
+                f"Value {value} of '{field.name}' is invalid!"))
 
         if safe and not field.writeable:
-            raise ValueError(f"{self.__info.short_desc}: Write: '{field.name}' not safe for writing!")
+            raise ValueError(self.__info.get_debug(
+                f"'{field.name}' not safe for writing!"))
 
         self.__interface.write_raw(cmd, index, value)
 
     def _read_vector(self, vector, cmd, name):
         data = self.__interface.read_raw(cmd, 0)
-        LOGGER.info(f"{self.__info.short_desc}: Read {len(data)} {name}")
+        LOGGER.info(self.__info.get_debug(f"Read {len(data)} {name}"))
         self._parse(vector, data)
         return vector
 
@@ -553,10 +565,12 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
             name_or_idx = resolve_name_or_idx_input(def_field_name_or_idx)
 
             if not isinstance(name_or_idx, int):
-                raise ValueError(f"{self.__info.short_desc}: Write: Target '{def_field_name_or_idx}' invalid!")
+                raise ValueError(self.__info.get_debug(
+                    f"Target '{def_field_name_or_idx}' invalid!"))
 
             if safe:
-                raise ValueError(f"{self.__info.short_desc}: Unknown targets can not be written when using safe=True")
+                raise ValueError(self.__info.get_debug(
+                    "Unknown targets can not be written when using safe=True"))
 
             index = name_or_idx
             try:

@@ -114,7 +114,8 @@ class LuxtronikSocketInterface:
             raise LuxConnectionError(self._info.short_desc, "Socket connection is not available.")
 
         self._connection_counter = 1
-        LOGGER.info(f"{self._info.short_desc}: Connected to the CFI of the Luxtronik heat pump.")
+        LOGGER.info(self._info.get_debug(
+            "Connected to the CFI of the Luxtronik heat pump."))
 
     def _disconnect(self):
         """
@@ -142,7 +143,8 @@ class LuxtronikSocketInterface:
         finally:
             sock = False
 
-        LOGGER.info(f"{self._info.short_desc}: Disconnected from the CFI of the Luxtronik heat pump.")
+        LOGGER.info(self._info.get_debug(
+            "Disconnected from the CFI of the Luxtronik heat pump."))
 
 
 # Low-level methods ###########################################################
@@ -171,7 +173,8 @@ class LuxtronikSocketInterface:
 
     def _send_bytes(self, data: bytes):
         """Send all bytes and report whether the socket operation succeeded."""
-        LOGGER.debug(f"{self._info.short_desc}: Sending {len(data)} byte(s) = {data}.")
+        LOGGER.debug(self._info.get_debug(
+            f"Sending {len(data)} byte(s) = {data}."))
         try:
             self._socket.sendall(data)
         except OSError as error:
@@ -195,15 +198,18 @@ class LuxtronikSocketInterface:
             diff = len(reading) - missing
             if diff > 0:
                 LOGGER.warning(
-                    f"{self._info.short_desc}: Socket returned {diff} byte(s) more than requested."
-                )
+                    self._info.get_debug(
+                        f"Socket returned {diff} byte(s) more than requested."
+                ))
 
             total_reading.extend(reading)
             if len(reading) < missing:
-                LOGGER.debug(f"{self._info.short_desc}: received {len(reading)} byte(s) out of {missing} bytes. Will read again.")
+                LOGGER.debug(self._info.get_debug(
+                    f"received {len(reading)} byte(s) out of {missing} bytes. Will read again."))
 
         data = bytes(total_reading)[:count]
-        LOGGER.debug(f"{self._info.short_desc}: Read {len(data)} byte(s) = {data}.")
+        LOGGER.debug(self._info.get_debug(
+            f"Read {len(data)} byte(s) = {data}."))
         return data
 
     def _read_ints(self, count: int) -> tuple:
@@ -215,8 +221,8 @@ class LuxtronikSocketInterface:
         """Perform a write operation."""
         self._send_bytes(data)
         command, idx = self._read_ints(2)
-        LOGGER.debug(f"{self._info.short_desc}: Write: Read-back command {command}")
-        LOGGER.debug(f"{self._info.short_desc}: Write: Read-back idx {idx}")
+        LOGGER.debug(self._info.get_debug(f"Read-back command {command}"))
+        LOGGER.debug(self._info.get_debug(f"Read-back idx {idx}"))
         return command, idx
 
     def _do_read(self, request_data: bytes, has_status: bool, read_size: int) -> tuple[int, int, bytes]:
@@ -224,10 +230,10 @@ class LuxtronikSocketInterface:
         self._send_bytes(request_data)
         if has_status:
             command, status, length = self._read_ints(3)
-            LOGGER.debug(f"{self._info.short_desc}: Read: Read-back status {status}")
+            LOGGER.debug(self._info.get_debug(f"Read-back status {status}"))
         else:
             command, length = self._read_ints(2)
-        LOGGER.debug(f"{self._info.short_desc}: Read: Read-back length {length}")
+        LOGGER.debug(self._info.get_debug(f"Read-back length {length}"))
         raw = self._read_bytes(length * read_size)
         return command, length, raw
 
@@ -275,29 +281,29 @@ class LuxtronikSocketInterface:
         Unknown exceptions are also passed through.
         """
         if not isinstance(cmd, int):
-            raise ValueError(f"{self._info.short_desc}: Write: Command '{cmd}' invalid! Must be an integer.")
+            raise ValueError(self._info.get_debug(f"Command '{cmd}' invalid! Must be an integer."))
         if not isinstance(index, int):
-            raise ValueError(f"{self._info.short_desc}: Write: Index '{index}' invalid! Must be an integer.")
+            raise ValueError(self._info.get_debug(f"Index '{index}' invalid! Must be an integer."))
         if not isinstance(value, int):
-            raise ValueError(f"{self._info.short_desc}: Write: Value '{value}' invalid! Must be an integer.")
+            raise ValueError(self._info.get_debug(f"Value '{value}' invalid! Must be an integer."))
 
         to_bytes_cb = self.conv_to_byte_map.get(cmd, None)
 
         if to_bytes_cb is None:
-            raise ValueError(f"{self._info.short_desc}: Write: Command '{cmd}' invalid! Command not supported.")
+            raise ValueError(self._info.get_debug(f"Command '{cmd}' invalid! Command not supported."))
 
-        LOGGER.info(f"{self._info.short_desc}: Write: Cmd '{cmd}' Index '{index}' set to '{value}'")
+        LOGGER.info(self._info.get_debug(f"Cmd '{cmd}' Index '{index}' set to '{value}'"))
         data = self._ints_to_bytes(cmd, index) + to_bytes_cb(self, value)
 
         command, idx = self.with_lock_and_connect(self._do_write, data)
 
         if command != cmd:
             raise LuxDataTransferError(self._info.short_desc,
-                f"{self._info.short_desc}: Write: Read-back command {command} differs from sent {cmd}.")
+                f"Read-back command {command} differs from sent {cmd}.")
 
         if index != idx:
             raise LuxDataTransferError(self._info.short_desc,
-                f"{self._info.short_desc}: Write: Read-back index {index} differs from sent {idx}.")
+                f"Read-back index {index} differs from sent {idx}.")
 
 
     def read_raw(self, cmd, index=0):
@@ -322,29 +328,29 @@ class LuxtronikSocketInterface:
         Unknown exceptions are also passed through.
         """
         if not isinstance(cmd, int):
-            raise ValueError(f"{self._info.short_desc}: Read: Command '{cmd}' invalid! Must be an integer.")
+            raise ValueError(self._info.get_debug(f"Command '{cmd}' invalid! Must be an integer."))
         if not isinstance(index, int):
-            raise ValueError(f"{self._info.short_desc}: Read: Index '{index}' invalid! Must be an integer.")
+            raise ValueError(self._info.get_debug(f"Index '{index}' invalid! Must be an integer."))
         if index != 0:
-            raise ValueError(f"{self._info.short_desc}: Read: Index '{index}' invalid! Currently only 0 is supported.")
+            raise ValueError(self._info.get_debug(f"Index '{index}' invalid! Currently only 0 is supported."))
 
         from_bytes_cb = self.conv_from_byte_map.get(cmd, None)
         has_status = self.has_status_map.get(cmd, None)
         read_size = self.read_size_map.get(cmd, None)
 
         if from_bytes_cb is None or has_status is None or read_size is None:
-            raise ValueError(f"{self._info.short_desc}: Read: Command '{cmd}' invalid! Command not supported.")
+            raise ValueError(self._info.get_debug(f"Command '{cmd}' invalid! Command not supported."))
 
-        LOGGER.info(f"{self._info.short_desc}: Read: Cmd '{cmd}' Index '{index}'")
+        LOGGER.info(self._info.get_debug(f"Cmd '{cmd}' Index '{index}'"))
         request_data = self._ints_to_bytes(cmd, index)
 
         command, length, raw = self.with_lock_and_connect(self._do_read, request_data, has_status, read_size)
 
         if command != cmd:
             raise LuxDataTransferError(self._info.short_desc,
-                f"{self._info.short_desc}: Read: Read-back command {command} differs from sent {cmd}.")
+                f"Read-back command {command} differs from sent {cmd}.")
 
-        LOGGER.info(f"{self._info.short_desc}: Read {length} register(s)")
+        LOGGER.info(self._info.get_debug(f"Read {length} register(s)"))
 
         data = from_bytes_cb(self, raw)
         return list(data)
