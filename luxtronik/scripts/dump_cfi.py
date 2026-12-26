@@ -7,7 +7,7 @@ Script to dump all available config interface values of the Luxtronik controller
 
 import logging
 
-from luxtronik.cfi import create_cfi_via_socket, LUXTRONIK_DEFAULT_CFI_PORT
+from luxtronik.cfi import create_cfi_via_socket, LUXTRONIK_DEFAULT_SOCKET_PORT
 from luxtronik.scripts import create_default_args_parser, dump_fields
 
 logging.disable(logging.CRITICAL)
@@ -23,7 +23,7 @@ def dump_cfi():
     """Parse command-line arguments and dump config interface values."""
     parser = create_default_args_parser(
         "Dumps all config interface values of the Luxtronik controller",
-        LUXTRONIK_DEFAULT_CFI_PORT
+        LUXTRONIK_DEFAULT_SOCKET_PORT
     )
     args = parser.parse_args()
     print(f"Dump CFI of {args.ip}:{args.port}")

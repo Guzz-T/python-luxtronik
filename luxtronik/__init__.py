@@ -14,7 +14,7 @@ from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.version import VER_IGNORE, resolve_version_input
 
 from luxtronik.cfi import (
-    LUXTRONIK_DEFAULT_CFI_PORT,
+    LUXTRONIK_DEFAULT_SOCKET_PORT,
     LuxtronikSocketInterface,
     Calculations,  # noqa: F401
     Parameters,  # noqa: F401
@@ -168,7 +168,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
     def __init__(
         self,
         host,
-        port_socket=LUXTRONIK_DEFAULT_CFI_PORT,
+        port_socket=LUXTRONIK_DEFAULT_SOCKET_PORT,
         port_modbus=LUXTRONIK_DEFAULT_MODBUS_PORT,
         version=LUXTRONIK_VERSION_DETECT
     ):
@@ -178,7 +178,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         Args:
             host (str): Hostname or IP address of the heat pump.
             port_socket (int): TCP port for the config interface
-                  (default: LUXTRONIK_DEFAULT_CFI_PORT).
+                  (default: LUXTRONIK_DEFAULT_SOCKET_PORT).
             port_modbus (int): TCP port for the smart home interface (via Modbus TCP)
                   (default: LUXTRONIK_DEFAULT_MODBUS_PORT).
             version (tuple[int, ...] | str | None): Version to be used for creating the interface.
@@ -398,7 +398,7 @@ class Luxtronik(LuxtronikAllData):
     def __init__(
         self,
         host,
-        port=LUXTRONIK_DEFAULT_CFI_PORT,
+        port=LUXTRONIK_DEFAULT_SOCKET_PORT,
         safe=True,
         port_modbus=LUXTRONIK_DEFAULT_MODBUS_PORT,
         version=LUXTRONIK_VERSION_DETECT

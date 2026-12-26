@@ -9,7 +9,7 @@ from luxtronik.common import get_host_lock
 from luxtronik.exceptions import LuxConnectionError, LuxDataTransferError
 from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.cfi.constants import (
-    LUXTRONIK_DEFAULT_CFI_PORT,
+    LUXTRONIK_DEFAULT_SOCKET_PORT,
     LUXTRONIK_CALCULATIONS_READ,
     LUXTRONIK_PARAMETERS_READ,
     LUXTRONIK_VISIBILITIES_READ,
@@ -66,7 +66,7 @@ class LuxtronikSocketInterface:
     def __init__(
         self,
         host,
-        port = LUXTRONIK_DEFAULT_CFI_PORT
+        port = LUXTRONIK_DEFAULT_SOCKET_PORT
     ):
         """
         Initialize the socket transport for a host and CFI port.
@@ -74,7 +74,7 @@ class LuxtronikSocketInterface:
         Args:
             host (str): Hostname or IP address of the heat pump.
             port (int): TCP port for the Socket connection
-                  (default: LUXTRONIK_DEFAULT_CFI_PORT).
+                  (default: LUXTRONIK_DEFAULT_SOCKET_PORT).
         """
         self._init_instance(host, port)
 

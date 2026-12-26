@@ -1,7 +1,7 @@
 
 """Helpers for patching real Luxtronik constructors to use fake transports."""
 
-from luxtronik.cfi.constants import LUXTRONIK_DEFAULT_CFI_PORT
+from luxtronik.cfi.constants import LUXTRONIK_DEFAULT_SOCKET_PORT
 from luxtronik.shi.constants import (
     LUXTRONIK_DEFAULT_MODBUS_PORT,
     LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
@@ -34,7 +34,7 @@ def apply_socket_mock(monkeypatch, env):
     _ensure_safe_new(LuxtronikSocketInterface)
 
     class FakeSocketConstructor(LuxtronikFakeSocketInterface):
-        def __init__(self, host, port=LUXTRONIK_DEFAULT_CFI_PORT):
+        def __init__(self, host, port=LUXTRONIK_DEFAULT_SOCKET_PORT):
             """Initialize a fake socket using the environment entry for host."""
             super().__init__(host, port, env.get(host))
 

@@ -1,7 +1,7 @@
 
 import pytest
 
-from luxtronik.cfi.constants import LUXTRONIK_DEFAULT_CFI_PORT
+from luxtronik.cfi.constants import LUXTRONIK_DEFAULT_SOCKET_PORT
 from luxtronik.cfi import CALCULATIONS_DEFINITIONS
 from luxtronik import (
   Parameters,
@@ -47,7 +47,7 @@ class TestLuxtronikConfigData:
 class TestLuxtronikConfigInterface:
 
     @staticmethod
-    def create_interface(host, port=LUXTRONIK_DEFAULT_CFI_PORT, version=(3, 2)):
+    def create_interface(host, port=LUXTRONIK_DEFAULT_SOCKET_PORT, version=(3, 2)):
         sock = FakeSocketInterface(host, port)
         interface = LuxtronikConfigInterface(sock, version)
         return interface

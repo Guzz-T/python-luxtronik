@@ -2,7 +2,7 @@
 """Factory functions for creating fake Luxtronik interfaces."""
 
 from luxtronik import Luxtronik, LuxtronikInterface
-from luxtronik.cfi import LuxtronikConfigInterface, LUXTRONIK_DEFAULT_CFI_PORT
+from luxtronik.cfi import LuxtronikConfigInterface, LUXTRONIK_DEFAULT_SOCKET_PORT
 from luxtronik.shi import LuxtronikSmartHomeInterface, LUXTRONIK_DEFAULT_MODBUS_PORT, LUXTRONIK_DEFAULT_MODBUS_TIMEOUT
 from luxtronik.version import LUXTRONIK_VERSION_DETECT
 from luxtronik.fake.fake_heatpump import LuxtronikFakeHeatPump
@@ -12,7 +12,7 @@ from luxtronik.fake.fake_socket import LuxtronikFakeSocketInterface
 
 def create_fake_cfi(
         host,
-        port=LUXTRONIK_DEFAULT_CFI_PORT,
+        port=LUXTRONIK_DEFAULT_SOCKET_PORT,
         version=LUXTRONIK_VERSION_DETECT,
         heatpump=None
     ):
@@ -73,7 +73,7 @@ def create_fake_shi(
 
 def create_fake_lux(
         host,
-        port_socket=LUXTRONIK_DEFAULT_CFI_PORT,
+        port_socket=LUXTRONIK_DEFAULT_SOCKET_PORT,
         port_modbus=LUXTRONIK_DEFAULT_MODBUS_PORT,
         version=LUXTRONIK_VERSION_DETECT,
         heatpump=None
@@ -106,7 +106,7 @@ def create_fake_lux(
 
 def create_fake(
         host,
-        port=LUXTRONIK_DEFAULT_CFI_PORT,
+        port=LUXTRONIK_DEFAULT_SOCKET_PORT,
         safe=True,
         port_modbus=LUXTRONIK_DEFAULT_MODBUS_PORT,
         version=LUXTRONIK_VERSION_DETECT,
