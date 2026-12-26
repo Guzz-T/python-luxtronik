@@ -14,7 +14,7 @@ from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.version import VER_IGNORE, resolve_version_input
 
 from luxtronik.cfi import (
-    LUXTRONIK_DEFAULT_CFI_PORT,
+    LUXTRONIK_DEFAULT_SOCKET_PORT,
     LuxtronikSocketInterface,
     Calculations,  # noqa: F401
     Parameters,  # noqa: F401
@@ -142,13 +142,11 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
 
     def __init_instance(
         self,
-        host,
-        port_cfi,
-        port_shi,
-        version,
         socket_interface,
-        modbus_interface
+        modbus_interface,
+        version
     ):
+        host = socket_interface.info.host
         self.__lock = get_host_lock(host)
 
         version, auto_detect = resolve_version_input(version)
@@ -156,9 +154,9 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
             version = self.determine_version(socket_interface, modbus_interface)
 
         self.__info = LuxtronikInterfaceInfo(
-            'Lux',
+            'LUX',
             host,
-            f"{port_cfi};{port_shi}",
+            "",
             version
         )
 
@@ -168,8 +166,8 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
     def __init__(
         self,
         host,
-        port_config=LUXTRONIK_DEFAULT_CFI_PORT,
-        port_shi=LUXTRONIK_DEFAULT_MODBUS_PORT,
+        port_socket=LUXTRONIK_DEFAULT_SOCKET_PORT,
+        port_modbus=LUXTRONIK_DEFAULT_MODBUS_PORT,
         version=LUXTRONIK_VERSION_DETECT
     ):
         """
@@ -177,23 +175,21 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
 
         Args:
             host (str): Hostname or IP address of the heat pump.
-            port_config (int): TCP port for the config interface
-                  (default: LUXTRONIK_DEFAULT_CFI_PORT).
-            port_shi (int): TCP port for the smart home interface (via Modbus TCP)
+            port_socket (int): TCP port for the config interface
+                  (default: LUXTRONIK_DEFAULT_SOCKET_PORT).
+            port_modbus (int): TCP port for the smart home interface (via Modbus TCP)
                   (default: LUXTRONIK_DEFAULT_MODBUS_PORT).
             version (tuple[int, ...] | str | None): Version to be used for creating the interface.
                 This ensures that the created data vectors only contain valid fields.
                 If None is passed, all available fields will be added.
         """
-        socket_interface = LuxtronikSocketInterface(host, port_config)
-        modbus_interface = LuxtronikModbusInterface(host, port_shi)
+        socket_interface = LuxtronikSocketInterface(host, port_socket)
+        modbus_interface = LuxtronikModbusInterface(host, port_modbus)
 
         self.__init_instance(
-            host,
-            port_config,
-            port_shi, version,
             socket_interface,
-            modbus_interface
+            modbus_interface,
+            version
         )
 
     @classmethod
@@ -218,11 +214,9 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         """
         obj = cls.__new__(cls) # This bypasses __init__().
         obj.__init_instance(
-            socket_interface.info.host,
-            socket_interface.info.port,
-            modbus_interface.info.port,
-            version, socket_interface,
-            modbus_interface
+            socket_interface,
+            modbus_interface,
+            version
         )
         return obj
 
@@ -397,9 +391,9 @@ class Luxtronik(LuxtronikAllData):
     def __init__(
         self,
         host,
-        port=LUXTRONIK_DEFAULT_CFI_PORT,
+        port=LUXTRONIK_DEFAULT_SOCKET_PORT,
         safe=True,
-        port_shi=LUXTRONIK_DEFAULT_MODBUS_PORT,
+        port_modbus=LUXTRONIK_DEFAULT_MODBUS_PORT,
         version=LUXTRONIK_VERSION_DETECT
     ):
         """
@@ -409,10 +403,10 @@ class Luxtronik(LuxtronikAllData):
             host (str): Hostname or IP address of the heat pump.
             port (int): Port used by the config interface.
             safe (bool): Whether writes are restricted to fields marked writable.
-            port_shi (int): Port used by the Modbus smart home interface.
+            port_modbus (int): Port used by the Modbus smart home interface.
             version (tuple[int, ...] | str | None): Controller version or version mode.
         """
-        self._interface = LuxtronikInterface(host, port, port_shi, version)
+        self._interface = LuxtronikInterface(host, port, port_modbus, version)
         super().__init__(version=self._interface.version, safe=safe)
         self.read()
 

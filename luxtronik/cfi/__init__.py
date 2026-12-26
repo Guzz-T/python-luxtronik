@@ -7,7 +7,7 @@ import logging
 
 from luxtronik.constants import LUXTRONIK_VERSION_DETECT
 from luxtronik.cfi.constants import (
-    LUXTRONIK_DEFAULT_CFI_PORT,
+    LUXTRONIK_DEFAULT_SOCKET_PORT,
 )
 from luxtronik.cfi.calculations import CALCULATIONS_DEFINITIONS, Calculations  # noqa: F401
 from luxtronik.cfi.parameters import PARAMETERS_DEFINITIONS, Parameters  # noqa: F401
@@ -25,7 +25,7 @@ LOGGER = logging.getLogger(__name__)
 
 def create_cfi_via_socket(
     host,
-    port=LUXTRONIK_DEFAULT_CFI_PORT,
+    port=LUXTRONIK_DEFAULT_SOCKET_PORT,
     version=LUXTRONIK_VERSION_DETECT
 ):
     """

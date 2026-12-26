@@ -2,6 +2,8 @@
 Project-specific exceptions.
 All known exceptions are converted to one of those implemented here, except ValueError.
 """
+from luxtronik.common import format_debug
+
 
 class LuxError(Exception):
     """Base exception for the whole luxtronik project."""
@@ -10,7 +12,7 @@ class LuxError(Exception):
 
     def __init__(self, device_info: str, message: str):
         """Creates a new Luxtronik Exception."""
-        full_message = f"[Error code {self.error_code:4d} at {device_info}] {message}"
+        full_message = format_debug(device_info, f"Error code {self.error_code:4d}: {message}")
         super().__init__(full_message)
 
 # class LuxValueError(LuxError):

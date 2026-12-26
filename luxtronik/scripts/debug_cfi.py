@@ -7,7 +7,7 @@ Script to debug the config interface of a Luxtronik controller
 
 import logging
 
-from luxtronik.cfi import create_cfi_via_socket, LUXTRONIK_DEFAULT_CFI_PORT
+from luxtronik.cfi import create_cfi_via_socket, LUXTRONIK_DEFAULT_SOCKET_PORT
 from luxtronik.scripts import (
     create_default_args_parser,
     get_port_from_ip_string,
@@ -23,7 +23,7 @@ def debug_cfi():
     """Parse command-line arguments and execute a config interface operation."""
     parser = create_default_args_parser(
         "Debug commands for the config interface of a Luxtronik controller",
-        LUXTRONIK_DEFAULT_CFI_PORT,
+        LUXTRONIK_DEFAULT_SOCKET_PORT,
         False
     )
     parser.add_argument(
@@ -34,7 +34,7 @@ def debug_cfi():
     parser.add_argument("target", help="The target to read or write. May be an index or a name.")
     parser.add_argument("value", nargs="?", default=None, help="Value to be written")
     args = parser.parse_args()
-    port = get_port_from_ip_string(args, LUXTRONIK_DEFAULT_CFI_PORT)
+    port = get_port_from_ip_string(args, LUXTRONIK_DEFAULT_SOCKET_PORT)
     cmd = args.cmd.lower().replace("_", "-").strip()
 
     client = create_cfi_via_socket(args.ip, port)
