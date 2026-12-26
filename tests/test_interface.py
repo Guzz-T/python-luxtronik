@@ -6,15 +6,28 @@ from luxtronik.interface import LuxtronikBaseInterface, LuxtronikInterfaceInfo
 from luxtronik.version import VER_IGNORE
 
 
+class TestInterfaceInfo:
+
+    def test_long_desc(self):
+        info = LuxtronikInterfaceInfo("LUX-too-much", "abc", 123)
+        assert info.long_desc == "LUX/abc:..123/VER_IGNORE"
+
+        info = LuxtronikInterfaceInfo("LUX", "bcd")
+        assert info.long_desc == "LUX/bcd:...../VER_IGNORE"
+
+        info = LuxtronikInterfaceInfo("LU", "cde", "123", (3, 1, 2, 0))
+        assert info.long_desc == "LU./cde:..123/3.1.2.0"
+
+
 def test_interface_info_string_uses_long_description():
-    info = LuxtronikInterfaceInfo("Lux", "heat-pump", "8889", (3, 1, 2, 0))
+    info = LuxtronikInterfaceInfo("LUX", "heat-pump", "8889", (3, 1, 2, 0))
 
     assert str(info) == info.long_desc
 
 def test_interface_info_is_immutable():
-    info = LuxtronikInterfaceInfo("Lux", "heat-pump", 8889)
+    info = LuxtronikInterfaceInfo("LUX", "heat-pump", 8889)
 
-    assert info.type == "Lux"
+    assert info.type == "LUX"
     assert info.version is VER_IGNORE
 
     with pytest.raises(FrozenInstanceError):

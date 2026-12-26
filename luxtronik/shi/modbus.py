@@ -42,7 +42,7 @@ class LuxtronikModbusTcpInterface:
         self._host = host
         self._port = port
         self._info = LuxtronikInterfaceInfo(
-            'Modbus',
+            'MOD',
             host,
             port
         )

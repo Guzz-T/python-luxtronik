@@ -12,9 +12,13 @@ from luxtronik.version import VER_IGNORE, VER_NONE, get_version_str
 class LuxtronikInterfaceInfo:
     """Connection metadata used to identify a Luxtronik interface."""
 
+    LEN_TYPE = 3
+    LEN_PORT = 5
+    DELIMITER = "/"
+
     type: str
     host: str
-    port: Optional[Union[str, int]]
+    port: Optional[Union[str, int]] = ""
     version: Optional[Union[Tuple[int, ...], Type[VER_IGNORE], Type[VER_NONE]]] = VER_IGNORE
 
     def __str__(self):
@@ -24,12 +28,21 @@ class LuxtronikInterfaceInfo:
     @property
     def short_desc(self):
         """Return the host name or address."""
-        return f"{self.type}/{self.host}"
+        _type = self.type[:self.LEN_TYPE]
+        _type = _type + "." * (self.LEN_TYPE - len(_type))
+        return _type \
+            + self.DELIMITER \
+            + self.host
 
     @property
     def long_desc(self):
         """Return the interface type, endpoint, and version as a string."""
-        return f"{self.type}/{self.host}:{self.port}/{get_version_str(self.version)}"
+        port = str(self.port)[:self.LEN_PORT]
+        port = ":" + "." * (self.LEN_PORT - len(port)) + port
+        version = self.DELIMITER + get_version_str(self.version)
+        return self.short_desc \
+            + port \
+            + version
 
     def get_debug(self, message):
         """Combine the provided message with the device information to create a standardized log message."""

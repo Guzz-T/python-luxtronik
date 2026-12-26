@@ -142,13 +142,11 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
 
     def __init_instance(
         self,
-        host,
-        port_socket,
-        port_modbus,
-        version,
         socket_interface,
-        modbus_interface
+        modbus_interface,
+        version
     ):
+        host = socket_interface.info.host
         self.__lock = get_host_lock(host)
 
         version, auto_detect = resolve_version_input(version)
@@ -156,9 +154,9 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
             version = self.determine_version(socket_interface, modbus_interface)
 
         self.__info = LuxtronikInterfaceInfo(
-            'Lux',
+            'LUX',
             host,
-            f"{port_socket};{port_modbus}",
+            "",
             version
         )
 
@@ -189,12 +187,9 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         modbus_interface = LuxtronikModbusInterface(host, port_modbus)
 
         self.__init_instance(
-            host,
-            port_socket,
-            port_modbus,
-            version,
             socket_interface,
-            modbus_interface
+            modbus_interface,
+            version
         )
 
     @classmethod
@@ -219,11 +214,9 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         """
         obj = cls.__new__(cls) # This bypasses __init__().
         obj.__init_instance(
-            socket_interface.info.host,
-            socket_interface.info.port,
-            modbus_interface.info.port,
-            version, socket_interface,
-            modbus_interface
+            socket_interface,
+            modbus_interface,
+            version
         )
         return obj
 
