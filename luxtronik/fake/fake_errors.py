@@ -56,6 +56,7 @@ class LuxtronikFakeErrors:
 
     @property
     def connection_error(self):
+        """Required for the setter. Do not use."""
         assert False, "do not use this"
 
     @connection_error.setter
@@ -66,6 +67,7 @@ class LuxtronikFakeErrors:
 
     @property
     def disconnection_error(self):
+        """Required for the setter. Do not use."""
         assert False, "do not use this"
 
     @disconnection_error.setter
@@ -76,6 +78,7 @@ class LuxtronikFakeErrors:
 
     @property
     def read_error(self):
+        """Required for the setter. Do not use."""
         assert False, "do not use this"
 
     @read_error.setter
@@ -86,6 +89,7 @@ class LuxtronikFakeErrors:
 
     @property
     def write_error(self):
+        """Required for the setter. Do not use."""
         assert False, "do not use this"
 
     @write_error.setter

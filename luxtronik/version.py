@@ -1,4 +1,4 @@
-"""Methods and classes for supporting different firmware versions"""
+"""Methods and classes for supporting different firmware versions."""
 
 from dataclasses import dataclass
 import operator
@@ -29,7 +29,9 @@ VERSION_DELIMITER = "."
 REQUIREMENT_DELIMITERS = [";", ","]
 
 class CustomStrMeta(type):
+    """Meta class to display the class name for log messages and similar."""
     def __str__(cls):
+        """Return the class name as string."""
         return f"{cls.__name__}"
 
 # Object to define that all version requirements are ignored

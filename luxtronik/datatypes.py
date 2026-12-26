@@ -74,7 +74,7 @@ class Base:
         return name_tuple
 
     def __init__(self, names, writeable=False):
-        """Initialize the base data field class. Set the initial raw value to None"""
+        """Initialize the base data field class. Set the initial raw value to None."""
         # Store only the raw value, since the user-facing value
         # can be computed when needed.
         self._raw = None
@@ -145,7 +145,6 @@ class Base:
 
     def __repr__(self):
         """Return a printable representation of the data type object."""
-
         return (
             f"{self.__class__.__name__} "
             f"("
@@ -161,7 +160,6 @@ class Base:
 
     def __str__(self):
         """Return a human-readable string representation of the data type object."""
-
         value = self.value
         if value is not None:
             return str(value)
@@ -214,9 +212,7 @@ class Base:
         return (self > other) or (self == other)
 
     def clear(self, preserve_raw_value=LUXTRONIK_PRESERVE_LAST_VALUE):
-        """
-        Clear the write_pending flag and optionally set the raw value to `None`.
-        """
+        """Clear the write_pending flag and optionally set the raw value to `None`."""
         self.write_pending = False
         if not preserve_raw_value:
             self._raw = None
@@ -1121,7 +1117,7 @@ class SecOperationMode(SelectionBase):
 
 
 class AccessLevel(SelectionBase):
-    """AccessLevel data type, converts from and to list of AccessLevel codes"""
+    """AccessLevel data type, converts from and to list of AccessLevel codes."""
 
     codes = {
         0: "user",
@@ -1132,7 +1128,7 @@ class AccessLevel(SelectionBase):
 
 
 class TimerProgram(SelectionBase):
-    """TimerProgram data type, converts from and to list of TimerProgram codes"""
+    """TimerProgram data type, converts from and to list of TimerProgram codes."""
 
     codes = {
         0: "week",

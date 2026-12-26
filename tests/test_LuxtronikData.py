@@ -1,4 +1,4 @@
-"""Test suite for LuxtronikConfigData"""
+"""Test suite for LuxtronikConfigData."""
 
 import pytest
 
@@ -16,10 +16,10 @@ from luxtronik.shi import (
 
 
 class TestLuxtronikConfigData:
-    """Test suite for LuxtronikConfigData datatype"""
+    """Test suite for LuxtronikConfigData datatype."""
 
     def test_init(self):
-        """Test cases for __init__"""
+        """Test cases for __init__."""
 
         a = LuxtronikConfigData()
         assert a.parameters.safe
@@ -41,7 +41,7 @@ class TestLuxtronikConfigData:
         assert c.visibilities != visi
 
     def test_get_firmware_version(self):
-        """Test cases for get_firmware_version()"""
+        """Test cases for get_firmware_version()."""
 
         a = LuxtronikConfigData()
         for i in range(81, 91):
@@ -74,7 +74,7 @@ class TestLuxtronikConfigData:
         ("visi", 326, ["Unknown_Visibility_326"]),
     ])
     def test_obsolete(self, vector, index, names):
-        """Test data access with outdated names"""
+        """Test data access with outdated names."""
 
         data = LuxtronikConfigData()
 
@@ -100,10 +100,10 @@ class TestLuxtronikConfigData:
 
 
 class TestLuxtronikAllData:
-    """Test suite for LuxtronikAllData datatype"""
+    """Test suite for LuxtronikAllData datatype."""
 
     def test_init(self):
-        """Test cases for __init__"""
+        """Test cases for __init__."""
 
         a = LuxtronikAllData()
         assert a.parameters.safe

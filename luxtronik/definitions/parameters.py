@@ -5,7 +5,7 @@ used by the config interface (CFI) of the Luxtronik controller.
 Parameters represent the heat pump settings. They are stored persistently
 and are readable and writable.
 
-NOTES:
+Notes:
 - If multiple definitions share an index, add the newest (preferred) definition last.
 """
 

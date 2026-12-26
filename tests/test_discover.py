@@ -1,4 +1,4 @@
-"""Test suite for Luxtronik Discover"""
+"""Test suite for Luxtronik Discover."""
 
 import pytest
 from unittest import mock

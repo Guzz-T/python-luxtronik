@@ -1,4 +1,4 @@
-"""Test suite for data_vector module"""
+"""Test suite for data_vector module."""
 
 # pylint: disable=too-few-public-methods,invalid-name,too-many-lines
 
@@ -30,7 +30,7 @@ class CustomDataVector(DataVector):
 
 
 class TestDataVector:
-    """Test suite for DataVector"""
+    """Test suite for DataVector."""
 
     @pytest.mark.parametrize("name, exception_expected", [
         ("foo", False),
@@ -39,7 +39,7 @@ class TestDataVector:
         ("qux", False),
     ])
     def test_obsolete(self, name, exception_expected):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
         obsolete = CustomDataVector()
         try:
             obsolete.get(name)
@@ -48,7 +48,7 @@ class TestDataVector:
             assert exception_expected
 
     def test_outdated_constructor(self):
-        """Test that the deprecated constructor signature raises a warning"""
+        """Test that the deprecated constructor signature raises a warning."""
         vector = CustomDataVector(True)
         assert vector.safe is True
         vector = CustomDataVector(False)

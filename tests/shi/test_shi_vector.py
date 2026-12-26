@@ -394,20 +394,20 @@ class TestDataVector:
 
 
 class TestHoldings:
-    """Test suite for Holdings"""
+    """Test suite for Holdings."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
         holdings = Holdings()
         assert holdings.name == "holding"
         assert holdings.data == holdings._data
 
 
 class TestInputs:
-    """Test suite for Inputs"""
+    """Test suite for Inputs."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
         inputs = Inputs()
         assert inputs.name == "input"
         assert inputs.data == inputs._data

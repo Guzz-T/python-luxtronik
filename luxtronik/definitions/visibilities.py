@@ -4,7 +4,7 @@ used by the config interface (CFI) of the Luxtronik controller.
 
 Visibility fields hold values for display and are read-only.
 
-NOTES:
+Notes:
 - If multiple definitions share an index, add the newest (preferred) definition last.
 """
 

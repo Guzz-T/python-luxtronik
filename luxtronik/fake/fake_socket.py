@@ -55,8 +55,8 @@ class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
             tuple[int, int]: Command and register index acknowledgement.
 
         Raises:
-            OSError: If a configured write error occurs or the register is
-                unavailable.
+            LuxDataTransferError: If a configured write error occurs or the
+               register is unavailable.
         """
         if self.fake_errors.write_error is True:
             raise LuxDataTransferError("fake", "Write error!")
@@ -87,7 +87,7 @@ class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
                 packed data.
 
         Raises:
-            OSError: If a configured read error occurs or the data is
+            LuxDataTransferError: If a configured read error occurs or the data is
                 unavailable.
         """
         if self.fake_errors.read_error is True:

@@ -93,6 +93,9 @@ class LuxtronikConfigData:
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent parameters marked as not secure
                 from being written to.
+
+        Returns:
+            LuxtronikConfigData: Returns the newly created config data instance.
         """
         obj = cls.__new__(cls)
         version, _ = resolve_version_input(version) # no auto-detect possible here
@@ -144,7 +147,7 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Initialize the config interface.
 
         Args:
-            interface: The underlying read/write interface.
+            interface (LuxtronikSocketInterface): The underlying read/write interface.
             version (tuple[int, ...] | str | None): Version to be used for creating fields or data vectors.
                 This ensures that the data vectors only contain valid fields.
                 If None is passed, all available fields are added.
@@ -194,9 +197,15 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         the version field. As a workaround, probe each known version field until one
         returns a valid, parseable version. This works as long as the version field remains unchanged.
 
+        Args:
+            interface (LuxtronikSocketInterface): The underlying read/write interface.
+
         Returns:
             tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
                 if no version could be determined.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         # Create a temporary interface, that allows any field, to read out the version info
         cfi = LuxtronikConfigInterface.__temp(interface)
@@ -215,6 +224,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Returns:
             tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
                 if no version could be determined.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         definitions = CALCULATIONS_DEFINITIONS.get_version_definitions(self.__version)
         calcs = self.read_calculations()
@@ -232,7 +244,7 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 # Helper methods ##############################################################
 
     def create_data(self, safe=SAFE):
-        """See LuxtronikBaseInterface.create_data description"""
+        """See LuxtronikBaseInterface.create_data description."""
         return LuxtronikConfigData(None, None, None, self.__version, safe)
 
 
@@ -251,7 +263,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
         Raises:
             ValueError: If the read_data argument is provided but is not of type LuxtronikConfigData.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if read_data is None:
             read_data = LuxtronikConfigData(None, None, None, self.__version, True)
@@ -272,7 +286,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
         Raises:
             ValueError: If the parameters argument is provided but is not of type Parameters.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if parameters is None:
             parameters = Parameters(self.__version)
@@ -293,7 +309,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
         Raises:
             ValueError: If the calculations argument is provided but is not of type Calculations.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if calculations is None:
             calculations = Calculations(self.__version)
@@ -314,7 +332,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
         Raises:
             ValueError: If the visibilities argument is provided but is not of type Visibilities.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if visibilities is None:
             visibilities = Visibilities(self.__version)
@@ -339,7 +359,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
         Raises:
             ValueError: If no value is provided in case of a non-field def_field_name_or_idx argument.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if not isinstance(def_field_name_or_idx, Base) and value is None:
             raise ValueError(f"{self.__info.short_desc}: write_parameter: Value is `None` for a non-field target.")
@@ -354,7 +376,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
         Raises:
             ValueError: If the parameters argument is provided but is not of type Parameters.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if not isinstance(parameters, Parameters):
             raise ValueError(f"{self.__info.short_desc}: write_parameters: `parameters` must be of type `Parameters`.")
@@ -369,7 +393,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
         Raises:
             ValueError: If the write_data argument is provided but is not of type LuxtronikConfigData.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if not isinstance(write_data, LuxtronikConfigData):
             raise ValueError(f"{self.__info.short_desc}: write: `write_data` must be of type `LuxtronikConfigData`.")
@@ -388,7 +414,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
 
         Raises:
             ValueError: If the write_data or read_data argument is provided but is not of type LuxtronikConfigData.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if read_data is None:
             read_data = LuxtronikConfigData(None, None, None, self.__version, True)
@@ -449,7 +477,9 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
         Raises:
             ValueError: If the data to write is invalid
               or not safe for writing.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         # Reset the write_pending flag, so that a failed write operation
         # is not repeated at the next write
@@ -507,12 +537,11 @@ class LuxtronikConfigInterface(LuxtronikBaseInterface):
                 for a known field, it overrides the field's current value.
             safe (bool): If True, prevents writing if the field's `writeable` flag is not set.
 
-        Returns:
-            bool: True if the write operation was executed, otherwise False.
-
         Raises:
             ValueError: If the field to write can not be resolved or the field is not safe for writing.
-            LuxError: If any operation has failed.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         definition, field = get_check_and_create_def_field_pair(
             def_field_name_or_idx,

@@ -1,4 +1,4 @@
-"""Test suite for the socket interaction of LuxtronikConfigInterface and Luxtronik"""
+"""Test suite for the socket interaction of LuxtronikConfigInterface and Luxtronik."""
 
 import pytest
 import unittest.mock as mock
