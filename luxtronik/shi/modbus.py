@@ -93,8 +93,7 @@ class LuxtronikModbusTcpInterface:
         Returns:
             bool: True if the client is connected after the call, False otherwise.
 
-        Raises:
-            Exceptions raised by the Modbus client's `open` method.
+        Exceptions raised by the Modbus client's `open()` method may propagate.
         """
         # Do nothing if client is already opened
         if self._client.is_open:
@@ -120,8 +119,7 @@ class LuxtronikModbusTcpInterface:
         Returns:
             bool: True if the client is closed after the call, False otherwise.
 
-        Raises:
-            Exceptions raised by the Modbus client's `close` method.
+        Exceptions raised by the Modbus client's `close()` method may propagate.
         """
         # Do nothing if already closed
         if not self._client.is_open:
@@ -398,9 +396,8 @@ class LuxtronikModbusTcpInterface:
                 operation list returns True without connecting. The disconnect
                 result is not included.
 
-        Raises:
-            Exceptions from the Modbus client's connection open or close operations
-                may propagate.
+        Exceptions from the Modbus client's connection open or
+        close operations may propagate.
         """
         _telegrams = self._normalize_telegrams(telegrams)
         if _telegrams is None:

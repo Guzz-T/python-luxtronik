@@ -18,7 +18,15 @@ def create_default_args_parser(func_desc, default_port, with_port=True):
     return parser
 
 def get_port_from_ip_string(args, default_port):
-    """Return the port from `args.ip` as an integer, or `default_port` if absent.
+    """
+    Return the port from `args.ip` as an integer, or `default_port` if absent.
+
+    Args:
+        args (Namespace): Arguments containing an `ip` entry.
+        default_port (int): Default port to use if it could not be determined.
+
+    Returns:
+        int: The determined or default port.
 
     Raises:
         ValueError: If the port in `args.ip` is not an integer.

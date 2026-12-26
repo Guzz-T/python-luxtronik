@@ -97,7 +97,7 @@ class LuxtronikSocketInterface:
         but must always be used in conjunction with `_disconnect`.
 
         Raises:
-            LuxError: If the connection fails to be established.
+            LuxConnectionError: If the connection fails to be established.
         """
         if self._socket is not None:
             self._connection_counter += 1
@@ -122,7 +122,7 @@ class LuxtronikSocketInterface:
         but must always be used in conjunction with `_connect`.
 
         Raises:
-            LuxError: If the disconnection fails.
+            LuxConnectionError: If the disconnection fails.
         """
         if self._connection_counter > 1:
             self._connection_counter -= 1
@@ -245,10 +245,10 @@ class LuxtronikSocketInterface:
             **kwargs: Keyword arguments passed to the operation.
 
         Returns:
-            The operation result.
+            any: The operation result.
 
-        Raises:
-            LuxError: If any operation has failed.
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         with self._lock:
             try:
@@ -268,7 +268,11 @@ class LuxtronikSocketInterface:
 
         Raises:
             ValueError: If an argument is invalid or the command is unsupported.
-            LuxError: If any operation has failed.
+            LuxDataTransferError: If the received command or index does not
+                match the sent command or index.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if not isinstance(cmd, int):
             raise ValueError(f"{self._info.short_desc}: Write: Command '{cmd}' invalid! Must be an integer.")
@@ -311,7 +315,11 @@ class LuxtronikSocketInterface:
         Raises:
             ValueError: If `cmd` or `index` is not an integer, the command is
                 unsupported, or the index is non-zero.
-            LuxError: If any operation has failed.
+            LuxDataTransferError: If the received command does not match the
+                sent command.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if not isinstance(cmd, int):
             raise ValueError(f"{self._info.short_desc}: Read: Command '{cmd}' invalid! Must be an integer.")

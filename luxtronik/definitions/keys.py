@@ -1,4 +1,4 @@
-"""Information about all available keys for the definition entries"""
+"""Information about all available keys for the definition entries."""
 
 from enum import Enum
 from luxtronik.datatypes import Unknown

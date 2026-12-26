@@ -1,4 +1,4 @@
-"""Test suite for parameters module"""
+"""Test suite for parameters module."""
 
 # pylint: disable=too-few-public-methods,invalid-name,protected-access
 
@@ -8,10 +8,10 @@ from luxtronik.definitions import LuxtronikDefinition
 
 
 class TestParameters:
-    """Test suite for Parameters"""
+    """Test suite for Parameters."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
         parameters = Parameters()
         assert parameters.name == "parameter"
         assert parameters.data == parameters._data
@@ -21,7 +21,7 @@ class TestParameters:
         assert not parameters.safe
 
     def test_data(self):
-        """Test cases for the data dictionary"""
+        """Test cases for the data dictionary."""
         parameters = Parameters()
         data = parameters.data
 
@@ -37,7 +37,7 @@ class TestParameters:
             assert isinstance(v, Base)
 
     def test_get(self):
-        """Test cases for get"""
+        """Test cases for get."""
         parameters = Parameters()
         s = "ID_Transfert_LuxNet"
         assert parameters.get(0).name == s
@@ -58,7 +58,7 @@ class TestParameters:
         assert parameters.get(j) is None
 
     def test___iter__(self):
-        """Test cases for __iter__"""
+        """Test cases for __iter__."""
         parameters = Parameters()
 
         for d, p in parameters.items():
@@ -74,7 +74,7 @@ class TestParameters:
                 break
 
     def test_set(self):
-        """Test cases for set"""
+        """Test cases for set."""
         parameters = Parameters()
 
         # Set something which does not exist

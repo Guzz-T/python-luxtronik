@@ -101,6 +101,9 @@ class LuxtronikAllData(LuxtronikConfigData, LuxtronikSmartHomeData):
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent holding fields marked as
                 not secure from being written to.
+
+        Returns:
+            LuxtronikAllData: The newly created data collection.
         """
         obj = cls.__new__(cls)
         version, _ = resolve_version_input(version) # no auto-detect possible here
@@ -200,6 +203,19 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         modbus_interface,
         version=LUXTRONIK_VERSION_DETECT
     ):
+        """
+        Create a new compatibility wrapper and read the controller data.
+
+        Args:
+            socket_interface (LuxtronikSocketInterface): A luxtronik socket interface object.
+            modbus_interface (LuxtronikModbusInterface): A luxtronik modbus interface object.
+            version (tuple[int, ...] | str | None): Version to be used for creating the interface.
+                This ensures that the created data vectors only contain valid fields.
+                If None is passed, all available fields will be added.
+
+        Returns:
+            LuxtronikInterface: The newly created luxtronik interface instance.
+        """
         obj = cls.__new__(cls) # This bypasses __init__().
         obj.__init_instance(
             socket_interface.info.host,
@@ -229,9 +245,16 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         the version field. As a workaround, probe each known version field until one
         returns a valid, parseable version. This works as long as the version field remains unchanged.
 
+        Args:
+            socket_interface (LuxtronikSocketInterface): The underlying read/write socket interface.
+            modbus_interface (LuxtronikModbusInterface): The underlying read/write modbus interface.
+
         Returns:
             tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
                 if no version could be determined.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         # Use the CFI since this should always be available
         version = LuxtronikConfigInterface.determine_version(socket_interface)
@@ -277,6 +300,9 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
 
         Returns:
             LuxtronikAllData: The passed / created data vector collection.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if not isinstance(read_data, LuxtronikAllData):
             read_data = self.create_all_data(True)
@@ -290,7 +316,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         """
         Calls `read_all()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
-        """
+        """ #noqa: DOC201
         return self.read_all(read_data)
 
     def write_all(self, write_data):
@@ -299,12 +325,15 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         that match the configured controller version.
 
         Args:
-            write_data (LuxtronikAllData | LuxtronikConfigData | LuxtronikSmartHomeData |
-                Parameters | Holdings): The data vector collection or data vector containing field data.
+            write_data (LuxtronikAllData | LuxtronikConfigData | LuxtronikSmartHomeData | Parameters | Holdings):
+                The data vector collection or data vector containing field data.
                 If None is provided, the write is aborted.
 
         Returns:
             bool: False for unsupported input. True in case the write was attempted.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if isinstance(write_data, Parameters):
             with self.lock:
@@ -332,7 +361,7 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         """
         Calls `write_all()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
-        """
+        """ #noqa: DOC201
         return self.write_all(write_data)
 
     def write_and_read(self, write_data, read_data=None):
@@ -341,14 +370,17 @@ class LuxtronikInterface(LuxtronikConfigInterface, LuxtronikSmartHomeInterface):
         that match the configured controller version.
 
         Args:
-            write_data (LuxtronikAllData | LuxtronikConfigData | LuxtronikSmartHomeData |
-                Parameters | Holdings): The data vector collection or data vector containing field data.
+            write_data (LuxtronikAllData | LuxtronikConfigData | LuxtronikSmartHomeData | Parameters | Holdings):
+                The data vector collection or data vector containing field data.
                 If None is provided, the write is aborted.
             read_data (LuxtronikAllData | None): Optional existing data vector collection
                 for the read data. If None is provided, a new instance is created.
 
         Returns:
             LuxtronikAllData: The passed / created read collection.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         with self.lock:
             self.write_all(write_data)
@@ -386,6 +418,16 @@ class Luxtronik(LuxtronikAllData):
 
     @classmethod
     def with_interface(cls, interface, safe=True):
+        """
+        Create a new compatibility wrapper and read the controller data.
+
+        Args:
+            interface (LuxtronikInterface): A luxtronik interface object.
+            safe (bool): Whether writes are restricted to fields marked writable.
+
+        Returns:
+            Luxtronik: The newly created luxtronik instance.
+        """
         obj = cls.__new__(cls) # This bypasses __init__().
         obj._interface = interface
         super().__init__(obj, version=interface.version, safe=safe)

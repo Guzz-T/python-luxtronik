@@ -23,9 +23,10 @@ def create_fake_cfi(
 
     Args:
         host (str): Host identifier for the fake interface.
+        port (int): Dummy socket port value. Not used. Just to match the original signature.
+        version: Firmware version passed to the CFI interface constructor.
         heatpump (LuxtronikFakeHeatPump | None): Shared fake state to use.
             A new fake heat pump is created when omitted.
-        version: Firmware version passed to the CFI interface constructor.
 
     Returns:
         LuxtronikConfigInterface: Config interface backed by fake data.
@@ -52,9 +53,11 @@ def create_fake_shi(
 
     Args:
         host (str): Host identifier for the fake interface.
+        port (int): Dummy modbus port value. Not used. Just to match the original signature.
+        timeout (int): Dummy modbus timeout value. Not used. Just to match the original signature.
+        version: Firmware version passed to the SHI interface constructor.
         heatpump (LuxtronikFakeHeatPump | None): Shared fake state to use.
             A new fake heat pump is created when omitted.
-        version: Firmware version passed to the SHI interface constructor.
 
     Returns:
         LuxtronikSmartHomeInterface: Smart home interface backed by fake data.
@@ -82,9 +85,11 @@ def create_fake_lux(
 
     Args:
         host (str): Host identifier for both fake transports.
+        port_config (int): Dummy socket port value. Not used. Just to match the original signature.
+        port_shi (int): Dummy modbus port value. Not used. Just to match the original signature.
+        version: Firmware version passed to the combined interface.
         heatpump (LuxtronikFakeHeatPump | None): Shared fake state to use.
             A new fake heat pump is created when omitted.
-        version: Firmware version passed to the combined interface.
 
     Returns:
         LuxtronikInterface: Combined CFI and SHI interface backed by fake data.
@@ -114,10 +119,12 @@ def create_fake(
 
     Args:
         host (str): Host identifier for the fake interfaces.
+        port (int): Dummy socket port value. Not used. Just to match the original signature.
         safe (bool): Whether writes to unsafe fields are prevented.
+        port_shi (int): Dummy modbus port value. Not used. Just to match the original signature.
+        version: Firmware version passed to the underlying interfaces.
         heatpump (LuxtronikFakeHeatPump | None): Shared fake state to use.
             A new fake heat pump is created when omitted.
-        version: Firmware version passed to the underlying interfaces.
 
     Returns:
         Luxtronik: High-level interface backed by fake CFI and SHI transports.

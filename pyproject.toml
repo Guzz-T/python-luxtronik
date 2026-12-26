@@ -80,7 +80,24 @@ disable = [
 
 [tool.ruff]
 line-length = 120
+preview = true  # necessary for DOC-rules
+exclude = ["tests", "scripts"]
 
 [tool.ruff.lint]
-# Keep the rule set of ruff < 0.17 (its former default)
-select = ["E4", "E7", "E9", "F"]
+select = [
+    "E4", "E7", "E9", # Keep the rule set of ruff < 0.17 (its former default)
+    "F",              # Pyflakes
+    "D",              # Docstring-style (pydocstyle)
+    "DOC",            # Docstring-content: Args, Returns, Raises (pydoclint)
+]
+ignore = [
+    "D212",           # Multi-line docstring summary should start at the first line
+    "D421",           # property-docstring-starts-with-verb
+    "D205",           # incorrect-blank-line-after-docstring-summary
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pydoclint]
+ignore-one-line-docstrings = true

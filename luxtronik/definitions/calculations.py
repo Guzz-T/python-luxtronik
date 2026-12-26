@@ -5,7 +5,7 @@ used by the config interface (CFI) of the Luxtronik controller.
 Calculations hold values based on current measurements. They are read-only
 and are used for control and display.
 
-NOTES:
+Notes:
 - If multiple definitions share an index, add the newest (preferred) definition last.
 """
 

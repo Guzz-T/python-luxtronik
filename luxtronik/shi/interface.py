@@ -92,6 +92,9 @@ class LuxtronikSmartHomeData:
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent holding fields marked as
                 not secure from being written to.
+
+        Returns:
+            LuxtronikSmartHomeData: The newly created data collections instance.
         """
         obj = cls.__new__(cls)
         version, _ = resolve_version_input(version) # no auto-detect possible here
@@ -148,7 +151,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         Initialize the smart home interface.
 
         Args:
-            interface: The underlying read/write interface.
+            interface (LuxtronikModbusInterface): The underlying read/write interface.
             version (tuple[int, ...] | str | None): Version to be used for creating fields or data vectors.
                 This ensures that the data vectors only contain valid fields.
                 If None is passed, all available fields are added.
@@ -195,6 +198,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         This is a little bit ugly! The controller version is needed to locate
         the version field. As a workaround, probe each known version field until one
         returns a valid, parseable version. This works as long as the version field remains unchanged.
+
+        Args:
+            interface (LuxtronikModbusInterface):  The underlying read/write interface.
 
         Returns:
             tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
@@ -400,7 +406,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         `_create_telegrams` must be called beforehand.
 
         Args:
-            telegrams_data: Blocks, telegrams, and operation types to integrate.
+            telegrams_data (list[tuple[ContiguousDataBlockList, str, bool]]):
+                Blocks, telegrams, and operation types to integrate.
 
         Returns:
             bool: True if all data could be integrated.
@@ -448,7 +455,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         - matches the configured controller version
         - has pending data or has a value supplied via `data`
         - is writable (if `safe` is True)
-        and assigns any supplied value to the field before validating it
+        and assigns any supplied value to the field before validating it.
 
         Args:
             definition (LuxtronikDefinition):
@@ -1301,19 +1308,19 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         """
         Calls `read_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
-        """
+        """ # noqa: DOC201
         return self.read_data(read_data)
 
     def write(self, write_data):
         """
         Calls `write_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
-        """
+        """ # noqa: DOC201
         return self.write_data(write_data)
 
     def write_and_read(self, write_data, read_data=None):
         """
         Calls `write_and_read_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
-        """
+        """ # noqa: DOC201
         return self.write_and_read_data(write_data, read_data)

@@ -32,7 +32,7 @@ class Inputs(DataVectorSmartHome):
     _outdated = INPUTS_OUTDATED
 
     def get_firmware_version(self):
-        """Get the firmware version as string. Behaves like the Calculations.get_firmware_version"""
+        """Get the firmware version as string. Behaves like the Calculations.get_firmware_version."""
         defs = self.definitions.get_version_definitions(self.version)
         if len(defs) == 0:
             return ""

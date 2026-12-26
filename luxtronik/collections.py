@@ -192,6 +192,9 @@ def extract_raw_value(definition, field_class, raw_data, num_bits_per_register, 
         raw_data (list): Source array of register values.
         num_bits_per_register (int): Number of bits per register.
         data_offset (int): Optional offset. Defaults to `definition.index`.
+
+    Returns:
+        list[int] | int | None: The raw data for the field, or None if failed.
     """
     raw = _extract_raw_data(definition, field_class, raw_data, num_bits_per_register, data_offset)
     if _is_unavailable_marker(definition, raw):
@@ -310,9 +313,7 @@ def get_check_and_create_def_field_pair(def_field_name_or_idx, definitions, vers
 
 
 class LuxtronikDefFieldPair:
-    """
-    Combines a definition and a field into a single iterable object.
-    """
+    """Combines a definition and a field into a single iterable object."""
 
     def __init__(self, definition, field):
         """
@@ -326,9 +327,7 @@ class LuxtronikDefFieldPair:
         self.definition = definition
 
     def __iter__(self):
-        """
-        Yield the definition and the field to unpack the object like `d, f = pair`.
-        """
+        """Yield the definition and the field to unpack the object like `d, f = pair`."""
         yield self.definition
         yield self.field
 
@@ -357,10 +356,7 @@ class LuxtronikDefFieldPair:
         return self.definition.count
 
     def get_data_arr(self, num_bits):
-        """
-        Forward the `get_data_arr` method with the stored objects.
-        Please check its documentation.
-        """
+        """Forward the `get_data_arr` method with the stored objects. Please check its documentation."""
         return get_data_arr(self.definition, self.field, num_bits)
 
     def integrate_data(self, raw_data, num_bits, data_offset=-1):
@@ -375,9 +371,7 @@ class LuxtronikDefFieldPair:
 ###############################################################################
 
 class LuxtronikFieldsDictionary:
-    """
-    Dictionary that maps definitions, names or indices to added fields.
-    """
+    """Dictionary that maps definitions, names or indices to added fields."""
 
     def __init__(self):
         """Initialize empty definition, field, and pair collections."""
@@ -390,10 +384,7 @@ class LuxtronikFieldsDictionary:
         self._pairs = [] # list of LuxtronikDefFieldPair
 
     def __getitem__(self, def_field_name_or_idx):
-        """
-        Array-style access to method `get`.
-        Please check its documentation.
-        """
+        """Array-style access to method `get`. Please check its documentation."""
         return self.get(def_field_name_or_idx)
 
     def __len__(self):
@@ -432,6 +423,7 @@ class LuxtronikFieldsDictionary:
 
     @property
     def hash(self):
+        """Return the hash of the internal look-up dictionary."""
         return self._field_lookup.hash
 
     def values(self):

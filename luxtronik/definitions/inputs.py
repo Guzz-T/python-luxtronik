@@ -6,7 +6,7 @@ Unlike config registers, SHI input registers are volatile and intended for
 communication with smart home systems. Input registers are read-only
 and are used for display or to control other devices.
 
-NOTES:
+Notes:
 - If multiple definitions share an index, add the newest (preferred) definition last.
 - Data fields that span multiple registers are typically in big-endian/MSB-first order.
 """
