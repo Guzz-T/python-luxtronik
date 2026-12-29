@@ -18,6 +18,7 @@ class TestFakeModbus:
 
         assert modbus.fake_data is fake_heatpump.data
         assert modbus.fake_errors is fake_heatpump.errors.modbus
+        assert modbus.fake_transmissions is fake_heatpump.transmissions.modbus
         assert modbus._client is not None
 
     def test_connect_errors(self):

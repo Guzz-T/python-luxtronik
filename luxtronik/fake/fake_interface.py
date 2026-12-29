@@ -37,6 +37,7 @@ def create_fake_cfi(
     interface = LuxtronikConfigInterface(fake_socket, version)
     interface.fake_data = heatpump.data
     interface.fake_errors = heatpump.errors.socket
+    interface.fake_transmissions = heatpump.transmissions.socket
     return interface
 
 def create_fake_shi(
@@ -68,6 +69,7 @@ def create_fake_shi(
     interface = LuxtronikSmartHomeInterface(fake_modbus, version)
     interface.fake_data = heatpump.data
     interface.fake_errors = heatpump.errors.modbus
+    interface.fake_transmissions = heatpump.transmissions.modbus
     return interface
 
 
@@ -101,6 +103,7 @@ def create_fake_lux(
     interface = LuxtronikInterface.with_interface(fake_socket, fake_modbus, version)
     interface.fake_data = heatpump.data
     interface.fake_errors = heatpump.errors
+    interface.fake_transmissions = heatpump.transmissions
     return interface
 
 
@@ -135,4 +138,5 @@ def create_fake(
     lux = Luxtronik.with_interface(interface, safe)
     lux.fake_data = heatpump.data
     lux.fake_errors = heatpump.errors
+    lux.fake_transmissions = heatpump.transmissions
     return lux

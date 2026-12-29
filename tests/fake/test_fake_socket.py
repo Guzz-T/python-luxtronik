@@ -20,6 +20,7 @@ class TestFakeSocket:
 
         assert socket.fake_data is fake_heatpump.data
         assert socket.fake_errors is fake_heatpump.errors.socket
+        assert socket.fake_transmissions is fake_heatpump.transmissions.socket
 
     def test_connect_errors(self):
         fake_heatpump = LuxtronikFakeHeatPump("host")

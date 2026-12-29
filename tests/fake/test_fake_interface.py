@@ -14,6 +14,7 @@ from luxtronik.fake import (
     LuxtronikFakeErrors,
     LuxtronikFakeModbusInterface,
     LuxtronikFakeSocketInterface,
+    LuxtronikFakeTransmissions,
 )
 
 
@@ -27,6 +28,7 @@ class TestFakeInterface:
         assert isinstance(cfi._LuxtronikConfigInterface__interface, LuxtronikFakeSocketInterface)
         assert isinstance(cfi.fake_data, LuxtronikFakeRawData)
         assert isinstance(cfi.fake_errors, LuxtronikFakeErrors.FakeSocketErrors)
+        assert isinstance(cfi.fake_transmissions, LuxtronikFakeTransmissions.FakeTransmissionList)
         assert cfi.version == (1, 0, 0, 0)
 
     def test_create_shi(self):
@@ -35,6 +37,7 @@ class TestFakeInterface:
         assert isinstance(shi._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
         assert isinstance(shi.fake_data, LuxtronikFakeRawData)
         assert isinstance(shi.fake_errors, LuxtronikFakeErrors.FakeModbusErrors)
+        assert isinstance(shi.fake_transmissions, LuxtronikFakeTransmissions.FakeTransmissionList)
         assert shi.version == (2, 1, 0, 0)
 
     def test_create_lux(self):
@@ -44,6 +47,7 @@ class TestFakeInterface:
         assert isinstance(lux._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
         assert isinstance(lux.fake_data, LuxtronikFakeRawData)
         assert isinstance(lux.fake_errors, LuxtronikFakeErrors)
+        assert isinstance(lux.fake_transmissions, LuxtronikFakeTransmissions)
         assert lux.version == (3, 5, 0, 0)
 
     def test_create(self):
@@ -54,4 +58,5 @@ class TestFakeInterface:
         assert isinstance(lux._interface._LuxtronikSmartHomeInterface__interface, LuxtronikFakeModbusInterface)
         assert isinstance(lux.fake_data, LuxtronikFakeRawData)
         assert isinstance(lux.fake_errors, LuxtronikFakeErrors)
+        assert isinstance(lux.fake_transmissions, LuxtronikFakeTransmissions)
         assert lux.version == (4, 7, 0, 0)
