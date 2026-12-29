@@ -5,6 +5,7 @@ import time
 from pyModbusTCP.client import ModbusClient
 
 from luxtronik.common import get_host_lock
+from luxtronik.exceptions import LuxConnectionError, LuxDataTransferError
 from luxtronik.interface import LuxtronikInterfaceInfo
 from luxtronik.shi.constants import (
     LUXTRONIK_DEFAULT_MODBUS_PORT,
@@ -12,7 +13,6 @@ from luxtronik.shi.constants import (
     LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE,
 )
 from luxtronik.shi.common import (
-    LuxtronikSmartHomeTelegrams,
     LuxtronikSmartHomeReadHoldingsTelegram,
     LuxtronikSmartHomeReadInputsTelegram,
     LuxtronikSmartHomeWriteHoldingsTelegram,
@@ -36,11 +36,24 @@ class LuxtronikModbusTcpInterface:
     This class was implemented with thread-safety in mind.
     """
 
+    callback_map = {
+        LuxtronikSmartHomeReadHoldingsTelegram: lambda self, addr, count: self._client.read_holding_registers(addr, count),
+        LuxtronikSmartHomeReadInputsTelegram: lambda self, addr, count: self._client.read_input_registers(addr, count),
+        LuxtronikSmartHomeWriteHoldingsTelegram: lambda self, addr, data: self._client.write_multiple_registers(addr, data),
+    }
+
+    is_write_map = {
+        LuxtronikSmartHomeReadHoldingsTelegram:  False,
+        LuxtronikSmartHomeReadInputsTelegram: False,
+        LuxtronikSmartHomeWriteHoldingsTelegram: True,
+    }
+
     def _init_instance(self, host, port):
         # Acquire a lock object for this host to ensure thread safety
         self._lock = get_host_lock(host)
         self._host = host
         self._port = port
+        self._connection_counter = 0
         self._info = LuxtronikInterfaceInfo(
             'MOD',
             host,
@@ -88,54 +101,58 @@ class LuxtronikModbusTcpInterface:
 
     def _connect(self):
         """
-        Establish a connection to the heat pump.
+        Create a modbus TCP connection. Can be called in a nested manner,
+        but must always be used in conjunction with `_disconnect`.
 
-        Returns:
-            bool: True if the client is connected after the call, False otherwise.
+        Raises:
+            LuxConnectionError: If the connection fails to be established.
 
-        Exceptions raised by the Modbus client's `open()` method may propagate.
+        Unknown exceptions raised by the Modbus client's `open()` method may propagate.
         """
         # Do nothing if client is already opened
         if self._client.is_open:
-            return True
+            self._connection_counter += 1
+            return
+        self._connection_counter = 0
 
-        self._client.open()
+        success = self._client.open()
 
-        if not self._client.is_open:
-            LOGGER.error(self._info.get_debug(
-                "Modbus connection failed, "
-                f"client did not open: {self._client.last_error_as_txt}"
-            ))
+        if not self._client.is_open or not success:
             self._client.close()
-            return False
+            raise LuxConnectionError(self._info.short_desc,
+                f"Failed to connect: {self._client.last_error_as_txt}")
 
-        LOGGER.info(self._info.get_debug("Connected to SHI of Luxtronik heat pump."))
-        return True
+        self._connection_counter = 1
+        LOGGER.info(self._info.get_debug(
+            "Connected to the SHI of the Luxtronik heat pump."))
 
     def _disconnect(self):
         """
-        Close the connection to the heat pump.
+        Close the connection to the heat pump. Can be called in a nested manner,
+        but must always be used in conjunction with `_connect`.
 
-        Returns:
-            bool: True if the client is closed after the call, False otherwise.
+        Raises:
+            LuxConnectionError: If the disconnection fails.
 
-        Exceptions raised by the Modbus client's `close()` method may propagate.
+        Unknown exceptions raised by the Modbus client's `close()` method may propagate.
         """
+        if self._connection_counter > 1:
+            self._connection_counter -= 1
+            return
+        self._connection_counter = 0
+
         # Do nothing if already closed
         if not self._client.is_open:
-            return True
+            return
 
-        self._client.close()
+        success = self._client.close()
 
-        if self._client.is_open:
-            LOGGER.error(self._info.get_debug(
-                "Modbus disconnect failed, "
-                f"client still open: {self._client.last_error_as_txt}"
-            ))
-            return False
+        if self._client.is_open or not success:
+            raise LuxConnectionError(self._info.short_desc,
+                f"Failed to disconnect: {self._client.last_error_as_txt}")
 
-        LOGGER.info(self._info.get_debug("Disconnected from SHI of Luxtronik heat pump"))
-        return True
+        LOGGER.info(self._info.get_debug(
+            "Disconnected from the SHI of the Luxtronik heat pump"))
 
 
 # Common read/write methods ###################################################
@@ -150,8 +167,7 @@ class LuxtronikModbusTcpInterface:
 
         The callback selects the register type and receives the telegram's
         address and count. Its result is stored in `telegram.data` only when it
-        is a list containing exactly `count` values; otherwise, `telegram.data`
-        is set to None.
+        is a list containing exactly `count` values.
 
         Args:
             read_reg_cb (Callable):
@@ -159,26 +175,23 @@ class LuxtronikModbusTcpInterface:
             telegram (LuxtronikSmartHomeReadTelegram):
                 A single `LuxtronikSmartHomeReadTelegram`.
 
-        Returns:
-            bool: True if the read succeeded, False otherwise.
+        Raises:
+            LuxDataTransferError: If the received data is not valid.
+
+        Unknown exceptions raised by the Modbus client method may propagate.
         """
         # Read len(telegram.data) × 16-bit registers from Modbus address telegram.addr
         # An erroneous read usually leads to data being None.
-        try:
-            data = read_reg_cb(telegram.addr, telegram.count)
-            valid = data is not None \
-                and isinstance(data, list) \
-                and len(data) == telegram.count
-        except Exception as e:
-            LOGGER.error(self._info.get_debug(f"Modbus exception: {e}"))
-            valid = False
-        telegram.data = data if valid else None
+        data = read_reg_cb(self, telegram.addr, telegram.count)
+        valid = data is not None \
+            and isinstance(data, list) \
+            and len(data) == telegram.count
         if not valid:
-            LOGGER.error(self._info.get_debug(
+            raise LuxDataTransferError(self._info.short_desc,
                 f"Modbus read failed: addr={telegram.addr}, "
                 f"count={telegram.count}, {self._client.last_error_as_txt}"
-            ))
-        return valid
+            )
+        telegram.data = data
 
     def _write_register(self, write_reg_cb, telegram):
         """
@@ -189,30 +202,27 @@ class LuxtronikModbusTcpInterface:
         is used directly without applying additional offsets.
 
         The callback receives the starting address and the telegram's data.
-        Its result determines whether this method reports success. This method
-        does not determine whether a failed write changed some registers.
+        Its result determines whether this method raise an exception or not.
+        This method does not determine whether a failed write
+        changed some registers.
 
         Args:
             write_reg_cb (Callable): Callback that performs the register write.
             telegram (LuxtronikSmartHomeWriteTelegram):
                 A single `LuxtronikSmartHomeWriteTelegram`.
 
-        Returns:
-            bool: True if the write succeeded, False otherwise.
+        Raises:
+            LuxDataTransferError: If there is a write error.
+
+        Unknown exceptions raised by the Modbus client method may propagate.
         """
         # Write len(telegram.data) × 16-bit registers at Modbus address telegram.addr
-        try:
-            valid = write_reg_cb(telegram.addr, telegram.data)
-        except Exception as e:
-            LOGGER.error(self._info.get_debug(f"Modbus exception: {e}"))
-            valid = False
+        valid = write_reg_cb(self, telegram.addr, telegram.data)
         if not valid:
-            LOGGER.error(self._info.get_debug(
+            raise LuxDataTransferError(self._info.short_desc,
                 f"Modbus write error: addr={telegram.addr}, "
                 f"data={telegram.data}, {self._client.last_error_as_txt}"
-            ))
-        return valid
-
+            )
 
 # Holding methods #############################################################
 
@@ -228,12 +238,14 @@ class LuxtronikModbusTcpInterface:
             count (int): The number of 16-bit registers to read.
 
         Returns:
-            list[int] | None: On success, returns the read data as a list of integers.
-                              On failure, returns None.
+            list[int]: Returns the read data as a list of integers.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         telegram = LuxtronikSmartHomeReadHoldingsTelegram(addr, count)
-        success = self.send(telegram)
-        return telegram.data if success else None
+        self.send(telegram)
+        return telegram.data
 
     def write_holdings(self, addr, data):
         """
@@ -245,15 +257,15 @@ class LuxtronikModbusTcpInterface:
 
         Args:
             addr (int): The starting Modbus register address to write to.
-            data (list[int]): The values to write to consecutive registers.
+            data (list[int] | int): The values to write to consecutive registers.
 
-        Returns:
-            bool: True if the write succeeded, False otherwise.
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if not isinstance(data, list):
             data = [data]
         telegram = LuxtronikSmartHomeWriteHoldingsTelegram(addr, data)
-        return self.send(telegram)
+        self.send(telegram)
 
 
 # Inputs methods ##############################################################
@@ -270,42 +282,78 @@ class LuxtronikModbusTcpInterface:
             count (int): The number of 16-bit registers to read.
 
         Returns:
-            list[int] | None: On success, returns the read data as a list of integers.
-                              On failure, returns None.
+            list[int]: Returns the read data as a list of integers.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         telegram = LuxtronikSmartHomeReadInputsTelegram(addr, count)
-        success = self.send(telegram)
-        return telegram.data if success else None
+        self.send(telegram)
+        return telegram.data
 
 
 # List methods ################################################################
 
+    def with_lock_and_connect(self, func, *args, **kwargs):
+        """
+        Connect to the controller and run an operation while holding the host lock.
+        The modbus connection is closed when the outermost nested operation completes.
+
+        Args:
+            func: Operation to execute with the connected modbus connection.
+            *args: Positional arguments passed to the operation.
+            **kwargs: Keyword arguments passed to the operation.
+
+        Returns:
+            any: The operation result.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        """
+        with self._lock:
+            try:
+                self._connect()
+                return func(*args, **kwargs)
+            finally:
+                self._disconnect()
+
+    def _get_telegram_func(self, telegram):
+        """Determine the callback used for the given telegram."""
+        reg_cb = self.callback_map.get(type(telegram), None)
+        is_write = self.is_write_map.get(type(telegram), None)
+
+        if reg_cb is None or is_write is None:
+            raise ValueError(self._info.get_debug(
+                f"Unsupported telegram type: {type(telegram).__name__}"))
+
+        return reg_cb, is_write
+
     def _normalize_telegrams(self, telegrams):
             """Validate telegram input and return it as a list."""
-            if isinstance(telegrams, tuple(LuxtronikSmartHomeTelegrams)):
-                return [telegrams]
-            if not isinstance(telegrams, list) or not all(
-                isinstance(telegram, tuple(LuxtronikSmartHomeTelegrams))
-                for telegram in telegrams
-            ):
-                LOGGER.warning(self._info.get_debug(
+            _telegrams = telegrams
+            if not isinstance(_telegrams, list):
+                _telegrams = [_telegrams]
+            try:
+                for telegram in _telegrams:
+                    self._get_telegram_func(telegram)
+            except ValueError as error:
+                raise ValueError(self._info.short_desc,
                     f"Invalid argument '{telegrams}': expected a "
                     f"LuxtronikSmartHomeTelegram or a list of them."
-                ))
-                return None
-            return telegrams
+                ) from error
+            return _telegrams
 
     def _prepare_telegrams(self, telegrams):
         """Prepare telegram data and return the total register count."""
         total_count = 0
         for telegram in telegrams:
+            # On read telegrams clear the data
             telegram.prepare()
             if telegram.count < 0:
-                LOGGER.warning(self._info.get_debug(
+                raise ValueError(self._info.short_desc,
                     "Invalid register count "
                     f"{telegram.count} for address {telegram.addr}."
-                ))
-                return None
+                )
             if telegram.count > 0:
                 total_count += telegram.count
             else:
@@ -316,58 +364,28 @@ class LuxtronikModbusTcpInterface:
         return total_count
 
     def _process_telegram(self, telegram, was_write):
-        """Process one telegram and return its result and operation type."""
-        if isinstance(telegram, LuxtronikSmartHomeReadHoldingsTelegram):
-            reg_cb = self._client.read_holding_registers
-            is_write = False
-        elif isinstance(telegram, LuxtronikSmartHomeReadInputsTelegram):
-            reg_cb = self._client.read_input_registers
-            is_write = False
-        elif isinstance(telegram, LuxtronikSmartHomeWriteHoldingsTelegram):
-            reg_cb = self._client.write_multiple_registers
-            is_write = True
-        else:
-            LOGGER.error(
-                self._info.get_debug(f"Unsupported telegram type: {type(telegram).__name__}")
-            )
-            return False, was_write
+        """Process one telegram and return if it was a write or not."""
+        reg_cb, is_write = self._get_telegram_func(telegram)
 
         if not is_write and was_write:
             time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
 
         if is_write:
-            valid = self._write_register(reg_cb, telegram)
+            self._write_register(reg_cb, telegram)
         else:
-            valid = self._read_register(reg_cb, telegram)
-        return valid, is_write
+            self._read_register(reg_cb, telegram)
+        return is_write
 
     def _process_telegrams(self, telegrams):
-        """Process each non-empty telegram and return its final write state."""
-        success = True
+        """Process each non-empty telegram."""
         was_write = False
         for telegram in telegrams:
             if telegram.count <= 0:
                 continue
-            valid, was_write = self._process_telegram(telegram, was_write)
-            success &= valid
+            was_write = self._process_telegram(telegram, was_write)
         if was_write:
             # Allow the heat pump to process the changes
             time.sleep(LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE)
-        return success
-
-    def _send_telegrams(self, telegrams):
-        """Connect, process telegrams, and disconnect."""
-        with self._lock:
-            if not self._connect():
-                return False
-            try:
-                success = self._process_telegrams(telegrams)
-            finally:
-                disconnected = self._disconnect()
-
-            success &= disconnected
-
-        return success
 
     def send(self, telegrams):
         """
@@ -390,26 +408,15 @@ class LuxtronikModbusTcpInterface:
             telegrams (LuxtronikSmartHomeTelegram | list[LuxtronikSmartHomeTelegram]):
                 A supported telegram instance or a list of supported telegrams.
 
-        Returns:
-            bool: True if every requested read or write succeeded; False for invalid
-                input, a connection failure, or a failed operation. An empty
-                operation list returns True without connecting. The disconnect
-                result is not included.
-
-        Exceptions from the Modbus client's connection open or
-        close operations may propagate.
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         _telegrams = self._normalize_telegrams(telegrams)
-        if _telegrams is None:
-            return False
-
         total_count = self._prepare_telegrams(_telegrams)
-        if total_count is None:
-            return False
         if total_count <= 0:
-            return True
-
-        return self._send_telegrams(_telegrams)
+            # Skip operation without exception
+            return
+        self.with_lock_and_connect(self._process_telegrams, _telegrams)
 
 
 # As long as there is no real Modbus implementation or connection,

@@ -3,6 +3,7 @@
 
 from luxtronik.definitions.holdings import HOLDINGS_OFFSET
 from luxtronik.definitions.inputs import INPUTS_OFFSET
+from luxtronik.exceptions import LuxConnectionError
 from luxtronik.shi import LuxtronikModbusInterface
 
 from luxtronik.fake.fake_transmissions import FakeModbusTransmission
@@ -155,17 +156,13 @@ class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
     def _connect(self):
         """Simulate connecting, honoring configured connection failures."""
         if self.fake_errors.connection_error is True:
-            return False
+            raise LuxConnectionError("fake", "Connection error!")
         if isinstance(self.fake_errors.connection_error, Exception):
             raise self.fake_errors.connection_error
-
-        return True
 
     def _disconnect(self):
         """Simulate disconnecting, honoring configured disconnection failures."""
         if self.fake_errors.disconnection_error is True:
-            return False
+            raise LuxConnectionError("fake", "Connection error!")
         if isinstance(self.fake_errors.disconnection_error, Exception):
             raise self.fake_errors.disconnection_error
-
-        return True

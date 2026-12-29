@@ -2,6 +2,9 @@
 from pyModbusTCP.client import ModbusClient
 
 
+class FakeModbusException(Exception):
+    pass
+
 class FakeModbusClient(ModbusClient):
     can_connect = True
     can_disconnect = True
@@ -49,7 +52,7 @@ class FakeModbusClient(ModbusClient):
         elif addr == 1003:
             # Exception
             self._error = 'Exception!'
-            raise
+            raise FakeModbusException("Error")
         else:
             # Return the addr as value(s)
             self._error = 'None'
@@ -72,7 +75,7 @@ class FakeModbusClient(ModbusClient):
         elif addr == 1001:
             # Exception
             self._error = 'Exception!'
-            raise
+            raise FakeModbusException("Error")
         else:
             # Return true
             self._error = 'None'

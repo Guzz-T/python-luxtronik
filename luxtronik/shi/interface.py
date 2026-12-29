@@ -13,6 +13,7 @@ from luxtronik.definitions import (
     LuxtronikDefinitionsList,
 )
 from luxtronik.interface import LuxtronikInterfaceInfo, LuxtronikBaseInterface
+from luxtronik.exceptions import LuxDataTransferError
 from luxtronik.version import VER_IGNORE, parse_version, resolve_version_input
 from luxtronik.shi.constants import LUXTRONIK_SHI_REGISTER_BIT_SIZE
 from luxtronik.shi.common import (
@@ -400,9 +401,23 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                     telegrams_data.append((block, telegram, blocks.read_not_write))
         return telegrams_data
 
+    def _reset_write_pending_flags(self, telegrams_data):
+        """
+        Clear pending flags for write telegrams.
+        `_create_telegrams` must be called beforehand.
+
+        Args:
+            telegrams_data (list[tuple[ContiguousDataBlockList, str, bool]]):
+                Blocks, telegrams, and operation types to integrate.
+        """
+        for block, telegram, read_not_write in telegrams_data:
+            if (read_not_write != READ):
+                for part in block:
+                    part.field.write_pending = False
+
     def _integrate_data(self, telegrams_data):
         """
-        Integrate read telegram data and clear pending flags for write telegrams.
+        Integrate read telegram data.
         `_create_telegrams` must be called beforehand.
 
         Args:
@@ -422,10 +437,6 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                     LOGGER.debug(self.__info.get_debug(
                         f"Failed to integrate read data into {block}"))
                 success &= valid
-            else:
-                # Reset write_pending flag
-                for part in block:
-                    part.field.write_pending = False
         return success
 
 
@@ -647,6 +658,20 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         else:
             self._collect_versioned_write_fields(blocks_list, data_vector, definitions)
 
+    def _send_telegrams(self, telegrams):
+        """Send the telegrams one at a time using trial-and-error, or send them all at once."""
+        if self.__version is VER_IGNORE:
+            # Trial-and-error mode: Send telegrams one at a time
+            # and ignore LuxDataTransferError exceptions
+            for telegram in telegrams:
+                try:
+                    self.__interface.send(telegram)
+                except LuxDataTransferError:
+                    pass
+        else:
+            # Normal mode: Send the whole telegram list
+            self.__interface.send(telegrams)
+
     def _log_telegram_counts(self, telegrams):
         """Log the number of registers read or written."""
         count = {'hr': 0, 'hw': 0, 'ir': 0, 'u': 0}
@@ -678,16 +703,25 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 List of contiguous block lists.
 
         Returns:
-            bool: True if no errors occurred, otherwise False.
+            bool: True if the data could be integrated correctly, otherwise False.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
         # Convert the list of contiguous blocks to telegrams
         telegrams_data = self._create_telegrams(blocks_list)
         # Send all telegrams. The retrieved data is returned within the telegrams
         telegrams = [data[1] for data in telegrams_data]
-        success = self.__interface.send(telegrams)
+        try:
+            self._send_telegrams(telegrams)
+        finally:
+            # Reset pending flags after send
+            self._reset_write_pending_flags(telegrams_data)
         self._log_telegram_counts(telegrams)
-        # Transfer the data from the telegrams into the fields
-        success &= self._integrate_data(telegrams_data)
+        # Transfer the data from the telegrams into the fields.
+        # Ignore errors in the trial-and-error mode
+        success = self._integrate_data(telegrams_data) or (self.__version == VER_IGNORE)
         return success
 
 
@@ -863,9 +897,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         Returns:
             bool: True if no errors occurred, otherwise False.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
-        success = self._send_and_integrate(self._blocks_list)
-        self._blocks_list = []
+        try:
+            success = self._send_and_integrate(self._blocks_list)
+        finally:
+            self._blocks_list = []
         return success
 
 
@@ -1257,12 +1297,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             count (int): Number of registers to read (Defaults to 1).
 
         Returns:
-            list[int] | None: On success the list of read register values,
-                otherwise None.
+            list[int]: The list of read register values.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
         telegram = LuxtronikSmartHomeReadHoldingsTelegram(index + HOLDINGS_DEFINITIONS.offset, count)
-        success = self.__interface.send(telegram)
-        return telegram.data if success else None
+        self._send_telegrams(telegram)
+        return telegram.data
 
     def write_holding_raw(self, index, data_arr):
         """
@@ -1276,11 +1319,12 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             index (int): Starting register index.
             data_arr (list[int]): Values to be written to the registers.
 
-        Returns:
-            bool: True if no errors occurred, otherwise False.
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
         telegram = LuxtronikSmartHomeWriteHoldingsTelegram(index + HOLDINGS_DEFINITIONS.offset, data_arr)
-        return self.__interface.send(telegram)
+        self._send_telegrams(telegram)
 
     def read_input_raw(self, index, count=1):
         """
@@ -1295,12 +1339,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             count (int): Number of registers to read (Defaults to 1).
 
         Returns:
-            list[int] | None: On success the list of read register values,
-                otherwise None.
+            list[int]: The list of read register values.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
         telegram = LuxtronikSmartHomeReadInputsTelegram(index + self.inputs.offset, count)
-        success = self.__interface.send(telegram)
-        return telegram.data if success else None
+        self._send_telegrams(telegram)
+        return telegram.data
 
 
 # Standard methods ############################################################
