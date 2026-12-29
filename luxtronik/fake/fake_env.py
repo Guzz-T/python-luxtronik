@@ -38,6 +38,12 @@ class LuxtronikFakeEnvironment:
             self._heatpumps[host] = heatpump
         return heatpump
 
+    def get_clean(self, host):
+        """Return the reset fake heat pump for the given host."""
+        heatpump = self.get(host)
+        heatpump.reset()
+        return heatpump
+
     def __getitem__(self, host):
         """Return the fake heat pump for ``host`` using mapping-style access."""
         return self.get(host)
