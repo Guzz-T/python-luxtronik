@@ -54,28 +54,27 @@ class FakeModbusTransmission:
         return self.typ == self.TYPE_WRITE_HOLDINGS
 
 
-
-class FakeTransmissionList(UserList):
-    """
-    Class that collects all performed (successful and failed) transmissions
-    of a single interface.
-    """
-
-    def reset(self):
-        """Remove all items from the list."""
-        self.data.clear()
-
-
 class LuxtronikFakeTransmissions:
     """
     Class that collects all performed (successful and failed) transmissions
     via the socket and the modbus-tcp interface.
     """
 
+
+    class FakeTransmissionList(UserList):
+        """
+        Class that collects all performed (successful and failed) transmissions
+        of a single interface.
+        """
+
+        def reset(self):
+            """Remove all items from the list."""
+            self.data.clear()
+
     def __init__(self):
         """Create a new LuxtronikFakeTransmissions instance."""
-        self.socket = FakeTransmissionList()
-        self.modbus = FakeTransmissionList()
+        self.socket = self.FakeTransmissionList()
+        self.modbus = self.FakeTransmissionList()
 
     def reset(self):
         """Clear the fake transmission lists."""

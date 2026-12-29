@@ -23,9 +23,9 @@ class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
 
         def __init__(self, heatpump):
             """Bind the client to a fake heat pump's data and error flags."""
-            self.fake_data = heatpump.fake_data
-            self.fake_errors = heatpump.fake_errors.modbus
-            self.fake_transmissions = heatpump.fake_transmissions.modbus
+            self.fake_data = heatpump.data
+            self.fake_errors = heatpump.errors.modbus
+            self.fake_transmissions = heatpump.transmissions.modbus
 
         def read_holding_registers(self, reg_addr, reg_nb=1):
             """
@@ -148,9 +148,9 @@ class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
             heatpump (LuxtronikFakeHeatPump): Fake state used by this transport.
         """
         self._init_instance(host, port)
-        self.fake_data = heatpump.fake_data
-        self.fake_errors = heatpump.fake_errors.modbus
-        self.fake_transmissions = heatpump.fake_transmissions.modbus
+        self.fake_data = heatpump.data
+        self.fake_errors = heatpump.errors.modbus
+        self.fake_transmissions = heatpump.transmissions.modbus
         self._client = self.FakeClient(heatpump)
 
     def _connect(self):

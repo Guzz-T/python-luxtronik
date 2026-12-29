@@ -18,7 +18,7 @@ class TestWatchShi:
 
         field_name = "outside_temp"
         prev_value = 20.1
-        fake[TEST_HOST].fake_data.inputs.set_user(field_name, prev_value)
+        fake[TEST_HOST].data.inputs.set_user(field_name, prev_value)
 
         # Perform the test using the LuxtronikInterface class
         lux = fake.create(TEST_HOST)
@@ -32,7 +32,7 @@ class TestWatchShi:
         dump_all(screen, client, changes, prev_data, this_data)
 
         new_value = 19.9
-        fake[TEST_HOST].fake_data.inputs.set_user(field_name, new_value)
+        fake[TEST_HOST].data.inputs.set_user(field_name, new_value)
 
         dump_all(screen, client, changes, prev_data, this_data)
 

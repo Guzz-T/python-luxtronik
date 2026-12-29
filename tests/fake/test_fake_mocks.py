@@ -47,11 +47,11 @@ class TestFakeMocks:
 
     def test_subclass_constructable(self, monkeypatch):
         env = LuxtronikFakeEnvironment("host")
-        heatpump = env["host"]
+        fake_heatpump = env["host"]
         apply_mocks(monkeypatch, env)
 
-        socket_interface = LuxtronikFakeSocketInterface("host", 0, heatpump)
-        modbus_interface = LuxtronikFakeModbusInterface("host", 0, heatpump)
+        socket_interface = LuxtronikFakeSocketInterface("host", 0, fake_heatpump)
+        modbus_interface = LuxtronikFakeModbusInterface("host", 0, fake_heatpump)
 
         assert isinstance(socket_interface, LuxtronikSocketInterface)
         assert isinstance(modbus_interface, LuxtronikFakeModbusInterface)
