@@ -3,19 +3,21 @@ requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "luxtronik"
+name = "luxtronikbeta"
 version = "0.0.0-dev"
-license = "MIT"
+license = "MIT AND LicenseRef-NonCommercial"
 license-files = ["LICENSE*"]
 readme = "README.md"
 authors = [
-  {name = "Bouni", email = "bouni-luxtronik@owee.de"}
+  {name = "Guzz-T", email = "126437616+Guzz-T@users.noreply.github.com"}
 ]
 description = "A luxtronik heatpump controller interface"
 keywords    = ["heatpump", "luxtronik2"]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "License :: Other/Proprietary License",
+    "Intended Audience :: End Users/Desktop",
     "Intended Audience :: Developers",
+    "Development Status :: 5 - Production/Stable",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Topic :: Home Automation",
@@ -26,9 +28,9 @@ dependencies = [
 ]
 
 [project.urls]
-"Source Code" = "https://github.com/bouni/python-luxtronik/"
-"Bug Reports" = "https://github.com/bouni/python-luxtronik/issues/"
-"Docs: Dev"   = "https://github.com/bouni/python-luxtronik/"
+"Source Code" = "https://github.com/Guzz-T/python-luxtronik/"
+"Bug Reports" = "https://github.com/Guzz-T/python-luxtronik/issues/"
+"Docs: Dev"   = "https://github.com/Guzz-T/python-luxtronik/"
 
 [project.scripts]
 luxtronik = "luxtronik.__main__:main"
