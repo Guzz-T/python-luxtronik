@@ -18,11 +18,13 @@ from luxtronik.collections import extract_raw_value, get_raw_arr
 class LuxtronikFakeBaseRawData:
     """Base class for fake raw register vectors."""
 
+    DEFAULT_DATA = ()
+
     def __init__(self):
         """Initialize the attributes populated by a concrete data vector."""
         self.definitions = None
         self.register_bit_size = None
-        self.default_data = None
+        self.data = list(self.DEFAULT_DATA)
 
     def set_raw(self, def_name_or_idx, values):
         """
@@ -49,9 +51,9 @@ class LuxtronikFakeBaseRawData:
             values = [values]
         count = len(values)
 
-        if index + count > len(self.default_data):
-            self.default_data.extend([None] * (index + count - len(self.default_data)))
-        self.default_data[index : index + count] = values
+        if index + count > len(self.data):
+            self.data.extend([None] * (index + count - len(self.data)))
+        self.data[index : index + count] = values
 
     def get_raw(self, def_name_or_idx, count=None):
         """
@@ -81,7 +83,7 @@ class LuxtronikFakeBaseRawData:
         elif count is None:
             count = 1
 
-        raw = self.default_data[index : index + count]
+        raw = self.data[index : index + count]
         raw.extend([None] * (count - len(raw)))
         return raw
 
@@ -143,15 +145,16 @@ class LuxtronikFakeBaseRawData:
         user_value = definition.field_type.from_heatpump(raw)
         return user_value
 
+    def reset(self):
+        """Restore the default fake data."""
+        self.data.clear()
+        self.data[:] = list(self.DEFAULT_DATA)
+
 
 class LuxtronikFakeCalcRawData(LuxtronikFakeBaseRawData):
     """Fake raw data vector for CFI calculations."""
 
-    def __init__(self):
-        """Initialize calculation definitions and their default register values."""
-        self.definitions = CALCULATIONS_DEFINITIONS
-        self.register_bit_size = LUXTRONIK_CFI_REGISTER_BIT_SIZE
-        self.default_data = [
+    DEFAULT_DATA = (
             1119879232,  1119879232,          0,           0,           4,  # 000-004
                     4,  1167609600, 1167609600,           0,           0,  # 005-009
                   241,         241,        150,         258,         198,  # 010-014
@@ -207,17 +210,19 @@ class LuxtronikFakeCalcRawData(LuxtronikFakeBaseRawData):
                     0,           0,          0,           0,           0,  # 260-264
                     0,           0, 2147483647,           0,           0,  # 265-269
                     0,           0, 2147483647,           0,           0,  # 270-274
-        ]
+    )
+
+    def __init__(self):
+        """Initialize calculation definitions and their default register values."""
+        self.definitions = CALCULATIONS_DEFINITIONS
+        self.register_bit_size = LUXTRONIK_CFI_REGISTER_BIT_SIZE
+        self.data = list(self.DEFAULT_DATA)
 
 
 class LuxtronikFakeParaRawData(LuxtronikFakeBaseRawData):
     """Fake raw data vector for CFI parameters."""
 
-    def __init__(self):
-        """Initialize parameter definitions and their default register values."""
-        self.definitions = PARAMETERS_DEFINITIONS
-        self.register_bit_size = LUXTRONIK_CFI_REGISTER_BIT_SIZE
-        self.default_data = [
+    DEFAULT_DATA = (
                       0,           0,         750,           0,          4,  # 000-004
                       4,  1167609600,  1167609600,           0,          0,  # 005-009
                   -200,         270,         210,           0,        340,  # 010-014
@@ -458,17 +463,19 @@ class LuxtronikFakeParaRawData(LuxtronikFakeBaseRawData):
                       1,           1,         -20,          20,        -20,  # 1185-1189
                     20,         -20,          20,         -40,         30,  # 1190-1194
                     -30,          20,         -20,          20,              # 1195-1198
-        ]
+    )
+
+    def __init__(self):
+        """Initialize parameter definitions and their default register values."""
+        self.definitions = PARAMETERS_DEFINITIONS
+        self.register_bit_size = LUXTRONIK_CFI_REGISTER_BIT_SIZE
+        self.data = list(self.DEFAULT_DATA)
 
 
 class LuxtronikFakeVisiRawData(LuxtronikFakeBaseRawData):
     """Fake raw data vector for CFI visibilities."""
 
-    def __init__(self):
-        """Initialize visibility definitions and their default register values."""
-        self.definitions = VISIBILITIES_DEFINITIONS
-        self.register_bit_size = LUXTRONIK_CFI_REGISTER_BIT_SIZE
-        self.default_data = [
+    DEFAULT_DATA = (
             1, 0, 1, 0, 0,  # 000-004
             0, 1, 0, 1, 0,  # 005-009
             0, 0, 0, 1, 1,  # 010-014
@@ -550,17 +557,19 @@ class LuxtronikFakeVisiRawData(LuxtronikFakeBaseRawData):
             0, 1, 0, 0, 0,  # 390-394
             0, 0, 0, 0, 0,  # 395-399
             0,              # 400-400
-        ]
+    )
+
+    def __init__(self):
+        """Initialize visibility definitions and their default register values."""
+        self.definitions = VISIBILITIES_DEFINITIONS
+        self.register_bit_size = LUXTRONIK_CFI_REGISTER_BIT_SIZE
+        self.data = list(self.DEFAULT_DATA)
 
 
 class LuxtronikFakeInpuRawData(LuxtronikFakeBaseRawData):
     """Fake raw data vector for SHI input registers."""
 
-    def __init__(self):
-        """Initialize input definitions and their default register values."""
-        self.definitions = INPUTS_DEFINITIONS
-        self.register_bit_size = LUXTRONIK_SHI_REGISTER_BIT_SIZE
-        self.default_data = [
+    DEFAULT_DATA = (
                0,  None,     5,     1, 32767,  # 000-004
             None, 32767, 32767,  None,  None,  # 005-009
             None,  None,  None,  None,  None,  # 010-014
@@ -662,17 +671,19 @@ class LuxtronikFakeInpuRawData(LuxtronikFakeBaseRawData):
             None,  None,  None,  None,  None,  # 490-494
             None,  None,  None,  None,  None,  # 495-499
             32767, 32767, 32767,               # 500-502
-        ]
+    )
+
+    def __init__(self):
+        """Initialize input definitions and their default register values."""
+        self.definitions = INPUTS_DEFINITIONS
+        self.register_bit_size = LUXTRONIK_SHI_REGISTER_BIT_SIZE
+        self.data = list(self.DEFAULT_DATA)
 
 
 class LuxtronikFakeHoldRawData(LuxtronikFakeBaseRawData):
     """Fake raw data vector for SHI holding registers."""
 
-    def __init__(self):
-        """Initialize holding definitions and their default register values."""
-        self.definitions = HOLDINGS_DEFINITIONS
-        self.register_bit_size = LUXTRONIK_SHI_REGISTER_BIT_SIZE
-        self.default_data = [
+    DEFAULT_DATA = (
                 1,   150,     0,     0, None,  # 000-004
             32767, 32767, 32767, 32767, None,  # 005-009
             32767, 32767, 32767, 32767, None,  # 010-014
@@ -688,7 +699,13 @@ class LuxtronikFakeHoldRawData(LuxtronikFakeBaseRawData):
             32767,  None,  None,  None, None,  # 060-064
                 0,     0,     0,  None, None,  # 065-069
                 0, 32767,                      # 070-071
-        ]
+    )
+
+    def __init__(self):
+        """Initialize holding definitions and their default register values."""
+        self.definitions = HOLDINGS_DEFINITIONS
+        self.register_bit_size = LUXTRONIK_SHI_REGISTER_BIT_SIZE
+        self.data = list(self.DEFAULT_DATA)
 
 
 class LuxtronikFakeRawData:
@@ -701,3 +718,11 @@ class LuxtronikFakeRawData:
         self.visibilities = LuxtronikFakeVisiRawData()
         self.inputs = LuxtronikFakeInpuRawData()
         self.holdings = LuxtronikFakeHoldRawData()
+
+    def reset(self):
+        """Reset all data to their default values."""
+        self.calculations.reset()
+        self.parameters.reset()
+        self.visibilities.reset()
+        self.inputs.reset()
+        self.holdings.reset()
