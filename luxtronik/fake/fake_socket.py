@@ -31,7 +31,7 @@ class LuxtronikFakeSocketInterface(LuxtronikSocketInterface):
         self._init_instance(host, port)
         self.fake_data = heatpump.fake_data
         self.fake_errors = heatpump.fake_errors.socket
-        self.fake_transmissions = heatpump.fake_transmissions.socket
+        self.fake_transmissions = heatpump.transmissions.socket
 
     def _connect(self):
         """Simulate connecting, honoring configured connection failures."""

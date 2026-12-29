@@ -626,13 +626,13 @@ class TestLuxtronikSmartHomeInterface:
 
         valid = shi._send_and_integrate(blocks_list)
         assert valid
-        assert len(fake_heatpump.fake_transmissions.modbus) == 2
-        assert fake_heatpump.fake_transmissions.modbus[0].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[0].addr == 10000 + 2
-        assert fake_heatpump.fake_transmissions.modbus[0].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[1].is_write_holdings
-        assert fake_heatpump.fake_transmissions.modbus[1].addr == 10000 + 1
-        assert fake_heatpump.fake_transmissions.modbus[1].count == 1
+        assert len(fake_heatpump.transmissions.modbus) == 2
+        assert fake_heatpump.transmissions.modbus[0].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[0].addr == 10000 + 2
+        assert fake_heatpump.transmissions.modbus[0].count == 1
+        assert fake_heatpump.transmissions.modbus[1].is_write_holdings
+        assert fake_heatpump.transmissions.modbus[1].addr == 10000 + 1
+        assert fake_heatpump.transmissions.modbus[1].count == 1
 
     def test_collect_fields(self):
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
@@ -697,22 +697,22 @@ class TestLuxtronikSmartHomeInterface:
 
         valid = shi._send_and_integrate(blocks_list)
         assert valid is True
-        assert len(fake_heatpump.fake_transmissions.modbus) == 5
-        assert fake_heatpump.fake_transmissions.modbus[0].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[0].addr == 10000 + 0
-        assert fake_heatpump.fake_transmissions.modbus[0].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[1].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[1].addr == 10000 + 2
-        assert fake_heatpump.fake_transmissions.modbus[1].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[2].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[2].addr == 10000 + 5
-        assert fake_heatpump.fake_transmissions.modbus[2].count == 3
-        assert fake_heatpump.fake_transmissions.modbus[3].is_write_holdings
-        assert fake_heatpump.fake_transmissions.modbus[3].addr == 10000 + 0
-        assert fake_heatpump.fake_transmissions.modbus[3].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[4].is_write_holdings
-        assert fake_heatpump.fake_transmissions.modbus[4].addr == 10000 + 5
-        assert fake_heatpump.fake_transmissions.modbus[4].count == 2
+        assert len(fake_heatpump.transmissions.modbus) == 5
+        assert fake_heatpump.transmissions.modbus[0].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[0].addr == 10000 + 0
+        assert fake_heatpump.transmissions.modbus[0].count == 1
+        assert fake_heatpump.transmissions.modbus[1].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[1].addr == 10000 + 2
+        assert fake_heatpump.transmissions.modbus[1].count == 1
+        assert fake_heatpump.transmissions.modbus[2].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[2].addr == 10000 + 5
+        assert fake_heatpump.transmissions.modbus[2].count == 3
+        assert fake_heatpump.transmissions.modbus[3].is_write_holdings
+        assert fake_heatpump.transmissions.modbus[3].addr == 10000 + 0
+        assert fake_heatpump.transmissions.modbus[3].count == 1
+        assert fake_heatpump.transmissions.modbus[4].is_write_holdings
+        assert fake_heatpump.transmissions.modbus[4].addr == 10000 + 5
+        assert fake_heatpump.transmissions.modbus[4].count == 2
 
     def test_collect_fields_filters_unsupported_read_fields(self):
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
@@ -732,7 +732,7 @@ class TestLuxtronikSmartHomeInterface:
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
         fake_heatpump = self.fake.get_clean("foo")
         assert shi.send()
-        assert fake_heatpump.fake_transmissions.modbus == []
+        assert fake_heatpump.transmissions.modbus == []
 
     def test_collect_field2(self):
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
@@ -1346,11 +1346,11 @@ class TestLuxtronikSmartHomeInterface:
         assert field.value == 32
 
         shi.read_input(0)
-        assert len(fake_heatpump.fake_transmissions.modbus) == 3
-        assert fake_heatpump.fake_transmissions.modbus[0].raw == [100]
-        assert fake_heatpump.fake_transmissions.modbus[1].raw == [32 * 10]
+        assert len(fake_heatpump.transmissions.modbus) == 3
+        assert fake_heatpump.transmissions.modbus[0].raw == [100]
+        assert fake_heatpump.transmissions.modbus[1].raw == [32 * 10]
         assert fake_heatpump.fake_data.holdings.get_user(2) == 32
-        assert fake_heatpump.fake_transmissions.modbus[2].raw == [200]
+        assert fake_heatpump.transmissions.modbus[2].raw == [200]
 
         # The data to write is collected before the read is performed.
         # 1. Data is collected and converted into a telegram during read_input
@@ -1377,12 +1377,12 @@ class TestLuxtronikSmartHomeInterface:
         field.value = 42
 
         shi.read_input(0)
-        assert len(fake_heatpump.fake_transmissions.modbus) == 3
+        assert len(fake_heatpump.transmissions.modbus) == 3
         # The data to write is collected during read_input -> 42 is used
-        assert fake_heatpump.fake_transmissions.modbus[0].raw == [42 * 10]
+        assert fake_heatpump.transmissions.modbus[0].raw == [42 * 10]
         # The written data is read back
-        assert fake_heatpump.fake_transmissions.modbus[1].raw == [42 * 10]
-        assert fake_heatpump.fake_transmissions.modbus[2].raw == [100]
+        assert fake_heatpump.transmissions.modbus[1].raw == [42 * 10]
+        assert fake_heatpump.transmissions.modbus[2].raw == [100]
 
         # The field contain the read back data
         assert field.value == 42
@@ -1460,34 +1460,34 @@ class TestLuxtronikSmartHomeInterface:
 
         assert shi.send() is True
         offset = shi.holdings.offset
-        assert len(fake_heatpump.fake_transmissions.modbus) == 8
-        assert fake_heatpump.fake_transmissions.modbus[0].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[0].addr == offset + 0
-        assert fake_heatpump.fake_transmissions.modbus[0].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[1].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[1].addr == offset + 1
-        assert fake_heatpump.fake_transmissions.modbus[1].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[2].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[2].addr == offset + 2
-        assert fake_heatpump.fake_transmissions.modbus[2].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[3].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[3].addr == offset + 3
-        assert fake_heatpump.fake_transmissions.modbus[3].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[4].is_write_holdings
-        assert fake_heatpump.fake_transmissions.modbus[4].addr == offset + 1
-        assert fake_heatpump.fake_transmissions.modbus[4].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[4].raw == [10]
-        assert fake_heatpump.fake_transmissions.modbus[5].is_write_holdings
-        assert fake_heatpump.fake_transmissions.modbus[5].addr == offset + 3
-        assert fake_heatpump.fake_transmissions.modbus[5].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[5].raw == [1]
-        assert fake_heatpump.fake_transmissions.modbus[6].is_read_holdings
-        assert fake_heatpump.fake_transmissions.modbus[6].addr == offset + 4
-        assert fake_heatpump.fake_transmissions.modbus[6].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[7].is_write_holdings
-        assert fake_heatpump.fake_transmissions.modbus[7].addr == offset + 4
-        assert fake_heatpump.fake_transmissions.modbus[7].count == 1
-        assert fake_heatpump.fake_transmissions.modbus[7].raw == [16]
+        assert len(fake_heatpump.transmissions.modbus) == 8
+        assert fake_heatpump.transmissions.modbus[0].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[0].addr == offset + 0
+        assert fake_heatpump.transmissions.modbus[0].count == 1
+        assert fake_heatpump.transmissions.modbus[1].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[1].addr == offset + 1
+        assert fake_heatpump.transmissions.modbus[1].count == 1
+        assert fake_heatpump.transmissions.modbus[2].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[2].addr == offset + 2
+        assert fake_heatpump.transmissions.modbus[2].count == 1
+        assert fake_heatpump.transmissions.modbus[3].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[3].addr == offset + 3
+        assert fake_heatpump.transmissions.modbus[3].count == 1
+        assert fake_heatpump.transmissions.modbus[4].is_write_holdings
+        assert fake_heatpump.transmissions.modbus[4].addr == offset + 1
+        assert fake_heatpump.transmissions.modbus[4].count == 1
+        assert fake_heatpump.transmissions.modbus[4].raw == [10]
+        assert fake_heatpump.transmissions.modbus[5].is_write_holdings
+        assert fake_heatpump.transmissions.modbus[5].addr == offset + 3
+        assert fake_heatpump.transmissions.modbus[5].count == 1
+        assert fake_heatpump.transmissions.modbus[5].raw == [1]
+        assert fake_heatpump.transmissions.modbus[6].is_read_holdings
+        assert fake_heatpump.transmissions.modbus[6].addr == offset + 4
+        assert fake_heatpump.transmissions.modbus[6].count == 1
+        assert fake_heatpump.transmissions.modbus[7].is_write_holdings
+        assert fake_heatpump.transmissions.modbus[7].addr == offset + 4
+        assert fake_heatpump.transmissions.modbus[7].count == 1
+        assert fake_heatpump.transmissions.modbus[7].raw == [16]
 
     def test_collect_empty_fields_in_trial_and_error_mode(self):
         shi = create_shi_via_modbus("foo", version=None)

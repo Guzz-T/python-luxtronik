@@ -25,10 +25,10 @@ class LuxtronikFakeHeatPump:
         self.host = host
         self.fake_data = LuxtronikFakeRawData()
         self.fake_errors = LuxtronikFakeErrors()
-        self.fake_transmissions = LuxtronikFakeTransmissions()
+        self.transmissions = LuxtronikFakeTransmissions()
 
     def reset(self):
         """Resets all parts of the fake heat pump to their initial state."""
         self.fake_data.reset()
         self.fake_errors.reset()
-        self.fake_transmissions.reset()
+        self.transmissions.reset()
