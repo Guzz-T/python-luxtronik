@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "luxtronikbeta"
 version = "0.0.0-dev"
-license = "MIT"
+license = "MIT AND LicenseRef-NonCommercial"
 license-files = ["LICENSE*"]
 readme = "README.md"
 authors = [
@@ -14,8 +14,9 @@ authors = [
 description = "A luxtronik heatpump controller interface"
 keywords    = ["heatpump", "luxtronik2"]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: End Users/Desktop",
     "Intended Audience :: Developers",
+    "Development Status :: 5 - Production/Stable",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Topic :: Home Automation",
