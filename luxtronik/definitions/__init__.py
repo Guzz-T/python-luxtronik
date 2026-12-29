@@ -242,7 +242,7 @@ class LuxtronikDefinition:
 
     @property
     def name(self):
-        "Return the preferred name."
+        """Return the preferred name."""
         return self._names[0]
 
     @property
@@ -493,6 +493,9 @@ class LuxtronikDefinitionsList:
                 Only definitions that match this version are added to the list.
                 If None or `VER_IGNORE` is passed, all definitions are added;
                 `VER_NONE` excludes all definitions.
+
+        Returns:
+            LuxtronikDefinitionsList: The newly created definitions list.
         """
         obj = cls.__new__(cls) # This bypasses __init__().
         obj._init_instance(definitions.name, definitions.offset, definitions._default_data_type, version)

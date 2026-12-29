@@ -155,7 +155,7 @@ classDiagram
     class Holdings
     class Inputs
 
-    class LuxtronikData {
+    class LuxtronikConfigData {
       + parameters
       + calculations
       + visibilities
@@ -178,14 +178,14 @@ classDiagram
     Holdings --|> data_vector : inherits
     Inputs --|> data_vector : inherits
 
-    LuxtronikData "1" --* "1" Parameters : creates
-    LuxtronikData "1" --* "1" Calculations : creates
-    LuxtronikData "1" --* "1" Visibilities : creates
+    LuxtronikConfigData "1" --* "1" Parameters : creates
+    LuxtronikConfigData "1" --* "1" Calculations : creates
+    LuxtronikConfigData "1" --* "1" Visibilities : creates
 
     LuxtronikSmartHomeData "1" --* "1" Holdings : creates
     LuxtronikSmartHomeData "1" --* "1" Inputs : creates
 
-    LuxtronikAllData --|> LuxtronikData : inherits
+    LuxtronikAllData --|> LuxtronikConfigData : inherits
     LuxtronikAllData --|> LuxtronikSmartHomeData : inherits
 ```
 
@@ -193,7 +193,7 @@ The heat pump data is stored in so-called `fields` and can be retrieved
 from there in a user-friendly format. Several fields of the same type are
 combined into a `data_vector`, which works like a field-dictionary.
 
-The CFI uses `LuxtronikData`, the SHI uses `LuxtronikSmartHomeData`,
+The CFI uses `LuxtronikConfigData`, the SHI uses `LuxtronikSmartHomeData`,
 and the general interface uses `LuxtronikAllData`.
 
 ## DOCUMENTATION
@@ -487,6 +487,59 @@ This technology has only a limited number of erase cycles.
 Every change of a parameter will eventually induce some file changes on the controller;
 hence, **frequent parameter changes may limit the lifetime of your heat pump**.
 For further details, refer to [this discussion](https://github.com/Bouni/python-luxtronik/issues/158).
+
+### Testing
+
+The `LuxtronikFake` helper provides fake CFI and SHI transports for tests.
+Use `patch_global` to replace transport constructors globally, for a test
+class or module:
+
+```python
+import pytest
+
+from luxtronik import Luxtronik
+from luxtronik.fake import LuxtronikFake
+
+
+class TestHeatPump:
+    fake = LuxtronikFake.patch_global(
+        pytest,
+        scope="class",
+        # Optional early initialization of fake heat pump "test-host"
+        hosts=["test-host"],
+    )
+
+    def test_read_calculation(self):
+        lux = Luxtronik("test-host")
+        self.fake["test-host"].data.calculations.set_user(
+            "ID_WEB_Temperatur_TA",
+            65.0,
+        )
+
+        lux.read()
+
+        assert lux.calculations["ID_WEB_Temperatur_TA"].value == 65.0
+```
+
+For an individual test, use `LuxtronikFake.patch_local(monkeypatch)` with
+pytest's `monkeypatch` fixture.
+
+```python
+def test_read_calculation(self, monkeypatch):
+    fake = LuxtronikFake.patch_local(monkeypatch)
+    lux = Luxtronik("test-host")
+    ...
+```
+
+To create a fake interface without patching
+constructors, instantiate `LuxtronikFake` and call `fake.create(host)`.
+
+```python
+def test_read_calculation(self):
+    fake = LuxtronikFake()
+    lux = fake.create("test-host")
+    ...
+```
 
 ## CONTRIBUTION
 

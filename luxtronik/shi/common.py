@@ -8,9 +8,11 @@ the Luxtronik smart home interface (SHI) module.
 ###############################################################################
 
 class LuxtronikSmartHomeTelegram:
-    """
-    Base class for Luxtronik smart home read and write telegrams.
-    """
+    """Base class for Luxtronik smart home read and write telegrams."""
+
+    def __repr__(self):
+        """Get a human read-able string for this smart home telegram."""
+        return f"{type(self)}(addr={self.addr}, count={self.count})"
 
     @property
     def addr(self):
@@ -63,7 +65,7 @@ class LuxtronikSmartHomeReadTelegram(LuxtronikSmartHomeTelegram):
             and len(value) == self._count else None
 
     def prepare(self):
-        "Prepare the telegram for a (repeat) read operation"
+        """Prepare the telegram for a (repeat) read operation."""
         self._data = []
 
 class LuxtronikSmartHomeReadHoldingsTelegram(LuxtronikSmartHomeReadTelegram):
@@ -107,13 +109,3 @@ class LuxtronikSmartHomeWriteTelegram(LuxtronikSmartHomeTelegram):
 
 class LuxtronikSmartHomeWriteHoldingsTelegram(LuxtronikSmartHomeWriteTelegram):
     """Write telegram for holding registers."""
-
-###############################################################################
-# Set of all usable telegrams
-###############################################################################
-
-LuxtronikSmartHomeTelegrams = {
-    LuxtronikSmartHomeReadHoldingsTelegram,
-    LuxtronikSmartHomeReadInputsTelegram,
-    LuxtronikSmartHomeWriteHoldingsTelegram,
-}

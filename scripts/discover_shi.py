@@ -14,7 +14,7 @@ from luxtronik.scripts import (
 )
 from luxtronik.datatypes import Unknown
 from luxtronik.shi.constants import LUXTRONIK_DEFAULT_MODBUS_PORT
-from luxtronik.shi.modbus import LuxtronikModbusTcpInterface
+from luxtronik.shi.modbus import LuxtronikModbusInterface
 from luxtronik.shi.inputs import INPUTS_DEFINITIONS
 from luxtronik.shi.holdings import HOLDINGS_DEFINITIONS
 
@@ -90,7 +90,7 @@ def discover_shi():
     args = parser.parse_args()
     print(f"Discover SHI of {args.ip}:{args.port}")
 
-    client = LuxtronikModbusTcpInterface(args.ip, args.port)
+    client = LuxtronikModbusInterface(args.ip, args.port)
 
     discover_fields(INPUTS_DEFINITIONS, 0, args.count, client.read_inputs)
     discontinue_fields(INPUTS_DEFINITIONS, client.read_inputs)

@@ -1,4 +1,4 @@
-"""Test suite for parameters module"""
+"""Test suite for parameters module."""
 
 # pylint: disable=too-few-public-methods
 
@@ -8,16 +8,16 @@ from luxtronik.definitions import LuxtronikDefinition
 
 
 class TestVisibilities:
-    """Test suite for Visibilities"""
+    """Test suite for Visibilities."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
         visibilities = Visibilities()
         assert visibilities.name == "visibility"
         assert visibilities.data == visibilities._data
 
     def test_data(self):
-        """Test cases for the data dictionary"""
+        """Test cases for the data dictionary."""
         visibilities = Visibilities()
         data = visibilities.data
 

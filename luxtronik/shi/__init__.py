@@ -12,7 +12,7 @@ from luxtronik.shi.constants import (
 )
 from luxtronik.shi.inputs import INPUTS_DEFINITIONS, Inputs  # noqa: F401
 from luxtronik.shi.holdings import HOLDINGS_DEFINITIONS, Holdings  # noqa: F401
-from luxtronik.shi.modbus import LuxtronikModbusTcpInterface
+from luxtronik.shi.modbus import LuxtronikModbusInterface
 from luxtronik.shi.interface import LuxtronikSmartHomeData, LuxtronikSmartHomeInterface  # noqa: F401
 
 
@@ -23,7 +23,7 @@ LOGGER = logging.getLogger(__name__)
 # Factory methods
 ###############################################################################
 
-def create_modbus_tcp(
+def create_shi_via_modbus_tcp(
     host,
     port=LUXTRONIK_DEFAULT_MODBUS_PORT,
     timeout=LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
@@ -54,7 +54,11 @@ def create_modbus_tcp(
         LuxtronikSmartHomeInterface:
             Initialized interface instance bound to the Modbus TCP connection.
     """
-    modbus_interface = LuxtronikModbusTcpInterface(host, port, timeout)
+    modbus_interface = LuxtronikModbusInterface(host, port, timeout)
     LOGGER.info(f"Create smart home interface via Modbus TCP on {host}:{port}"
         + f" for version {version}")
     return LuxtronikSmartHomeInterface(modbus_interface, version)
+
+# As long as there is no real Modbus implementation or connection,
+# we can use a shorter name here
+create_shi_via_modbus = create_shi_via_modbus_tcp

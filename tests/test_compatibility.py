@@ -1,4 +1,4 @@
-"""Test suite for datatypes module"""
+"""Test suite for datatypes module."""
 
 # pylint: disable=too-few-public-methods,invalid-name,too-many-lines
 
@@ -82,7 +82,7 @@ class IPAddress(Base):
     pass
 
 class TestCompatibility:
-    """Test suite for compatibilities"""
+    """Test suite for compatibilities."""
 
     def get_compatibility_issues(self):
 
@@ -2334,7 +2334,7 @@ class TestCompatibility:
 
 
     def test_compatibilities(self):
-        """Test cases for compatibilities"""
+        """Test cases for compatibilities."""
 
         data = self.get_compatibility_issues()
 

@@ -74,7 +74,7 @@ class Base:
         return name_tuple
 
     def __init__(self, names, writeable=False):
-        """Initialize the base data field class. Set the initial raw value to None"""
+        """Initialize the base data field class. Set the initial raw value to None."""
         # Store only the raw value, since the user-facing value
         # can be computed when needed.
         self._raw = None
@@ -145,7 +145,6 @@ class Base:
 
     def __repr__(self):
         """Return a printable representation of the data type object."""
-
         return (
             f"{self.__class__.__name__} "
             f"("
@@ -161,7 +160,6 @@ class Base:
 
     def __str__(self):
         """Return a human-readable string representation of the data type object."""
-
         value = self.value
         if value is not None:
             return str(value)
@@ -214,37 +212,32 @@ class Base:
         return (self > other) or (self == other)
 
     def clear(self, preserve_raw_value=LUXTRONIK_PRESERVE_LAST_VALUE):
-        """
-        Clear the write_pending flag and optionally set the raw value to `None`.
-        """
+        """Clear the write_pending flag and optionally set the raw value to `None`."""
         self.write_pending = False
         if not preserve_raw_value:
             self._raw = None
 
-    def check_for_write(self, safe=True):
+    def is_raw_valid(self):
         """
-        Return True if the field is writable and its data is valid.
-
-        Args:
-            safe (bool, Default: True): Flag for blocking write operations
-                if the field is not marked as writable
+        Return True if the field's raw value is an integer or a
+        list of integers.
 
         Returns:
-            bool: True if the value is valid and either the field is writable
-                or `safe` is False; otherwise False.
+            bool: True if the value is valid; otherwise False.
         """
-        if self.writeable or not safe:
-            # We support integers
-            if isinstance(self._raw, int):
-                return True
-            # and list of integers
-            elif isinstance(self._raw, list) and all(isinstance(value, int) for value in self._raw):
-                return True
-            else:
-                LOGGER.error(f"Value of '{self.name}' invalid!")
+        # We support integers
+        if isinstance(self._raw, int):
+            return True
+        # and list of integers
+        elif (
+            isinstance(self._raw, list)
+            and len(self._raw) > 0
+            and all(isinstance(value, int)
+                for value in self._raw)
+        ):
+            return True
         else:
-            LOGGER.warning(f"'{self.name}' not safe for writing!")
-        return False
+            return False
 
 
 class SelectionBase(Base):
@@ -1124,7 +1117,7 @@ class SecOperationMode(SelectionBase):
 
 
 class AccessLevel(SelectionBase):
-    """AccessLevel data type, converts from and to list of AccessLevel codes"""
+    """AccessLevel data type, converts from and to list of AccessLevel codes."""
 
     codes = {
         0: "user",
@@ -1135,7 +1128,7 @@ class AccessLevel(SelectionBase):
 
 
 class TimerProgram(SelectionBase):
-    """TimerProgram data type, converts from and to list of TimerProgram codes"""
+    """TimerProgram data type, converts from and to list of TimerProgram codes."""
 
     codes = {
         0: "week",

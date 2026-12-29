@@ -2,31 +2,26 @@ import pytest
 from unittest.mock import patch
 from threading import RLock
 
+from luxtronik.exceptions import LuxConnectionError, LuxDataTransferError
 from luxtronik.shi.common import (
     LuxtronikSmartHomeReadTelegram,
     LuxtronikSmartHomeReadHoldingsTelegram,
     LuxtronikSmartHomeReadInputsTelegram,
     LuxtronikSmartHomeWriteTelegram,
     LuxtronikSmartHomeWriteHoldingsTelegram,
-    LuxtronikSmartHomeTelegrams,
 )
-from luxtronik.shi.modbus import LuxtronikModbusTcpInterface
-from tests.fake import FakeModbusClient
-
-
-class DummyTelegram(LuxtronikSmartHomeReadTelegram):
-    pass
+from luxtronik.shi.modbus import LuxtronikModbusInterface
+from tests.fake import FakeModbusClient, FakeModbusException
 
 
 @patch("luxtronik.shi.modbus.LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE", 0)
-@patch("luxtronik.shi.modbus.LuxtronikSmartHomeTelegrams", LuxtronikSmartHomeTelegrams | {DummyTelegram})
 class TestModbusInterface:
     host = "local_host"
     port = 9876
 
     @classmethod
     def setup_class(cls):
-        cls.modbus_interface = LuxtronikModbusTcpInterface(cls.host, cls.port)
+        cls.modbus_interface = LuxtronikModbusInterface(cls.host, cls.port)
         cls.modbus_interface._client = FakeModbusClient(cls.host, cls.port)
         assert isinstance(cls.modbus_interface._client, FakeModbusClient)
 
@@ -34,42 +29,37 @@ class TestModbusInterface:
         assert isinstance(self.modbus_interface.lock, type(RLock()))
 
     def test_info_property(self):
-        assert self.modbus_interface.info.short_desc == f"Modbus/{self.host}"
+        assert self.modbus_interface.info.short_desc == f"MOD/{self.host}"
 
     def test_connect(self):
         FakeModbusClient.can_connect = True
         FakeModbusClient.can_disconnect = True
 
-        # normal connect()
-        result = self.modbus_interface._connect()
-        assert result
+        # first connect()
+        assert self.modbus_interface._connect() is None
         assert self.modbus_interface._client._connected
 
-        # repeated connect()
-        result = self.modbus_interface._connect()
-        assert result
+        # second connect()
+        assert self.modbus_interface._connect() is None
         assert self.modbus_interface._client._connected
 
-        # normal disconnect()
-        result = self.modbus_interface._disconnect()
-        assert result
-        assert not self.modbus_interface._client._connected
+        # first disconnect()
+        assert self.modbus_interface._disconnect() is None
+        assert self.modbus_interface._client._connected
 
-        # repeated disconnect()
-        result = self.modbus_interface._disconnect()
-        assert result
+        # second disconnect()
+        assert self.modbus_interface._disconnect() is None
         assert not self.modbus_interface._client._connected
 
         FakeModbusClient.can_connect = False
 
         # faulty connect()
-        result = self.modbus_interface._connect()
-        assert not result
+        with pytest.raises(LuxConnectionError):
+            self.modbus_interface._connect()
         assert not self.modbus_interface._client._connected
 
         # disconnect() after faulty connect()
-        result = self.modbus_interface._disconnect()
-        assert result
+        assert self.modbus_interface._disconnect() is None
         assert not self.modbus_interface._client._connected
 
         FakeModbusClient.can_connect = True
@@ -77,20 +67,18 @@ class TestModbusInterface:
         FakeModbusClient.can_disconnect = False
 
         # normal connect()
-        result = self.modbus_interface._connect()
-        assert result
+        assert self.modbus_interface._connect() is None
         assert self.modbus_interface._client._connected
 
         # faulty disconnect()
-        result = self.modbus_interface._disconnect()
-        assert not result
+        with pytest.raises(LuxConnectionError):
+            self.modbus_interface._disconnect()
         assert self.modbus_interface._client._connected
 
         FakeModbusClient.can_disconnect = True
 
         # normal disconnect(), reset internal states
-        result = self.modbus_interface._disconnect()
-        assert result
+        assert self.modbus_interface._disconnect() is None
         assert not self.modbus_interface._client._connected
 
         FakeModbusClient.can_connect = True
@@ -101,18 +89,18 @@ class TestModbusInterface:
 
         # Cannot connect to read holdings
         data = LuxtronikSmartHomeReadHoldingsTelegram(0, 1)
-        result = self.modbus_interface.send(data)
-        assert not result
+        with pytest.raises(LuxConnectionError):
+            self.modbus_interface.send(data)
 
         # Cannot connect to write holdings
         data = LuxtronikSmartHomeWriteHoldingsTelegram(0, [1])
-        result = self.modbus_interface.send(data)
-        assert not result
+        with pytest.raises(LuxConnectionError):
+            self.modbus_interface.send(data)
 
         # Cannot connect to read inputs
         data = LuxtronikSmartHomeReadInputsTelegram(0, 1)
-        result = self.modbus_interface.send(data)
-        assert not result
+        with pytest.raises(LuxConnectionError):
+            self.modbus_interface.send(data)
 
         FakeModbusClient.can_connect = True
 
@@ -121,18 +109,18 @@ class TestModbusInterface:
         FakeModbusClient.can_disconnect = False
         telegram = LuxtronikSmartHomeReadHoldingsTelegram(0, 1)
 
-        try:
-            success = self.modbus_interface.send(telegram)
-            assert success is False
-            assert self.modbus_interface._client._connected
-        finally:
-            FakeModbusClient.can_disconnect = True
-            self.modbus_interface._disconnect()
+        with pytest.raises(LuxConnectionError):
+            self.modbus_interface.send(telegram)
+        assert self.modbus_interface._client._connected
+
+        FakeModbusClient.can_disconnect = True
+        self.modbus_interface._disconnect()
 
     def test_negative_register_count_is_rejected(self):
         telegram = LuxtronikSmartHomeReadHoldingsTelegram(0, -1)
 
-        assert not self.modbus_interface.send(telegram)
+        with pytest.raises(ValueError):
+            self.modbus_interface.send(telegram)
         assert not self.modbus_interface._client._connected
 
     def test_lock(self):
@@ -147,43 +135,41 @@ class TestModbusInterface:
     def test_data_type(self):
 
         # str
-        result = self.modbus_interface.send('data')
-        assert not result
+        with pytest.raises(ValueError):
+            self.modbus_interface.send('data')
 
         # int
-        result = self.modbus_interface.send(0)
-        assert not result
+        with pytest.raises(ValueError):
+            self.modbus_interface.send(0)
 
         # list
-        result = self.modbus_interface.send([2, 1])
-        assert not result
+        with pytest.raises(ValueError):
+            self.modbus_interface.send([2, 1])
 
         # Read-telegram base class
         t = LuxtronikSmartHomeReadTelegram(1, 1)
-        result = self.modbus_interface.send(t)
-        assert not result
+        with pytest.raises(ValueError):
+            self.modbus_interface.send(t)
 
         # Read-holdings-telegram class
         t = LuxtronikSmartHomeReadHoldingsTelegram(1, 1)
-        result = self.modbus_interface.send(t)
-        assert result
+        assert self.modbus_interface.send(t) is None
 
         # Write-telegram base class
         t = LuxtronikSmartHomeWriteTelegram(1, [1])
-        result = self.modbus_interface.send(t)
-        assert not result
+        with pytest.raises(ValueError):
+            self.modbus_interface.send(t)
 
         # Write-holdings-telegram class
         t = LuxtronikSmartHomeWriteHoldingsTelegram(1, [1])
-        result = self.modbus_interface.send(t)
-        assert result
+        assert self.modbus_interface.send(t) is None
 
     def test_no_holdings_read_data(self):
         data_list = [LuxtronikSmartHomeReadHoldingsTelegram(0, 0), LuxtronikSmartHomeReadHoldingsTelegram(0, 0)]
 
         # Read zero holdings
-        result = self.modbus_interface.send(data_list)
-        assert result # no error when there is no data
+        # no exception when there is no data
+        assert self.modbus_interface.send(data_list) is None
         assert data_list[0].data == []
         assert data_list[1].data == []
 
@@ -192,96 +178,106 @@ class TestModbusInterface:
         data_list = [LuxtronikSmartHomeWriteHoldingsTelegram(0, []), LuxtronikSmartHomeWriteHoldingsTelegram(0, [])]
 
         # Write zero holdings
-        result = self.modbus_interface.send(data_list)
-        assert result # no error when there is no data
+        # no exception when there is no data
+        assert self.modbus_interface.send(data_list) is None
 
 
     def test_no_inputs_read_data(self):
         data_list = [LuxtronikSmartHomeReadInputsTelegram(0, 0), LuxtronikSmartHomeReadInputsTelegram(0, 0)]
 
         # Read zero inputs
-        result = self.modbus_interface.send(data_list)
-        assert result # no error when there is no data
+        # no exception when there is no data
+        assert self.modbus_interface.send(data_list) is None
         assert data_list[0].data == []
         assert data_list[1].data == []
 
 
     @pytest.mark.parametrize(
-        "addr, count, valid, data",
+        "addr, count, exc, data",
         [
-            (1,    2, True,  [1, 2]),
-            (5,    3, True,  [5, 6, 7]),
-            (0,    0, True, []),    # no error when there is no data
-            (1000, 2, False, None), # client has read error
-            (1001, 3, False, None), # client returns to less data
-            (1002, 4, False, None), # client returns to much data
-            (1003, 1, False, None), # exception
+            (1,    2, None,                [1, 2]),
+            (5,    3, None,                [5, 6, 7]),
+            (0,    0, None,                []),    # no error when there is no data
+            (1000, 2, LuxDataTransferError, None), # client has read error
+            (1001, 3, LuxDataTransferError, None), # client returns to less data
+            (1002, 4, LuxDataTransferError, None), # client returns to much data
+            (1003, 1, FakeModbusException,  None), # exception
         ]
     )
-    def test_read_holdings(self, addr, count, valid, data):
+    def test_read_holdings(self, addr, count, exc, data):
         data_item = LuxtronikSmartHomeReadHoldingsTelegram(addr, count)
 
         # read holdings via send()
-        result = self.modbus_interface.send(data_item)
-        assert result == valid
-        assert data_item.data == data
+        if exc is None:
+            assert self.modbus_interface.send(data_item) is None
+            assert data_item.data == data
+        else:
+            with pytest.raises(exc):
+                self.modbus_interface.send(data_item)
 
         # read holdings via read_holdings()
-        data_arr = self.modbus_interface.read_holdings(addr, count)
-        if valid:
+        if exc is None:
+            data_arr = self.modbus_interface.read_holdings(addr, count)
             assert data_arr == data
         else:
-            assert data_arr is None
+            with pytest.raises(exc):
+                self.modbus_interface.read_holdings(addr, count)
 
 
     @pytest.mark.parametrize(
-        "addr, count, valid, data",
+        "addr, count, exc, data",
         [
-            (1,    2,  True, [1, 2]),
-            (5,    3,  True, [5, 6, 7]),
-            (0,    0,  True, []),   # no error when there is no data
-            (1000, 2, False, None), # client has read error
-            (1001, 3, False, None), # client returns to less data
-            (1002, 4, False, None), # client returns to much data
-            (1003, 1, False, None), # exception
+            (1,    2,  None,                [1, 2]),
+            (5,    3,  None,                [5, 6, 7]),
+            (0,    0,  None,                []),   # no error when there is no data
+            (1000, 2, LuxDataTransferError, None), # client has read error
+            (1001, 3, LuxDataTransferError, None), # client returns to less data
+            (1002, 4, LuxDataTransferError, None), # client returns to much data
+            (1003, 1, FakeModbusException,  None), # exception
         ]
     )
-    def test_read_inputs(self, addr, count, valid, data):
+    def test_read_inputs(self, addr, count, exc, data):
         data_item = LuxtronikSmartHomeReadInputsTelegram(addr, count)
 
         # read inputs via send()
-        result = self.modbus_interface.send(data_item)
-        assert result == valid
-        assert data_item.data == data
+        if exc is None:
+            assert self.modbus_interface.send(data_item) is None
+            assert data_item.data == data
+        else:
+            with pytest.raises(exc):
+                self.modbus_interface.send(data_item)
 
         # read holdings via read_inputs()
-        data_arr = self.modbus_interface.read_inputs(addr, count)
-        if valid:
+        if exc is None:
+            data_arr = self.modbus_interface.read_inputs(addr, count)
             assert data_arr == data
         else:
-            assert data_arr is None
-
+            with pytest.raises(exc):
+                self.modbus_interface.read_inputs(addr, count)
 
     @pytest.mark.parametrize(
-        "addr, data, valid",
+        "addr, data, exc",
         [
-            (1,       [1, 2],  True),
-            (5,    [5, 6, 7],  True),
-            (0,           [],  True), # no error when there is no data
-            (1000,    [8, 9], False), # Write error
-            (1001,      [11], False), # Exception
+            (1,       [1, 2],  None),
+            (5,    [5, 6, 7],  None),
+            (0,           [],  None), # no error when there is no data
+            (1000,    [8, 9], LuxDataTransferError), # Write error
+            (1001,      [11], FakeModbusException),  # Exception
         ]
     )
-    def test_write_holdings(self, addr, data, valid):
+    def test_write_holdings(self, addr, data, exc):
         data_item = LuxtronikSmartHomeWriteHoldingsTelegram(addr, data)
 
         # write holdings via send()
-        result = self.modbus_interface.send(data_item)
-        assert result == valid
+        if exc is None:
+            assert self.modbus_interface.send(data_item) is None
 
         # write holdings via write_holdings()
-        result = self.modbus_interface.write_holdings(addr, data)
-        assert result == valid
+        if exc is None:
+            assert self.modbus_interface.write_holdings(addr, data) is None
+        else:
+            with pytest.raises(exc):
+                self.modbus_interface.write_holdings(addr, data)
 
     def test_list(self):
         list = [
@@ -291,8 +287,7 @@ class TestModbusInterface:
         ]
 
         # all valid
-        result = self.modbus_interface.send(list)
-        assert result
+        assert self.modbus_interface.send(list) is None
         assert list[0].data == [3, 4, 5, 6, 7, 8, 9]
         assert list[1].data == [11, 21]
         assert list[2].data == [2, 3, 4]
@@ -301,13 +296,7 @@ class TestModbusInterface:
         list[0]._addr = 2
         list[0]._count = 2
         list[2]._count = 0
-        result = self.modbus_interface.send(list)
-        assert result
+        assert self.modbus_interface.send(list) is None
         assert list[0].data == [2, 3]
         assert list[1].data == [11, 21]
         assert list[2].data == []
-
-    def test_not_defined(self):
-        telegram = DummyTelegram(0, 1)
-        assert not self.modbus_interface.send(telegram)
-        assert not self.modbus_interface._client._connected

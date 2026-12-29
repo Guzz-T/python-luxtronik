@@ -163,6 +163,9 @@ class DataVector:
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent fields marked as
                 not secure from being written to.
+
+        Returns:
+            DataVector: The newly created data vector instance.
         """
         obj = cls.__new__(cls) # This bypasses __init__().
         obj._init_instance(version, safe)
@@ -170,6 +173,7 @@ class DataVector:
 
     @property
     def hash(self):
+        """Return the hash value of this vector's fields."""
         return self._data.hash
 
     @property
@@ -182,56 +186,56 @@ class DataVector:
         """
         Return the internal `LuxtronikFieldsDictionary`.
         Please check its documentation.
-        """
+        """ #noqa: DOC201
         return self._data
 
     def __getitem__(self, def_name_or_idx):
         """
         Array-style access to method `get`.
         Please check its documentation.
-        """
+        """ #noqa: DOC201
         return self.get(def_name_or_idx)
 
     def __setitem__(self, def_name_or_idx, value):
         """
         Array-style access to method `set`.
         Please check its documentation.
-        """
+        """ #noqa: DOC201
         return self.set(def_name_or_idx, value)
 
     def __len__(self):
         """
         Forward the `LuxtronikFieldsDictionary.__len__` method.
         Please check its documentation.
-        """
+        """ #noqa: DOC201
         return len(self._data)
 
     def __iter__(self):
         """
         Forward the `LuxtronikFieldsDictionary.__iter__` method.
         Please check its documentation.
-        """
+        """ #noqa: DOC201
         return iter(self._data)
 
     def __contains__(self, def_field_name_or_idx):
         """
         Forward the `LuxtronikFieldsDictionary.__contains__` method.
         Please check its documentation.
-        """
+        """ #noqa: DOC201
         return def_field_name_or_idx in self._data
 
     def values(self):
         """
         Forward the `LuxtronikFieldsDictionary.values` method.
         Please check its documentation.
-        """
+        """ #noqa: DOC201
         return self._data.values()
 
     def items(self):
         """
         Forward the `LuxtronikFieldsDictionary.items` method.
         Please check its documentation.
-        """
+        """ #noqa: DOC201
         return iter(self._data.items())
 
 
@@ -302,6 +306,9 @@ class DataVector:
         Returns:
             Base | any: The field found, or the provided default if not found.
 
+        Raises:
+            ValueError: If the used def_field_name_or_idx is obsolete.
+
         Note:
             If multiple fields have been added for the same index/name,
             the last added takes precedence.
@@ -309,7 +316,7 @@ class DataVector:
         # check for obsolete
         obsolete_entry = self._obsolete.get(def_field_name_or_idx, None)
         if obsolete_entry:
-            raise KeyError(f"The name '{def_field_name_or_idx}' is obsolete! Use '{obsolete_entry}' instead.")
+            raise ValueError(f"The name '{def_field_name_or_idx}' is obsolete! Use '{obsolete_entry}' instead.")
         # Look up the field.
         field = self._data.get(def_field_name_or_idx, default)
         if field is None:

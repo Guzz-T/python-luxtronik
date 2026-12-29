@@ -1,16 +1,20 @@
-"""Test suite for the socket interaction of LuxtronikSocketInterface and Luxtronik"""
+"""Test suite for the socket interaction of LuxtronikConfigInterface and Luxtronik."""
 
+import pytest
 import unittest.mock as mock
 import socket
 
 from luxtronik import (
     Luxtronik,
-    LuxtronikData,
-    LuxtronikSocketInterface,
+    LuxtronikConfigData,
+    LuxtronikConfigInterface,
+    LuxError,
     Parameters,
     Calculations,
     Visibilities,
 )
+from luxtronik.cfi import create_cfi_via_socket
+from luxtronik.cfi.socket import LuxtronikSocketInterface
 from luxtronik.collections import integrate_data
 from tests.fake import (
     fake_create_connection,
@@ -23,7 +27,8 @@ from tests.fake import (
 
 
 @mock.patch("socket.create_connection", fake_create_connection)
-@mock.patch("luxtronik.LuxtronikModbusTcpInterface", FakeModbus)
+@mock.patch("luxtronik.LuxtronikModbusInterface", FakeModbus)
+@mock.patch("luxtronik.cfi.interface.WAIT_TIME_AFTER_PARAMETER_WRITE", 0)
 class TestSocketInteraction:
 
     def check_luxtronik_data(self, lux, check_for_true=True):
@@ -64,7 +69,8 @@ class TestSocketInteraction:
         host = "my_heatpump"
         port = 4711
 
-        lux = LuxtronikSocketInterface(host, port)
+        sock = LuxtronikSocketInterface(host, port)
+        lux = LuxtronikConfigInterface(sock)
 
         # Read parameters
         p = lux.read_parameters()
@@ -98,7 +104,7 @@ class TestSocketInteraction:
 
         # Now, for the read() routine
         data = lux.read()
-        assert isinstance(data, LuxtronikData)
+        assert isinstance(data, LuxtronikConfigData)
         s = FakeSocket.last_instance
         assert len(s._buffer) == 0
         assert self.check_luxtronik_data(data)
@@ -109,8 +115,7 @@ class TestSocketInteraction:
         p[1].write_pending = True
         p[2].raw = 200
         p[2].write_pending = True
-        success = lux.write_parameters(p)
-        assert success is True
+        assert lux.write_parameters(p) is None
         s = FakeSocket.last_instance
         assert s.written_values[1] == 100
         assert s.written_values[2] == 200
@@ -120,100 +125,96 @@ class TestSocketInteraction:
         invalid_parameters = Parameters()
         invalid_parameters[1].raw = "invalid"
         invalid_parameters[1].write_pending = True
-        success = lux.write_parameters(invalid_parameters)
-        assert success is False
+        with pytest.raises(ValueError):
+            lux.write_parameters(invalid_parameters)
         assert invalid_parameters[1].write_pending is False
 
-        success = lux.write_parameters(None)
-        assert success is False
-        success = lux.write(None)
-        assert success is False
+        with pytest.raises(ValueError):
+            lux.write_parameters(None)
+        with pytest.raises(ValueError):
+            lux.write(None)
 
-        d = LuxtronikData()
+        d = LuxtronikConfigData()
         p = d.parameters
         p[3].raw = 300
         p[3].write_pending = True
         p[4].raw = "test"
         p[4].write_pending = True
-        d = lux.write_and_read(d, d)
-        assert isinstance(d, LuxtronikData)
+        with pytest.raises(ValueError):
+            lux.write_and_read(d, d) # raw invalid
         s = FakeSocket.last_instance
         assert s.written_values[3] == 300
         # Make sure that the non-int value is not written:
         assert 4 not in s.written_values
         assert not p[3].write_pending
         assert not p[4].write_pending
-        assert self.check_luxtronik_data(d)
+        assert not self.check_luxtronik_data(d) # no update
+        s.written_values = {}
 
         idx = 74
-        result = lux.write_parameter(idx) # error, no value
+        with pytest.raises(ValueError):
+            lux.write_parameter(idx) # error, no value
+        assert s is FakeSocket.last_instance
         s = FakeSocket.last_instance
-        assert not result
         assert len(s.written_values) == 0
-        result = lux.write_parameter(idx, 'foo') # error, non-integer value
+        with pytest.raises(ValueError):
+            lux.write_parameter(idx, 'foo') # error, non-integer value
         s = FakeSocket.last_instance
-        assert not result
         assert len(s.written_values) == 0
-        result = lux.write_parameter(idx, 89) # value in user format
+        assert lux.write_parameter(idx, 89) is None # value in user format
         s = FakeSocket.last_instance
-        assert result
         assert s.written_values[74] == 890
-        result = lux.write_parameter(9999999, 1) # error, index not found
+        with pytest.raises(ValueError):
+            lux.write_parameter(9999999, 1) # error, index not found and safe
         s = FakeSocket.last_instance
-        assert not result
         assert len(s.written_values) == 0
-        result = lux.write_parameter(9999999, 1, False) # error, index not found, but not safe
+        assert lux.write_parameter(9999999, 1, False) is None # error, index not found, but not safe
         s = FakeSocket.last_instance
-        assert result
         assert s.written_values[9999999] == 1
 
         name = 'ID_Einst_BWS_Hyst_akt'
-        result = lux.write_parameter(name, 98) # value in user format
+        assert lux.write_parameter(name, 98) is None # value in user format
         s = FakeSocket.last_instance
-        assert result
         assert s.written_values[74] == 980
-        result = lux.write_parameter('foo', 1) # error, name not found
+        with pytest.raises(ValueError):
+            lux.write_parameter('foo', 1) # error, name not found
         s = FakeSocket.last_instance
-        assert not result
         assert len(s.written_values) == 0
 
         p = Parameters()[74]
         p.raw = 77
         p.write_pending = True
-        result = lux.write_parameter(p)
+        assert lux.write_parameter(p) is None
         s = FakeSocket.last_instance
-        assert result
         assert s.written_values[74] == 77
         assert not p.write_pending
         p.write_pending = True
-        result = lux.write_parameter(p, 66)
+        assert lux.write_parameter(p, 66) is None
         s = FakeSocket.last_instance
-        assert result
         assert s.written_values[74] == 660 # value in user format
         assert not p.write_pending
         p.raw = 'bar'
         p.write_pending = True
-        result = lux.write_parameter(p) # Value invalid
+        with pytest.raises(ValueError):
+            lux.write_parameter(p) # Value invalid
         s = FakeSocket.last_instance
-        assert not result
         assert len(s.written_values) == 0
         assert not p.write_pending # reset of invalid values
 
         d = Parameters()[74]
-        result = lux.write_parameter(d) # error, no value
+        with pytest.raises(ValueError):
+            lux.write_parameter(d) # error, no value
         s = FakeSocket.last_instance
-        assert not result
         assert len(s.written_values) == 0
-        result = lux.write_parameter(d, 55)
+        assert lux.write_parameter(d, 55) is None
         s = FakeSocket.last_instance
-        assert result
         assert s.written_values[74] == 550 # value in user format
 
         # erroneous read
         FakeSocket.force_recv_result = b''
 
-        p = lux.read_parameters()
-        assert isinstance(p, Parameters)
+        with pytest.raises(LuxError):
+            lux.read_parameters()
 
         FakeSocket.force_recv_result = None
 
@@ -247,14 +248,14 @@ class TestSocketInteraction:
         ##########################
         lux.parameters[1].raw = 500
         lux.parameters[1].write_pending = True
-        lux.write()
+        assert lux.write() is None
         s = FakeSocket.last_instance
         assert s.written_values[1] == 500
 
         p = Parameters()
         p[2].raw = 501
         p[2].write_pending = True
-        lux.write(p)
+        assert lux.write(p) is None
         s = FakeSocket.last_instance
         assert s.written_values[2] == 501
 
@@ -266,7 +267,8 @@ class TestSocketInteraction:
         ###################################
         lux.parameters[3].raw = 502
         lux.parameters[3].write_pending = True
-        lux.write_and_read()
+        d = lux.write_and_read()
+        assert isinstance(d, LuxtronikConfigData)
         # Currently write_and_read triggers two separate connections/operations
         s = FakeSocket.prev_instance
         assert s.written_values[3] == 502
@@ -278,7 +280,8 @@ class TestSocketInteraction:
 
         p[4].raw = 503
         p[4].write_pending = True
-        lux.write_and_read(p)
+        d = lux.write_and_read(p)
+        assert isinstance(d, LuxtronikConfigData)
         # Currently write_and_read triggers two separate connections/operations
         s = FakeSocket.prev_instance
         assert s.written_values[4] == 503
@@ -289,37 +292,46 @@ class TestSocketInteraction:
     def test_connect(self):
         host = "my_heatpump"
         port = 4711
-        lux = LuxtronikSocketInterface(host, port)
+        lux = create_cfi_via_socket(host, port)
 
         p = lux.read_parameters()
         assert isinstance(p, Parameters)
 
         FakeSocket.create_connection_exception = socket.gaierror
-
-        p = lux.read_parameters()
-        assert isinstance(p, Parameters)
+        with pytest.raises(LuxError):
+            lux.read_parameters()
 
         FakeSocket.create_connection_exception = socket.timeout
 
-        p = lux.read_parameters()
-        assert isinstance(p, Parameters)
+        with pytest.raises(LuxError):
+            lux.read_parameters()
 
         FakeSocket.create_connection_exception = ConnectionRefusedError
 
-        p = lux.read_parameters()
-        assert isinstance(p, Parameters)
+        with pytest.raises(LuxError):
+            lux.read_parameters()
 
         FakeSocket.create_connection_exception = OSError
 
-        p = lux.read_parameters()
-        assert isinstance(p, Parameters)
+        with pytest.raises(LuxError):
+            lux.read_parameters()
 
-        success = lux.write_parameter(74, 89)
-        assert success is False
+        with pytest.raises(LuxError):
+            lux.write_parameter(74, 89)
 
         FakeSocket.create_connection_exception = ValueError
 
-        p = lux.read_parameters()
-        assert isinstance(p, Parameters)
+        with pytest.raises(ValueError):
+            lux.read_parameters()
 
         FakeSocket.create_connection_exception = None
+
+    def test_operation_errors_are_not_reported_as_connection_errors(self):
+        FakeSocket.create_connection_exception = None
+        lux = create_cfi_via_socket("my_heatpump", 4711)
+
+        def fail_operation():
+            raise ValueError("operation failed")
+
+        with pytest.raises(ValueError, match="operation failed"):
+            lux._LuxtronikConfigInterface__interface.with_lock_and_connect(fail_operation)

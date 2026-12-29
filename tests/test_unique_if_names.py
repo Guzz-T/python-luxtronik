@@ -2,13 +2,13 @@ import ast
 import inspect
 import textwrap
 
-from luxtronik.cfi import LuxtronikData, LuxtronikSocketInterface
+from luxtronik.cfi import LuxtronikConfigData, LuxtronikConfigInterface, LuxtronikSocketInterface
 from luxtronik.shi import LuxtronikSmartHomeData, LuxtronikSmartHomeInterface
 
 from tests.fake import FakeModbus
 
 # All names listed here are handled correctly in the LuxtronikInterface class.
-# Therefore, the implementation in both LuxtronikSocketInterface and LuxtronikSmartHomeInterface
+# Therefore, the implementation in both LuxtronikConfigInterface and LuxtronikSmartHomeInterface
 # is permissible, despite multiple derivation with respect to LuxtronikInterface.
 # However, these must not be used within the corresponding interfaces,
 # as otherwise the wrong function might be called.
@@ -16,12 +16,12 @@ from tests.fake import FakeModbus
 # def LuxtronikInterface.FuncA(self):
 #     return LuxtronikSmartHomeInterface.FuncA(self)
 # def LuxtronikInterface.FuncB(self):
-#     return LuxtronikSocketInterface.FuncB(self)
+#     return LuxtronikConfigInterface.FuncB(self)
 # def LuxtronikSmartHomeInterface.FuncB(self):
 #     return self.FuncA <- this will call LuxtronikSmartHomeInterface.FuncA via LuxtronikInterface.FuncA
 INTF_ALLOWED_DUPLICATED = {'lock', 'info', 'version', 'read_version', 'create_data',
     'determine_version', '_abc_impl', 'read', 'write', 'write_and_read'}
-# All names listed here are handled correctly in the LuxtronikData class.
+# All names listed here are handled correctly in the LuxtronikConfigData class.
 # See above.
 DATA_ALLOWED_DUPLICATED = {'empty', 'get_firmware_version'}
 
@@ -33,7 +33,7 @@ class TestUniqueFieldsAndFunctions:
         """
         The LuxtronikAllData() implementation requires unique public attribute names.
         """
-        cfi = LuxtronikData(None)
+        cfi = LuxtronikConfigData(None)
         shi = LuxtronikSmartHomeData(None)
 
         attrs_cfi = {name for name in dir(cfi) if not name.startswith("__")}
@@ -49,7 +49,8 @@ class TestUniqueFieldsAndFunctions:
         """
         The LuxtronikInterface() implementation requires unique public attribute names.
         """
-        cfi = LuxtronikSocketInterface('host')
+        sock = LuxtronikSocketInterface('host')
+        cfi = LuxtronikConfigInterface(sock)
         modbus = FakeModbus('host')
         shi = LuxtronikSmartHomeInterface(modbus)
 
@@ -95,13 +96,13 @@ class TestNoNonUniqueCall:
 
 
     def test_cfi_data_no_non_unique_calls(self):
-        self.check_no_non_unique_calls(LuxtronikData, DATA_ALLOWED_DUPLICATED)
+        self.check_no_non_unique_calls(LuxtronikConfigData, DATA_ALLOWED_DUPLICATED)
 
     def test_shi_data_no_non_unique_calls(self):
         self.check_no_non_unique_calls(LuxtronikSmartHomeData, DATA_ALLOWED_DUPLICATED)
 
     def test_cfi_if_no_non_unique_calls(self):
-        self.check_no_non_unique_calls(LuxtronikSocketInterface, INTF_ALLOWED_DUPLICATED)
+        self.check_no_non_unique_calls(LuxtronikConfigInterface, INTF_ALLOWED_DUPLICATED)
 
     def test_shi_if_no_non_unique_calls(self):
         self.check_no_non_unique_calls(LuxtronikSmartHomeInterface, INTF_ALLOWED_DUPLICATED)

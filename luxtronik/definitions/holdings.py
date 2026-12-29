@@ -6,7 +6,7 @@ Unlike config registers, SHI holding registers are volatile and intended for
 communication with smart home systems. 'Holding' registers are readable
 and writable and are used to control the heat pump externally.
 
-NOTES:
+Notes:
 - If multiple definitions share an index, add the newest (preferred) definition last.
 - Data fields that span multiple registers are typically in big-endian/MSB-first order.
 """

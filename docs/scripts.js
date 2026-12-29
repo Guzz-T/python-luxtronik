@@ -192,9 +192,16 @@ document.getElementById("th_class").title =
 document.getElementById("th_unit").title =
     `${window.KEYS["unit"].description}`;
 document.getElementById("th_wrt").title =
-    `${window.KEYS["writeable"].description}`;
+    `${window.KEYS["writeable"].description}\n\n` +
+    `Usage of this filter:\n` +
+    `Use "y" or "n" to filter the definitions. ` +
+    `No entry is equivalent to "n".`;
 document.getElementById("th_version").title =
-    `${window.KEYS["version"].description}`;
+    `${window.KEYS["version"].description}\n\n` +
+    `Usage of this filter:\n` +
+    `Enter your Luxtronik controller version here (e.g., "3.91") ` +
+    `to see which definitions apply to it. Definitions without ` +
+    `version requirements are always displayed.`;
 document.getElementById("th_description").title =
     `${window.KEYS["description"].description}`;
 

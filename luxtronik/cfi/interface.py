@@ -1,13 +1,11 @@
 """Main components of the Luxtronik config interface."""
 
 import logging
-import socket
-import struct
 import time
 
 from luxtronik.constants import LUXTRONIK_VERSION_IGNORE
 from luxtronik.collections import integrate_data, get_check_and_create_def_field_pair
-from luxtronik.common import get_host_lock
+from luxtronik.datatypes import Base
 from luxtronik.definitions import (
     resolve_name_or_idx_input,
     LuxtronikDefinitionsList
@@ -15,13 +13,10 @@ from luxtronik.definitions import (
 from luxtronik.interface import LuxtronikInterfaceInfo, LuxtronikBaseInterface
 from luxtronik.version import VER_IGNORE, parse_version, resolve_version_input
 from luxtronik.cfi.constants import (
-    LUXTRONIK_DEFAULT_CFI_PORT,
     LUXTRONIK_PARAMETERS_WRITE,
     LUXTRONIK_PARAMETERS_READ,
     LUXTRONIK_CALCULATIONS_READ,
     LUXTRONIK_VISIBILITIES_READ,
-    LUXTRONIK_SOCKET_READ_SIZE_INTEGER,
-    LUXTRONIK_SOCKET_READ_SIZE_CHAR,
     WAIT_TIME_AFTER_PARAMETER_WRITE,
     LUXTRONIK_CFI_REGISTER_BIT_SIZE,
 )
@@ -29,13 +24,18 @@ from luxtronik.cfi.calculations import Calculations, CALCULATIONS_DEFINITIONS
 from luxtronik.cfi.parameters import Parameters, PARAMETERS_DEFINITIONS
 from luxtronik.cfi.visibilities import Visibilities, VISIBILITIES_DEFINITIONS
 
+
 LOGGER = logging.getLogger(__name__)
+
+READ = True
+WRITE = False
+SAFE = True
 
 ###############################################################################
 # Config interface data
 ###############################################################################
 
-class LuxtronikData:
+class LuxtronikConfigData:
     """
     Data vector collection of parameters, calculations, and visibilities.
     Also provides high-level access to their data values.
@@ -53,10 +53,10 @@ class LuxtronikData:
         calculations=None,
         visibilities=None,
         version=LUXTRONIK_VERSION_IGNORE,
-        safe=True
+        safe=SAFE
     ):
         """
-        Initialize a LuxtronikData instance.
+        Initialize a LuxtronikConfigData instance.
 
         Args:
             parameters (Parameters): Optional parameters data vector. If not provided,
@@ -81,10 +81,10 @@ class LuxtronikData:
     def empty(
         cls,
         version=LUXTRONIK_VERSION_IGNORE,
-        safe=True
+        safe=SAFE
     ):
         """
-        Initialize an empty LuxtronikData instance
+        Initialize an empty LuxtronikConfigData instance
         (= no fields are added to the data vectors).
 
         Args:
@@ -93,6 +93,9 @@ class LuxtronikData:
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent parameters marked as not secure
                 from being written to.
+
+        Returns:
+            LuxtronikConfigData: Returns the newly created config data instance.
         """
         obj = cls.__new__(cls)
         version, _ = resolve_version_input(version) # no auto-detect possible here
@@ -110,9 +113,12 @@ class LuxtronikData:
 # Config interface
 ###############################################################################
 
-class LuxtronikSocketInterface(LuxtronikBaseInterface):
+class LuxtronikConfigInterface(LuxtronikBaseInterface):
     """
-    Luxtronik read/write interface via socket.
+    Luxtronik read/write interface for configuration fields.
+
+    This class builds on the simple addr/count/data interface and
+    provides indexing and name resolution for easier access.
 
     Note: This class is grouped with other classes in the Luxtronik section.
     Use unique identifiers (e.g., name-mangled attributes such as `self.__version`)
@@ -121,32 +127,27 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
     function to be called.
     """
 
-    def __init_instance(self, host, port, version, parameters, calculations, visibilities):
+    def __init_instance(self, interface, version, parameters, calculations, visibilities):
         """Reusable method to initialize all instance variables."""
         # Use name-mangling for unique field names. See class description.
-        # Acquire a lock object for this host to ensure thread safety
-        self.__lock = get_host_lock(host)
-        self.__host = host
-        self.__port = port
-        self._socket = None
+        self.__interface = interface
         self.__version = version # is never none
         self.__info = LuxtronikInterfaceInfo(
             'CFI',
-            host,
-            port,
+            interface.info.host,
+            interface.info.port,
             version
         )
         self._filtered_parameters = parameters
         self._filtered_calculations = calculations
         self._filtered_visibilities = visibilities
 
-    def __init__(self, host, port=LUXTRONIK_DEFAULT_CFI_PORT, version=LUXTRONIK_VERSION_IGNORE):
+    def __init__(self, interface, version=LUXTRONIK_VERSION_IGNORE):
         """
         Initialize the config interface.
 
         Args:
-            host (str): IP address or name of the host.
-            port (int): Port to use.
+            interface (LuxtronikSocketInterface): The underlying read/write interface.
             version (tuple[int, ...] | str | None): Version to be used for creating fields or data vectors.
                 This ensures that the data vectors only contain valid fields.
                 If None is passed, all available fields are added.
@@ -156,12 +157,11 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         version, do_auto_detect = resolve_version_input(version)
 
         if do_auto_detect:
-            version = LuxtronikSocketInterface.determine_version(host, port)
+            version = LuxtronikConfigInterface.determine_version(interface)
             LOGGER.info(f"Auto-detect version {version}")
 
         self.__init_instance(
-            host,
-            port,
+            interface,
             version,
             LuxtronikDefinitionsList.filtered(PARAMETERS_DEFINITIONS, version),
             LuxtronikDefinitionsList.filtered(CALCULATIONS_DEFINITIONS, version),
@@ -169,17 +169,17 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         )
 
     @classmethod
-    def __temp(cls, host, port):
-        """Construct a temporary interface used to determine the CFI version."""
+    def __temp(cls, interface):
+        """Create a temporary interface that allows probing all version fields."""
         obj = cls.__new__(cls) # This bypasses __init__().
-        obj.__init_instance(host, port, VER_IGNORE, PARAMETERS_DEFINITIONS,
+        obj.__init_instance(interface, VER_IGNORE, PARAMETERS_DEFINITIONS,
             CALCULATIONS_DEFINITIONS, VISIBILITIES_DEFINITIONS)
         return obj
 
     @property
     def lock(self):
-        """Return the lock shared by interfaces communicating with this host."""
-        return self.__lock
+        """Return the lock shared with the underlying Socket interface."""
+        return self.__interface._lock
 
     @property
     def info(self):
@@ -189,25 +189,27 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 # Version methods ##############################################################
 
     @classmethod
-    def determine_version(cls, host, port):
+    def determine_version(cls, interface):
         """
         Determine the version of the Luxtronik controller.
 
-        This is a little bit ugly! The controller version is required
-        to locate the version field. As a workaround, probe each ever-known
-        version field until one yields a valid read and a parsable version.
-        This approach works as long as the version field has not changed.
+        This is a little bit ugly! The controller version is needed to locate
+        the version field. As a workaround, probe each known version field until one
+        returns a valid, parseable version. This works as long as the version field remains unchanged.
+
+        Args:
+            interface (LuxtronikSocketInterface): The underlying read/write interface.
 
         Returns:
-            tuple[int, ...] if a version is parsed, or `VER_IGNORE` if readable
-            calculation data contains no parseable version.
+            tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
+                if no version could be determined.
 
-        Raises:
-            AttributeError: If reading calculations returns None.
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        # Create a temporary interface that allows any field, then read the version.
-        cfi_interface = LuxtronikSocketInterface.__temp(host, port)
-        return cfi_interface.read_version()
+        # Create a temporary interface, that allows any field, to read out the version info
+        cfi = LuxtronikConfigInterface.__temp(interface)
+        return cfi.read_version()
 
     @property
     def version(self):
@@ -220,11 +222,11 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         version fields.
 
         Returns:
-            tuple[int, ...] if a version is parsed, or `VER_IGNORE` if readable
-            calculation data contains no parseable version.
+            tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
+                if no version could be determined.
 
-        Raises:
-            AttributeError: If reading calculations returns None.
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         definitions = CALCULATIONS_DEFINITIONS.get_version_definitions(self.__version)
         calcs = self.read_calculations()
@@ -234,83 +236,17 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
                 parsed = parse_version(field.get_version_str())
                 if parsed is not None:
                     return parsed
-        LOGGER.warning(
-            f"{self.__info.short_desc}: It was not possible to determine the controller version via the CFI."
-        )
+        LOGGER.warning(self.__info.get_debug(
+            "It was not possible to determine the controller version via the CFI."
+        ))
         return VER_IGNORE
 
 # Helper methods ##############################################################
 
-    def create_data(self, safe=True):
-        """See LuxtronikBaseInterface.create_data description"""
-        return LuxtronikData(None, None, None, self.__version, safe)
+    def create_data(self, safe=SAFE):
+        """See LuxtronikBaseInterface.create_data description."""
+        return LuxtronikConfigData(None, None, None, self.__version, safe)
 
-    def _connect(self):
-        """Create a socket connection, logging connection failures."""
-        try:
-            return socket.create_connection((self.__host, self.__port))
-        except socket.gaierror as e:
-            LOGGER.error(
-                f"{self.__info.long_desc}: Failed to connect to Luxtronik heat pump. "
-                f"Address-related error: {e}."
-            )
-            return None
-        except ConnectionRefusedError as e:
-            LOGGER.error(
-                f"{self.__info.long_desc}: Failed to connect to Luxtronik heat pump. "
-                f"Connection refused: {e}."
-            )
-            return None
-        except Exception as e:
-            LOGGER.error(
-                f"{self.__info.long_desc}: Failed to connect to Luxtronik heat pump. "
-                f"Connection error: {e}."
-            )
-            return None
-
-    def _with_lock_and_connect(self, func, *args, **kwargs):
-        """
-        Invoke a read/write function after connecting, while holding the host lock.
-
-        This ensures that only one socket operation is performed at a time,
-        which helps avoid instability in the Luxtronik controller.
-
-        Returns:
-            The wrapped function's result, or None if the connection or socket
-            operation fails.
-        """
-        with self.__lock:
-            sock = self._connect()
-            if sock is None:
-                return None
-
-            try:
-                with sock:
-                    self._socket = sock
-                    LOGGER.info(
-                        f"{self.__info.long_desc}: Connected to CFI of Luxtronik heat pump."
-                    )
-                    return func(*args, **kwargs)
-            except socket.timeout as e:
-                LOGGER.error(
-                    f"{self.__info.long_desc}: Socket operation with Luxtronik heat pump "
-                    f"timed out: {e}."
-                )
-                return None
-            except OSError as e:
-                LOGGER.error(
-                    f"{self.__info.long_desc}: Socket operation with Luxtronik heat pump "
-                    f"failed: {e}."
-                )
-                return None
-            except Exception as e:
-                LOGGER.error(
-                    f"{self.__info.long_desc}: Socket operation with Luxtronik heat pump "
-                    f"failed. Unknown exception: {e}."
-                )
-                return None
-            finally:
-                self._socket = None
 
 # Read methods ################################################################
 
@@ -320,14 +256,23 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
         The data vector collection is returned, including when it was created by this method.
 
         Args:
-            read_data (LuxtronikData | None): Existing data vector collection to update.
+            read_data (LuxtronikConfigData | None): Existing data vector collection to update.
 
         Returns:
-            LuxtronikData: The updated or newly created data vector collection.
+            LuxtronikConfigData: The updated or newly created data vector collection.
+
+        Raises:
+            ValueError: If the read_data argument is provided but is not of type LuxtronikConfigData.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        if not isinstance(read_data, LuxtronikData):
-            read_data = LuxtronikData(None, None, None, self.__version, True)
-        self._with_lock_and_connect(self._read, read_data)
+        if read_data is None:
+            read_data = LuxtronikConfigData(None, None, None, self.__version, True)
+        if not isinstance(read_data, LuxtronikConfigData):
+            raise ValueError(self.__info.get_debug(
+                "`read_data` must be of type `LuxtronikConfigData`."))
+        self.__interface.with_lock_and_connect(self._read, read_data)
         return read_data
 
     def read_parameters(self, parameters=None):
@@ -339,10 +284,19 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
         Returns:
             Parameters: The updated or newly created parameter data vector.
+
+        Raises:
+            ValueError: If the parameters argument is provided but is not of type Parameters.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        if not isinstance(parameters, Parameters):
+        if parameters is None:
             parameters = Parameters(self.__version)
-        self._with_lock_and_connect(self._read_parameters, parameters)
+        if not isinstance(parameters, Parameters):
+            raise ValueError(self.__info.get_debug(
+                "`parameters` must be of type `Parameters`."))
+        self.__interface.with_lock_and_connect(self._read_parameters, parameters)
         return parameters
 
     def read_calculations(self, calculations=None):
@@ -354,10 +308,19 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
         Returns:
             Calculations: The updated or newly created calculation data vector.
+
+        Raises:
+            ValueError: If the calculations argument is provided but is not of type Calculations.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        if not isinstance(calculations, Calculations):
+        if calculations is None:
             calculations = Calculations(self.__version)
-        self._with_lock_and_connect(self._read_calculations, calculations)
+        if not isinstance(calculations, Calculations):
+            raise ValueError(self.__info.get_debug(
+                "`calculations` must be of type `Calculations`."))
+        self.__interface.with_lock_and_connect(self._read_calculations, calculations)
         return calculations
 
     def read_visibilities(self, visibilities=None):
@@ -369,10 +332,19 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
         Returns:
             Visibilities: The updated or newly created visibility data vector.
+
+        Raises:
+            ValueError: If the visibilities argument is provided but is not of type Visibilities.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        if not isinstance(visibilities, Visibilities):
+        if visibilities is None:
             visibilities = Visibilities(self.__version)
-        self._with_lock_and_connect(self._read_visibilities, visibilities)
+        if not isinstance(visibilities, Visibilities):
+            raise ValueError(self.__info.get_debug(
+                "`visibilities` must be of type `Visibilities`."))
+        self.__interface.with_lock_and_connect(self._read_visibilities, visibilities)
         return visibilities
 
 # Write methods ###############################################################
@@ -389,66 +361,79 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
                 raw index, the value must be an integer.
             safe (bool): If True, reject writes to fields not marked writable.
 
-        Returns:
-            bool: True if the parameter was written successfully, False if
-                the write was rejected or failed.
+        Raises:
+            ValueError: If no value is provided in case of a non-field def_field_name_or_idx argument.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        result = self._with_lock_and_connect(self._write_parameter, def_field_name_or_idx, value, safe)
-        return result if result is not None else False
+        if not isinstance(def_field_name_or_idx, Base) and value is None:
+            raise ValueError(self.__info.get_debug(
+                "Value is `None` for a non-field target."))
+        self.__interface.with_lock_and_connect(self._write_parameter, def_field_name_or_idx, value, safe)
 
     def write_parameters(self, parameters):
         """
         Write all pending parameters to the heat pump.
 
         Args:
-            parameters (LuxtronikData): Parameter data vector containing values to write.
+            parameters (LuxtronikConfigData): Parameter data vector containing values to write.
 
-        Returns:
-            bool: True if the write operation was executed, otherwise False.
+        Raises:
+            ValueError: If the parameters argument is provided but is not of type Parameters.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         if not isinstance(parameters, Parameters):
-            LOGGER.error(f"{self.__info.short_desc}: Provided data is not a Parameters instance.")
-            return False
-
-        result = self._with_lock_and_connect(self._write, parameters)
-        return result if result is not None else False
+            raise ValueError(self.__info.get_debug(
+                "`parameters` must be of type `Parameters`."))
+        self.__interface.with_lock_and_connect(self._write, parameters)
 
     def write(self, write_data):
         """
         Write all pending parameters to the heat pump.
 
         Args:
-            write_data (LuxtronikData): Parameter data vector containing values to write.
+            write_data (LuxtronikConfigData): Parameter data vector containing values to write.
 
-        Returns:
-            bool: True if the write operation was executed, otherwise False.
+        Raises:
+            ValueError: If the write_data argument is provided but is not of type LuxtronikConfigData.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        if not isinstance(write_data, LuxtronikData):
-            LOGGER.error(f"{self.__info.short_desc}: Provided data is not a LuxtronikData instance.")
-            return False
-
-        result = self._with_lock_and_connect(self._write, write_data)
-        return result if result is not None else False
+        if not isinstance(write_data, LuxtronikConfigData):
+            raise ValueError(self.__info.get_debug(
+                "`write_data` must be of type `LuxtronikConfigData`."))
+        self.__interface.with_lock_and_connect(self._write, write_data)
 
     def write_and_read(self, write_data, read_data=None):
         """
         Write pending parameters, then read all available data.
 
         Args:
-            write_data (LuxtronikData): Parameter data vector containing values to write.
-            read_data (LuxtronikData | None): Existing data vector collection to update.
+            write_data (LuxtronikConfigData): Parameter data vector containing values to write.
+            read_data (LuxtronikConfigData | None): Existing data vector collection to update.
 
         Returns:
-            LuxtronikData: The updated or newly created data vector collection.
+            LuxtronikConfigData: The updated or newly created data vector collection.
+
+        Raises:
+            ValueError: If the write_data or read_data argument is provided but is not of type LuxtronikConfigData.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        if not isinstance(read_data, LuxtronikData):
-            read_data = LuxtronikData(None, None, None, self.__version, True)
-
-        if not isinstance(write_data, LuxtronikData):
-            LOGGER.error(f"{self.__info.short_desc}: Provided data is not a LuxtronikData instance.")
-            return read_data
-
-        self._with_lock_and_connect(self._write_and_read, write_data, read_data)
+        if read_data is None:
+            read_data = LuxtronikConfigData(None, None, None, self.__version, True)
+        if not isinstance(read_data, LuxtronikConfigData):
+            raise ValueError(self.__info.get_debug(
+                "`read_data` must be of type `LuxtronikConfigData`."))
+        if not isinstance(write_data, LuxtronikConfigData):
+            raise ValueError(self.__info.get_debug(
+                "`write_data` must be of type `LuxtronikConfigData`."))
+        self.__interface.with_lock_and_connect(self._write_and_read, write_data, read_data)
         return read_data
 
 # Private methods ###############################################################
@@ -467,25 +452,22 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
     def _write(self, write_data):
         """Write pending parameter fields."""
-        if isinstance(write_data, LuxtronikData):
+        if isinstance(write_data, LuxtronikConfigData):
             write_data = write_data.parameters
-        if not isinstance(write_data, Parameters):
-            LOGGER.error(f"{self.__info.short_desc}: Only parameters are writable!")
-            return False
         count = 0
-        result = True
-        for definition, field in write_data.items():
-            if definition.version.matches(self.__version) and field.write_pending:
-                valid = self._do_write_field(LUXTRONIK_PARAMETERS_WRITE, \
+        try:
+            for definition, field in write_data.items():
+                if field.write_pending:
+                    if not definition.version.matches(self.__version):
+                        raise ValueError(self.__info.get_debug(
+                            f"Field {definition.name} not supported in this version!"))
+                    self._do_write_field(LUXTRONIK_PARAMETERS_WRITE, \
                         definition.index, field, write_data.safe)
-                if valid:
                     count += 1
-                else:
-                    result = False
-        LOGGER.info(f"{self.__info.short_desc}: Write {count} parameters")
-        # Give the heat pump a short time to handle the value changes/calculations:
-        time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
-        return result
+        finally:
+            # Give the heat pump a short time to handle the value changes/calculations:
+            time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
+        LOGGER.info(self.__info.get_debug(f"Write {count} parameters"))
 
     def _do_write_field(self, cmd, index, field, safe=True):
         """
@@ -493,7 +475,8 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
         This method checks whether the field can be safely written,
         resets its write-pending flag, validates the raw value, and
-        delegates the actual write operation to _do_write_raw().
+        delegates the actual write operation to write_raw()
+        of the underlying interface.
 
         Args:
             cmd (int): Command specifying the type of write operation.
@@ -501,71 +484,31 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             field (Field): Field object containing the raw value and metadata.
             safe (bool): If True, perform safety checks before writing.
 
-        Returns:
-            bool: True if the field passed validation and the controller response
-                matched the requested write, otherwise False.
+        Raises:
+            ValueError: If the data to write is invalid
+              or not safe for writing.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
-        # Reset the write_pending flag
+        # Reset the write_pending flag, so that a failed write operation
+        # is not repeated at the next write
         field.write_pending = False
         value = field.raw
-        if not field.check_for_write(safe):
-            LOGGER.warning(
-                f"{self.__info.short_desc}: Write: Parameter id '{index}' "
-                f"or value '{value}' invalid!"
-            )
-            return False
-        return self._do_write_raw(cmd, index, value)
 
-    def _do_write_raw(self, cmd, index, value):
-        """
-        Write a single raw value to the Luxtronik controller.
+        if not field.is_raw_valid():
+            raise ValueError(self.__info.get_debug(
+                f"Value {value} of '{field.name}' is invalid!"))
 
-        Args:
-            cmd (int): Command specifying the type of data to write.
-                Currently only LUXTRONIK_PARAMETERS_WRITE is supported.
-            index (int): Index of the field to write.
-            value (int): Value to write.
+        if safe and not field.writeable:
+            raise ValueError(self.__info.get_debug(
+                f"'{field.name}' not safe for writing!"))
 
-        Returns:
-            bool: True if the controller response matched the requested command
-                and index, otherwise False.
-        """
-        if not isinstance(cmd, int):
-            LOGGER.error(
-                f"{self.__info.short_desc}: Write: Command '{cmd}' invalid! Must be an integer."
-            )
-            return False
-        if not isinstance(index, int):
-            LOGGER.error(
-                f"{self.__info.short_desc}: Write: Index '{index}' invalid! Must be an integer."
-            )
-            return False
-        if not isinstance(value, int):
-            LOGGER.error(
-                f"{self.__info.short_desc}: Write: Value '{value}' invalid! Must be an integer."
-            )
-            return False
-        LOGGER.debug(f"{self.__info.short_desc}: Write: Index '{index}' set to '{value}'")
-        self._send_ints(cmd, index, value)
-        command = self._read_int()
-        LOGGER.debug(f"{self.__info.short_desc}: Write: Command {command}")
-        idx = self._read_int()
-        LOGGER.debug(f"{self.__info.short_desc}: Write: Index {idx}")
-        return (command == cmd) and (index == idx)
+        self.__interface.write_raw(cmd, index, value)
 
-    def _read_vector(self, vector, cmd, name, read_func, has_status=False):
-        data = []
-        self._send_ints(cmd, 0)
-        cmd = self._read_int()
-        LOGGER.debug(f"{self.__info.short_desc}: Command {cmd}")
-        if has_status:
-            stat = self._read_int()
-            LOGGER.debug(f"{self.__info.short_desc}: Stat {stat}")
-        length = self._read_int()
-        LOGGER.debug(f"{self.__info.short_desc}: Length {length}")
-        for _ in range(length):
-            data.append(read_func())
-        LOGGER.info(f"{self.__info.short_desc}: Read {length} {name}")
+    def _read_vector(self, vector, cmd, name):
+        data = self.__interface.read_raw(cmd, 0)
+        LOGGER.info(self.__info.get_debug(f"Read {len(data)} {name}"))
         self._parse(vector, data)
         return vector
 
@@ -575,7 +518,6 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             parameters,
             LUXTRONIK_PARAMETERS_READ,
             "parameters",
-            self._read_int,
         )
 
     def _read_calculations(self, calculations):
@@ -584,8 +526,6 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             calculations,
             LUXTRONIK_CALCULATIONS_READ,
             "calculations",
-            self._read_int,
-            has_status=True,
         )
 
     def _read_visibilities(self, visibilities):
@@ -594,7 +534,6 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
             visibilities,
             LUXTRONIK_VISIBILITIES_READ,
             "visibilities",
-            self._read_char,
         )
 
     def _write_parameter(self, def_field_name_or_idx, value=None, safe=True):
@@ -610,8 +549,11 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
                 for a known field, it overrides the field's current value.
             safe (bool): If True, prevents writing if the field's `writeable` flag is not set.
 
-        Returns:
-            bool: True if the write operation was executed, otherwise False.
+        Raises:
+            ValueError: If the field to write can not be resolved or the field is not safe for writing.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
         """
         definition, field = get_check_and_create_def_field_pair(
             def_field_name_or_idx,
@@ -621,63 +563,31 @@ class LuxtronikSocketInterface(LuxtronikBaseInterface):
 
         if definition is None or field is None:
             name_or_idx = resolve_name_or_idx_input(def_field_name_or_idx)
-            if isinstance(name_or_idx, int) and not safe:
-                index = name_or_idx
-                return self._do_write_raw(LUXTRONIK_PARAMETERS_WRITE, index, value)
-            else:
-                LOGGER.warning(
-                    f"{self.__info.short_desc}: Write: Target '{def_field_name_or_idx}' invalid!"
-                )
-                return False
+
+            if not isinstance(name_or_idx, int):
+                raise ValueError(self.__info.get_debug(
+                    f"Target '{def_field_name_or_idx}' invalid!"))
+
+            if safe:
+                raise ValueError(self.__info.get_debug(
+                    "Unknown targets can not be written when using safe=True"))
+
+            index = name_or_idx
+            try:
+                self.__interface.write_raw(LUXTRONIK_PARAMETERS_WRITE, index, value)
+            finally:
+                # Give the heat pump a short time to handle the value changes/calculations:
+                time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
+            return
 
         if value is not None:
             field.value = value
 
-        result = self._do_write_field(LUXTRONIK_PARAMETERS_WRITE, definition.index, field, safe)
-
-        # Give the heat pump a short time to handle the value changes/calculations:
-        time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
-
-        return result
-
-    def _send_ints(self, *ints):
-        "Low-level helper to send a tuple of ints"
-        data = struct.pack(">" + "i" * len(ints), *ints)
-        LOGGER.debug(f"{self.__info.short_desc}: sending {data}")
-        self._socket.sendall(data)
-
-    def _read_bytes(self, count):
-        "Low-level helper to receive a precise number of bytes"
-        total_reading = b""
-
-        while len(total_reading) is not count:
-            missing = count - len(total_reading)
-
-            reading = self._socket.recv( missing )
-
-            if len(reading) == 0:
-                LOGGER.error(f"{self.__info.short_desc}: Connection died.")
-                raise ConnectionError(f"{self.__info.short_desc}: Connection died.")
-
-            total_reading += reading
-
-            if len(reading) is not missing:
-                LOGGER.debug(
-                    f"{self.__info.short_desc}: received {len(reading)} bytes "
-                    f"out of {missing} bytes. Will read again."
-                )
-
-        return total_reading
-
-    def _read_int(self):
-        "Low-level helper to receive an int"
-        reading = self._read_bytes(LUXTRONIK_SOCKET_READ_SIZE_INTEGER)
-        return struct.unpack(">i", reading)[0]
-
-    def _read_char(self):
-        "Low-level helper to receive a signed int"
-        reading = self._read_bytes(LUXTRONIK_SOCKET_READ_SIZE_CHAR)
-        return struct.unpack(">b", reading)[0]
+        try:
+            self._do_write_field(LUXTRONIK_PARAMETERS_WRITE, definition.index, field, safe)
+        finally:
+            # Give the heat pump a short time to handle the value changes/calculations:
+            time.sleep(WAIT_TIME_AFTER_PARAMETER_WRITE)
 
     def _parse(self, data_vector, raw_data):
         """

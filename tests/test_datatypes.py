@@ -1,4 +1,4 @@
-"""Test suite for datatypes module"""
+"""Test suite for datatypes module."""
 
 # pylint: disable=too-few-public-methods,invalid-name,too-many-lines
 
@@ -75,10 +75,10 @@ def check_round_trip(datatype, val):
 
 
 class TestBase:
-    """Test suite for Base data type"""
+    """Test suite for Base data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Base("base")
         assert a.name == "base"
@@ -94,19 +94,19 @@ class TestBase:
         assert c.writeable is True
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Base.from_heatpump(23) == 23
         assert Base.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Base.to_heatpump(42) == 42
         assert Base.to_heatpump(None) is None
 
     def test_name(self):
-        """Test cases for name property"""
+        """Test cases for name property."""
         base = Base(["foo", "bar"])
 
         assert base.name == "foo"
@@ -125,7 +125,7 @@ class TestBase:
         assert base._names == expected
 
     def test_empty_name(self):
-        """Test cases for name property"""
+        """Test cases for name property."""
         with pytest.raises(ValueError):
             Base("")
         with pytest.raises(ValueError):
@@ -134,35 +134,35 @@ class TestBase:
             Base(None)
 
     def test_value_property(self):
-        """Test case for value property"""
+        """Test case for value property."""
 
         a = Base("base")
         a._raw = 19
         assert a.value == 19
 
     def test_value_setter(self):
-        """Test case for the value setter"""
+        """Test case for the value setter."""
 
         a = Base("base")
         a.value = 33
         assert a._raw == 33
 
     def test_raw_property(self):
-        """Test case for raw property"""
+        """Test case for raw property."""
 
         a = Base("base")
         a._raw = 45
         assert a.raw == 45
 
     def test_raw_setter(self):
-        """Test case for the raw setter"""
+        """Test case for the raw setter."""
 
         a = Base("base")
         a.raw = 6699
         assert a._raw == 6699
 
     def test_repr(self):
-        """Test cases for __repr__ function"""
+        """Test cases for __repr__ function."""
 
         a = Base("base")
         a.value = 123
@@ -171,7 +171,7 @@ class TestBase:
         assert a.__repr__() == "Base (name: base, writeable: False, value: 123, raw: 123, write_pending: False, class: None, unit: None)"
 
     def test_str(self):
-        """Test cases for __str__ function"""
+        """Test cases for __str__ function."""
 
         a = Base("base")
         a.value = 99
@@ -182,7 +182,7 @@ class TestBase:
         assert b.__str__() == "None"
 
     def test_eq(self):
-        """Test cases for __eq__ function"""
+        """Test cases for __eq__ function."""
 
         a = Base("base")
         b = Base("base")
@@ -195,7 +195,7 @@ class TestBase:
         assert a != "b"
 
     def test_lt(self):
-        """Test cases for __lt__ function"""
+        """Test cases for __lt__ function."""
 
         a = Base("base")
         a.value = 1
@@ -323,10 +323,10 @@ class TestMeasurementType:
 
 
 class TestSelectionBase:
-    """Test suite for SelectionBase data type"""
+    """Test suite for SelectionBase data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = SelectionBase("selection_base")
         assert a.name == "selection_base"
@@ -335,14 +335,14 @@ class TestSelectionBase:
         assert a.unit is None
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = SelectionBase("selection")
         assert len(a.options()) == 0
         assert a.options() == list(a.codes.values())
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = SelectionBase("selection")
         assert a.from_heatpump(0) == 'Unknown_0'
@@ -350,7 +350,7 @@ class TestSelectionBase:
         assert a.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = SelectionBase("selection")
         assert a.to_heatpump(None) is None
@@ -368,7 +368,7 @@ class TestSelectionBase:
 
 
 class SelectionBaseChild(SelectionBase):
-    """Child class of SelectionBase containing codes to test it in the context of TestSelectionBaseChild"""
+    """Child class of SelectionBase containing codes to test it in the context of TestSelectionBaseChild."""
 
     codes = {
         0: "a",
@@ -378,10 +378,10 @@ class SelectionBaseChild(SelectionBase):
 
 
 class TestSelectionBaseChild:
-    """Test suite for SelectionBase data type"""
+    """Test suite for SelectionBase data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = SelectionBaseChild("selection_base_child")
         assert a.name == "selection_base_child"
@@ -390,14 +390,14 @@ class TestSelectionBaseChild:
         assert a.unit is None
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = SelectionBaseChild("selection_base_child")
         assert len(a.options()) == 3
         assert a.options() == list(a.codes.values())
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = SelectionBaseChild("selection_base_child")
         assert a.from_heatpump(0) == "a"
@@ -407,7 +407,7 @@ class TestSelectionBaseChild:
         assert a.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = SelectionBaseChild("selection_base_child")
         assert a.to_heatpump(" a") == 0
@@ -420,10 +420,10 @@ class TestSelectionBaseChild:
 
 
 class TestBitMaskBase:
-    """Test suite for BitMaskBase data type"""
+    """Test suite for BitMaskBase data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = BitMaskBase("bitmask_base")
         assert a.name == "bitmask_base"
@@ -432,14 +432,14 @@ class TestBitMaskBase:
         assert a.unit is None
 
     def test_bits(self):
-        """Test cases for bits property"""
+        """Test cases for bits property."""
 
         a = BitMaskBase("bitmask_base")
         assert len(a.bits()) == 0
         assert a.bits() == list(a.bit_values.values())
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = BitMaskBase("bitmask_base")
         assert a.from_heatpump(0) == a.value_zero
@@ -448,7 +448,7 @@ class TestBitMaskBase:
         assert a.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = BitMaskBase("bitmask_base")
         assert a.to_heatpump(None) is None
@@ -462,7 +462,7 @@ class TestBitMaskBase:
 
 
 class BitMaskBaseChild(BitMaskBase):
-    """Child class of BitMaskBase containing codes to test it in the context of TestBitMaskBaseChild"""
+    """Child class of BitMaskBase containing codes to test it in the context of TestBitMaskBaseChild."""
 
     bit_values = {
         0: "a",
@@ -475,10 +475,10 @@ class BitMaskBaseChild(BitMaskBase):
 
 
 class TestBitMaskBaseChild:
-    """Test suite for BitMaskBase data type"""
+    """Test suite for BitMaskBase data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = BitMaskBaseChild("bitmask_base_child")
         assert a.name == "bitmask_base_child"
@@ -486,14 +486,14 @@ class TestBitMaskBaseChild:
         assert len(a.bit_values) == 3
 
     def test_bits(self):
-        """Test cases for bits property"""
+        """Test cases for bits property."""
 
         a = BitMaskBaseChild("bitmask_base_child")
         assert len(a.bits()) == 3
         assert a.bits() == list(a.bit_values.values())
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = BitMaskBaseChild("bitmask_base_child")
         assert a.from_heatpump(0) == "empty"
@@ -505,7 +505,7 @@ class TestBitMaskBaseChild:
         assert a.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = BitMaskBaseChild("bitmask_base_child")
         assert a.to_heatpump("empty") == 0
@@ -519,22 +519,22 @@ class TestBitMaskBaseChild:
 
 
 class ScalingBaseTest(ScalingBase):
-    """Class to test ScalingBase. Required because of __init_subclass__"""
+    """Class to test ScalingBase. Required because of __init_subclass__."""
     pass
 
 
 class TestScalingBase:
-    """Test suite for ScalingBase data type"""
+    """Test suite for ScalingBase data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = ScalingBaseTest("scaling_base")
         assert a.name == "scaling_base"
         assert a.scaling_factor == 1
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = ScalingBaseTest("scaling_base")
         assert a.from_heatpump(1) == 1
@@ -542,7 +542,7 @@ class TestScalingBase:
         assert a.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = ScalingBaseTest("scaling_base")
         assert a.to_heatpump(1) == 1
@@ -552,23 +552,23 @@ class TestScalingBase:
 
 
 class ScalingBaseChild(ScalingBase):
-    """Child class of ScalingBase containing a scaling_factor to test it in the context of TestScalingBaseChild"""
+    """Child class of ScalingBase containing a scaling_factor to test it in the context of TestScalingBaseChild."""
 
     scaling_factor = 13
 
 
 class TestScalingBaseChild:
-    """Test suite for ScalingBase data type"""
+    """Test suite for ScalingBase data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = ScalingBaseChild("scaling_base_child")
         assert a.name == "scaling_base_child"
         assert a.scaling_factor == 13
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = ScalingBaseChild("scaling_base_child")
         assert a.from_heatpump(0) == 0
@@ -578,7 +578,7 @@ class TestScalingBaseChild:
         assert a.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = ScalingBaseChild("scaling_base_child")
         assert a.to_heatpump(0) == 0
@@ -589,16 +589,16 @@ class TestScalingBaseChild:
 
 
 class ScalingBaseInt4Child(ScalingBase):
-    """Child class of ScalingBase containing a scaling_factor to test it in the context of TestScalingBaseChild"""
+    """Child class of ScalingBase containing a scaling_factor to test it in the context of TestScalingBaseChild."""
 
     data_width = 4 # bits
 
 
 class TestScalingBaseInt4Child:
-    """Test suite for 16-bit ScalingBase data type"""
+    """Test suite for 16-bit ScalingBase data type."""
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = ScalingBaseInt4Child("scaling_base_int4_child")
         assert a.from_heatpump(None) is None
@@ -610,7 +610,7 @@ class TestScalingBaseInt4Child:
         assert a.from_heatpump(17) == 1
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = ScalingBaseInt4Child("scaling_base_int4_child")
         assert a.to_heatpump(None) is None
@@ -621,10 +621,10 @@ class TestScalingBaseInt4Child:
 
 
 class TestCelsius:
-    """Test suite for Celsius data type"""
+    """Test suite for Celsius data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Celsius("celsius")
         assert a.name == "celsius"
@@ -633,7 +633,7 @@ class TestCelsius:
         assert a.unit == "°C"
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Celsius.from_heatpump(None) is None
 
@@ -644,7 +644,7 @@ class TestCelsius:
         assert Celsius.from_heatpump(-11) == -1.1
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Celsius.to_heatpump(1) == 10
         assert Celsius.to_heatpump(1.1) == 11
@@ -656,10 +656,10 @@ class TestCelsius:
 
 
 class TestBool:
-    """Test suite for Bool data type"""
+    """Test suite for Bool data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Bool("bool")
         assert a.name == "bool"
@@ -668,14 +668,14 @@ class TestBool:
         assert a.unit is None
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Bool.from_heatpump(0) is False
         assert Bool.from_heatpump(1) is True
         assert Bool.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         class BoolExcept:
             def __bool__(self):
@@ -690,10 +690,10 @@ class TestBool:
 
 
 class TestFrequency:
-    """Test suite for Frequency data type"""
+    """Test suite for Frequency data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Frequency("frequency")
         assert a.name == "frequency"
@@ -703,10 +703,10 @@ class TestFrequency:
 
 
 class TestSeconds:
-    """Test suite for Seconds data type"""
+    """Test suite for Seconds data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Seconds("seconds")
         assert a.name == "seconds"
@@ -716,10 +716,10 @@ class TestSeconds:
 
 
 class TestIPv4Address:
-    """Test suite for IPv4Address data type"""
+    """Test suite for IPv4Address data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = IPv4Address("ipv4_address")
         assert a.name == "ipv4_address"
@@ -728,7 +728,7 @@ class TestIPv4Address:
         assert a.unit is None
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert IPv4Address.from_heatpump(0) == "0.0.0.0"
         assert IPv4Address.from_heatpump(16909060) == "1.2.3.4"
@@ -738,7 +738,7 @@ class TestIPv4Address:
         assert IPv4Address.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert IPv4Address.to_heatpump("0.0.0.0") == 0
         assert IPv4Address.to_heatpump("1.2.3.4") == 16909060
@@ -752,10 +752,10 @@ class TestIPv4Address:
 
 
 class TestTimestamp:
-    """Test suite for Timestamp data type"""
+    """Test suite for Timestamp data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Timestamp("timestamp")
         assert a.name == "timestamp"
@@ -764,7 +764,7 @@ class TestTimestamp:
         assert a.unit is None
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = Timestamp("timestamp")
         assert a.from_heatpump(None) is None
@@ -779,7 +779,7 @@ class TestTimestamp:
         assert a.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = Timestamp("timestamp")
         assert a.to_heatpump(None) is None
@@ -795,10 +795,10 @@ class TestTimestamp:
 
 
 class TestErrorcode:
-    """Test suite for Errorcode data type"""
+    """Test suite for Errorcode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Errorcode("errorcode")
         assert a.name == "errorcode"
@@ -807,10 +807,10 @@ class TestErrorcode:
 
 
 class TestKelvin:
-    """Test suite for Kelvin data type"""
+    """Test suite for Kelvin data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Kelvin("kelvin")
         assert a.name == "kelvin"
@@ -818,7 +818,7 @@ class TestKelvin:
         assert a.datatype_unit == "K"
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Kelvin.from_heatpump(None) is None
 
@@ -826,7 +826,7 @@ class TestKelvin:
         assert Kelvin.from_heatpump(11) == 1.1
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Kelvin.to_heatpump(1) == 10
         assert Kelvin.to_heatpump(1.1) == 11
@@ -836,10 +836,10 @@ class TestKelvin:
 
 
 class TestPressure:
-    """Test suite for Pressure data type"""
+    """Test suite for Pressure data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Pressure("pressure")
         assert a.name == "pressure"
@@ -847,7 +847,7 @@ class TestPressure:
         assert a.datatype_unit == "bar"
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Pressure.from_heatpump(None) is None
 
@@ -855,7 +855,7 @@ class TestPressure:
         assert Pressure.from_heatpump(101) == 1.01
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Pressure.to_heatpump(1) == 100
         assert Pressure.to_heatpump(1.01) == 101
@@ -865,10 +865,10 @@ class TestPressure:
 
 
 class TestPercent:
-    """Test suite for Percent data type"""
+    """Test suite for Percent data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Percent("percent")
         assert a.name == "percent"
@@ -876,7 +876,7 @@ class TestPercent:
         assert a.datatype_unit == "%"
 
     def test_percent_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Percent.from_heatpump(None) is None
 
@@ -884,7 +884,7 @@ class TestPercent:
         assert Percent.from_heatpump(11) == 1.1
 
     def test_percent_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Percent.to_heatpump(1) == 10
         assert Percent.to_heatpump(1.1) == 11
@@ -895,10 +895,10 @@ class TestPercent:
 
 
 class TestPercent2:
-    """Test suite for Percent2 data type"""
+    """Test suite for Percent2 data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Percent2("percent2")
         assert a.name == "percent2"
@@ -906,13 +906,13 @@ class TestPercent2:
         assert a.datatype_unit == "%"
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Percent2.from_heatpump(10) == 10
         assert Percent2.from_heatpump(11) == 11
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Percent2.to_heatpump(10) == 10
         assert Percent2.to_heatpump(11) == 11
@@ -923,10 +923,10 @@ class TestPercent2:
 
 
 class TestSpeed:
-    """Test suite for Speed data type"""
+    """Test suite for Speed data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Speed("speed")
         assert a.name == "speed"
@@ -935,10 +935,10 @@ class TestSpeed:
 
 
 class TestPower:
-    """Test suite for Power data type"""
+    """Test suite for Power data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Power("power")
         assert a.name == "power"
@@ -946,10 +946,10 @@ class TestPower:
         assert a.datatype_unit == "W"
 
 class TestPowerKW:
-    """Test suite for PowerKW data type"""
+    """Test suite for PowerKW data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = PowerKW("power_kW")
         assert a.name == "power_kW"
@@ -957,7 +957,7 @@ class TestPowerKW:
         assert a.datatype_unit == "kW"
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         a = PowerKW("power_kW")
         assert a.from_heatpump(15) == 1.5
@@ -965,7 +965,7 @@ class TestPowerKW:
         assert a.from_heatpump(None) is None
 
     def test_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         a = PowerKW("power_kW")
         assert a.to_heatpump(1.5) == 15
@@ -977,10 +977,10 @@ class TestPowerKW:
 
 
 class TestEnergy:
-    """Test suite for Energy data type"""
+    """Test suite for Energy data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Energy("energy")
         assert a.name == "energy"
@@ -988,7 +988,7 @@ class TestEnergy:
         assert a.datatype_unit == "kWh"
 
     def test_energy_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Energy.from_heatpump(None) is None
 
@@ -996,7 +996,7 @@ class TestEnergy:
         assert Energy.from_heatpump(11) == 1.1
 
     def test_energy_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Energy.to_heatpump(1) == 10
         assert Energy.to_heatpump(1.1) == 11
@@ -1007,10 +1007,10 @@ class TestEnergy:
 
 
 class TestEnergy2:
-    """Test suite for Energy data type"""
+    """Test suite for Energy data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Energy2("energy")
         assert a.name == "energy"
@@ -1018,7 +1018,7 @@ class TestEnergy2:
         assert a.datatype_unit == "kWh"
 
     def test_energy_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Energy2.from_heatpump(None) is None
 
@@ -1026,7 +1026,7 @@ class TestEnergy2:
         assert Energy2.from_heatpump(11) == 0.11
 
     def test_energy_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Energy2.to_heatpump(1) == 100
         assert Energy2.to_heatpump(1.1) == 110
@@ -1037,10 +1037,10 @@ class TestEnergy2:
 
 
 class TestVoltage:
-    """Test suite for Voltage data type"""
+    """Test suite for Voltage data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Voltage("voltage")
         assert a.name == "voltage"
@@ -1048,7 +1048,7 @@ class TestVoltage:
         assert a.datatype_unit == "V"
 
     def test_voltage_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Voltage.from_heatpump(None) is None
 
@@ -1056,7 +1056,7 @@ class TestVoltage:
         assert Voltage.from_heatpump(11) == 1.1
 
     def test_voltage_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Voltage.to_heatpump(1) == 10
         assert Voltage.to_heatpump(1.1) == 11
@@ -1067,10 +1067,10 @@ class TestVoltage:
 
 
 class TestVoltage2:
-    """Test suite for Voltage2 data type"""
+    """Test suite for Voltage2 data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Voltage2("voltage")
         assert a.name == "voltage"
@@ -1078,7 +1078,7 @@ class TestVoltage2:
         assert a.datatype_unit == "V"
 
     def test_voltage_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Voltage2.from_heatpump(None) is None
 
@@ -1086,7 +1086,7 @@ class TestVoltage2:
         assert Voltage2.from_heatpump(11) == 0.11
 
     def test_voltage_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Voltage2.to_heatpump(1) == 100
         assert Voltage2.to_heatpump(1.1) == 110
@@ -1097,10 +1097,10 @@ class TestVoltage2:
 
 
 class TestHours:
-    """Test suite for Hours data type"""
+    """Test suite for Hours data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Hours("hours")
         assert a.name == "hours"
@@ -1108,7 +1108,7 @@ class TestHours:
         assert a.datatype_unit == "h"
 
     def test_hours_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Hours.from_heatpump(None) is None
 
@@ -1116,7 +1116,7 @@ class TestHours:
         assert Hours.from_heatpump(11) == 1.1
 
     def test_hours_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Hours.to_heatpump(1) == 10
         assert Hours.to_heatpump(1.1) == 11
@@ -1127,10 +1127,10 @@ class TestHours:
 
 
 class TestHoursUInt32:
-    """Test suite for HoursUInt32 data type"""
+    """Test suite for HoursUInt32 data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = HoursUInt32("hours")
         assert a.name == "hours"
@@ -1138,7 +1138,7 @@ class TestHoursUInt32:
         assert a.datatype_unit == "h"
 
     def test_hours_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert HoursUInt32.from_heatpump(None) is None
 
@@ -1148,7 +1148,7 @@ class TestHoursUInt32:
         assert HoursUInt32.from_heatpump(0x80000000) == 0x80000000
 
     def test_hours_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert HoursUInt32.to_heatpump(1234) == 1234
 
@@ -1158,10 +1158,10 @@ class TestHoursUInt32:
 
 
 class TestHours2:
-    """Test suite for Hours2 data type"""
+    """Test suite for Hours2 data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Hours2("hours2")
         assert a.name == "hours2"
@@ -1169,7 +1169,7 @@ class TestHours2:
         assert a.datatype_unit == "h"
 
     def test_hours2_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Hours2.from_heatpump(None) is None
 
@@ -1177,7 +1177,7 @@ class TestHours2:
         assert Hours2.from_heatpump(8) == 5
 
     def test_hours2_to_heatpump(self):
-        """Test cases for to_heatpump function"""
+        """Test cases for to_heatpump function."""
 
         assert Hours2.to_heatpump(2) == 2
         assert Hours2.to_heatpump(5) == 8
@@ -1188,10 +1188,10 @@ class TestHours2:
 
 
 class TestMinutes:
-    """Test suite for Minutes data type"""
+    """Test suite for Minutes data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Minutes("minutes")
         assert a.name == "minutes"
@@ -1200,10 +1200,10 @@ class TestMinutes:
 
 
 class TestFlow:
-    """Test suite for Flow data type"""
+    """Test suite for Flow data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Flow("flow")
         assert a.name == "flow"
@@ -1212,10 +1212,10 @@ class TestFlow:
 
 
 class TestLevel:
-    """Test suite for Level data type"""
+    """Test suite for Level data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Level("level")
         assert a.name == "level"
@@ -1224,10 +1224,10 @@ class TestLevel:
 
 
 class TestCount:
-    """Test suite for Count data type"""
+    """Test suite for Count data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Count("count")
         assert a.name == "count"
@@ -1236,10 +1236,10 @@ class TestCount:
 
 
 class TestVersion:
-    """Test suite for Version data type"""
+    """Test suite for Version data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Version("ver")
         assert a.name == "ver"
@@ -1259,10 +1259,10 @@ class TestVersion:
 
 
 class TestCharacter:
-    """Test suite for Character data type"""
+    """Test suite for Character data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Character("my_name")
         assert a.name == "my_name"
@@ -1270,7 +1270,7 @@ class TestCharacter:
         assert a.datatype_unit is None
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert Character.from_heatpump(0) == ""
         assert Character.from_heatpump(51) == "3"
@@ -1282,10 +1282,10 @@ class TestCharacter:
 
 
 class TestMajorMinorVersion:
-    """Test suite for MajorMinorVersion data type"""
+    """Test suite for MajorMinorVersion data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = MajorMinorVersion("numeric_version")
         assert a.name == "numeric_version"
@@ -1293,7 +1293,7 @@ class TestMajorMinorVersion:
         assert a.datatype_unit is None
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         # Reported value from https://github.com/Bouni/python-luxtronik/issues/99
         assert MajorMinorVersion.from_heatpump(112) == "1.12"
@@ -1313,10 +1313,10 @@ class TestMajorMinorVersion:
         assert a.get_version_str() == '1.12'
 
 class TestFullVersion:
-    """Test suite for FullVersion data type"""
+    """Test suite for FullVersion data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = FullVersion("full_version")
         assert a.name == "full_version"
@@ -1324,7 +1324,7 @@ class TestFullVersion:
         assert a.datatype_unit is None
 
     def test_from_heatpump(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert FullVersion.from_heatpump(None) is None
         assert FullVersion.from_heatpump(112) is None
@@ -1338,10 +1338,10 @@ class TestFullVersion:
         assert a.get_version_str() == '0.12.3'
 
 class TestIcon:
-    """Test suite for Icon data type"""
+    """Test suite for Icon data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Icon("icon")
         assert a.name == "icon"
@@ -1350,10 +1350,10 @@ class TestIcon:
 
 
 class TestHeatingMode:
-    """Test suite for HeatingMode data type"""
+    """Test suite for HeatingMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = HeatingMode("heating_mode")
         assert a.name == "heating_mode"
@@ -1362,7 +1362,7 @@ class TestHeatingMode:
         assert len(a.codes) == 5
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = HeatingMode("heating_mode")
         assert len(a.options()) == 5
@@ -1370,10 +1370,10 @@ class TestHeatingMode:
 
 
 class TestCoolingMode:
-    """Test suite for CoolingMode data type"""
+    """Test suite for CoolingMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = CoolingMode("cooling_mode")
         assert a.name == "cooling_mode"
@@ -1382,17 +1382,17 @@ class TestCoolingMode:
         assert len(a.codes) == 2
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = CoolingMode("cooling_mode")
         assert len(a.options()) == 2
 
 
 class TestHotWaterMode:
-    """Test suite for HotWaterMode data type"""
+    """Test suite for HotWaterMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = HotWaterMode("hot_water_mode")
         assert a.name == "hot_water_mode"
@@ -1401,7 +1401,7 @@ class TestHotWaterMode:
         assert len(a.codes) == 5
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = HotWaterMode("hot_water_mode")
         assert len(a.options()) == 5
@@ -1409,10 +1409,10 @@ class TestHotWaterMode:
 
 
 class TestPoolMode:
-    """Test suite for PoolMode data type"""
+    """Test suite for PoolMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = PoolMode("pool_mode")
         assert a.name == "pool_mode"
@@ -1421,7 +1421,7 @@ class TestPoolMode:
         assert len(a.codes) == 4
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = PoolMode("pool_mode")
         assert len(a.options()) == 4
@@ -1429,10 +1429,10 @@ class TestPoolMode:
 
 
 class TestMixedCircuitMode:
-    """Test suite for MixedCircuitMode data type"""
+    """Test suite for MixedCircuitMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = MixedCircuitMode("mixed_circuit_mode")
         assert a.name == "mixed_circuit_mode"
@@ -1441,7 +1441,7 @@ class TestMixedCircuitMode:
         assert len(a.codes) == 4
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = MixedCircuitMode("mixed_circuit_mode")
         assert len(a.options()) == 4
@@ -1449,10 +1449,10 @@ class TestMixedCircuitMode:
 
 
 class TestSolarMode:
-    """Test suite for SolarMode data type"""
+    """Test suite for SolarMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = SolarMode("solar_mode")
         assert a.name == "solar_mode"
@@ -1461,7 +1461,7 @@ class TestSolarMode:
         assert len(a.codes) == 5
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = SolarMode("solar_mode")
         assert len(a.options()) == 5
@@ -1469,10 +1469,10 @@ class TestSolarMode:
 
 
 class TestVentilationMode:
-    """Test suite for VentilationMode data type"""
+    """Test suite for VentilationMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = VentilationMode("ventilation_mode")
         assert a.name == "ventilation_mode"
@@ -1481,7 +1481,7 @@ class TestVentilationMode:
         assert len(a.codes) == 4
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = VentilationMode("ventilation_mode")
         assert len(a.options()) == 4
@@ -1489,10 +1489,10 @@ class TestVentilationMode:
 
 
 class TestHeatpumpCode:
-    """Test suite for HeatpumpCode data type"""
+    """Test suite for HeatpumpCode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = HeatpumpCode("heatpump_code")
         assert a.name == "heatpump_code"
@@ -1501,7 +1501,7 @@ class TestHeatpumpCode:
         assert len(a.codes) == 89
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = HeatpumpCode("heatpump_code")
         assert len(a.options()) == 89
@@ -1509,10 +1509,10 @@ class TestHeatpumpCode:
 
 
 class TestBivalenceLevel:
-    """Test suite for BivalenceLevel data type"""
+    """Test suite for BivalenceLevel data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = BivalenceLevel("bivalence_level")
         assert a.name == "bivalence_level"
@@ -1521,7 +1521,7 @@ class TestBivalenceLevel:
         assert len(a.codes) == 3
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = BivalenceLevel("bivalence_level")
         assert len(a.options()) == 3
@@ -1529,10 +1529,10 @@ class TestBivalenceLevel:
 
 
 class TestOperationMode:
-    """Test suite for OperationMode data type"""
+    """Test suite for OperationMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = OperationMode("operation_mode")
         assert a.name == "operation_mode"
@@ -1541,7 +1541,7 @@ class TestOperationMode:
         assert len(a.codes) == 8
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = OperationMode("operation_mode")
         assert len(a.options()) == 8
@@ -1549,10 +1549,10 @@ class TestOperationMode:
 
 
 class TestSwitchoffFile:
-    """Test suite for SwitchoffFile data type"""
+    """Test suite for SwitchoffFile data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = SwitchoffFile("switchoff_file")
         assert a.name == "switchoff_file"
@@ -1561,7 +1561,7 @@ class TestSwitchoffFile:
         assert len(a.codes) == 25
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = SwitchoffFile("switchoff_file")
         assert len(a.options()) == 25
@@ -1569,10 +1569,10 @@ class TestSwitchoffFile:
 
 
 class TestMainMenuStatusLine1:
-    """Test suite for MainMenuStatusLine1 data type"""
+    """Test suite for MainMenuStatusLine1 data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = MainMenuStatusLine1("main_menu_status_line1")
         assert a.name == "main_menu_status_line1"
@@ -1581,7 +1581,7 @@ class TestMainMenuStatusLine1:
         assert len(a.codes) == 8
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = MainMenuStatusLine1("main_menu_status_line1")
         assert len(a.options()) == 8
@@ -1589,10 +1589,10 @@ class TestMainMenuStatusLine1:
 
 
 class TestMainMenuStatusLine2:
-    """Test suite for MainMenuStatusLine2 data type"""
+    """Test suite for MainMenuStatusLine2 data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = MainMenuStatusLine2("main_menu_status_line2")
         assert a.name == "main_menu_status_line2"
@@ -1601,7 +1601,7 @@ class TestMainMenuStatusLine2:
         assert len(a.codes) == 2
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = MainMenuStatusLine2("main_menu_status_line2")
         assert len(a.options()) == 2
@@ -1609,10 +1609,10 @@ class TestMainMenuStatusLine2:
 
 
 class TestSecOperationMode:
-    """Test suite for SecOperationMode data type"""
+    """Test suite for SecOperationMode data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = SecOperationMode("sec_operation_mode")
         assert a.name == "sec_operation_mode"
@@ -1621,7 +1621,7 @@ class TestSecOperationMode:
         assert len(a.codes) == 13
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = SecOperationMode("sec_operation_mode")
         assert len(a.options()) == 13
@@ -1629,10 +1629,10 @@ class TestSecOperationMode:
 
 
 class TestAccessLevel:
-    """Test suite for AccessLevel data type"""
+    """Test suite for AccessLevel data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = AccessLevel("access_level")
         assert a.name == "access_level"
@@ -1641,7 +1641,7 @@ class TestAccessLevel:
         assert len(a.codes) == 4
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = AccessLevel("access_level")
         assert len(a.options()) == 4
@@ -1649,10 +1649,10 @@ class TestAccessLevel:
 
 
 class TestUnknown:
-    """Test suite for Unknown data type"""
+    """Test suite for Unknown data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = Unknown("unknown")
         assert a.name == "unknown"
@@ -1661,10 +1661,10 @@ class TestUnknown:
 
 
 class TestTimerProgram:
-    """Test suite for TimerProgram data type"""
+    """Test suite for TimerProgram data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = TimerProgram("timer_program")
         assert a.name == "timer_program"
@@ -1673,7 +1673,7 @@ class TestTimerProgram:
         assert len(a.codes) == 3
 
     def test_options(self):
-        """Test cases for options property"""
+        """Test cases for options property."""
 
         a = TimerProgram("timer_program")
         assert len(a.options()) == 3
@@ -1681,10 +1681,10 @@ class TestTimerProgram:
 
 
 class TestTimeOfDay:
-    """Test suite for TimeOfDay data type"""
+    """Test suite for TimeOfDay data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = TimeOfDay("timeofday")
         assert a.name == "timeofday"
@@ -1692,7 +1692,7 @@ class TestTimeOfDay:
         assert a.datatype_unit is None
 
     def test_timeofday_conversion(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert TimeOfDay.from_heatpump(None) is None
         assert TimeOfDay.to_heatpump(None) is None
@@ -1707,10 +1707,10 @@ class TestTimeOfDay:
 
 
 class TestTimeOfDay2:
-    """Test suite for TimeOfDay2 data type"""
+    """Test suite for TimeOfDay2 data type."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
 
         a = TimeOfDay2("timeofday2")
         assert a.name == "timeofday2"
@@ -1718,7 +1718,7 @@ class TestTimeOfDay2:
         assert a.datatype_unit is None
 
     def test_timeofday_conversion(self):
-        """Test cases for from_heatpump function"""
+        """Test cases for from_heatpump function."""
 
         assert TimeOfDay2.from_heatpump(None) is None
         assert TimeOfDay2.to_heatpump(None) is None

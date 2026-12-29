@@ -24,6 +24,9 @@ is required for this. See the README for further information.
 `debug-cfi`, `debug-shi`, `discover`
 - Provide automatically generated documentation for the data fields.
 [Bouni/python-luxtronik#189]
+- Introduce fake transports, data, and helpers for testing Luxtronik
+interfaces (see `luxtronik.fake`), that can be used both for our tests and
+in projects that use this API.
 
 ### Changed
 

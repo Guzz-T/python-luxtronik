@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Optional, Tuple, Type, Union
 
+from luxtronik.common import format_debug
 from luxtronik.version import VER_IGNORE, VER_NONE, get_version_str
 
 
@@ -11,9 +12,13 @@ from luxtronik.version import VER_IGNORE, VER_NONE, get_version_str
 class LuxtronikInterfaceInfo:
     """Connection metadata used to identify a Luxtronik interface."""
 
+    LEN_TYPE = 3
+    LEN_PORT = 5
+    DELIMITER = "/"
+
     type: str
     host: str
-    port: Optional[Union[str, int]]
+    port: Optional[Union[str, int]] = ""
     version: Optional[Union[Tuple[int, ...], Type[VER_IGNORE], Type[VER_NONE]]] = VER_IGNORE
 
     def __str__(self):
@@ -23,12 +28,25 @@ class LuxtronikInterfaceInfo:
     @property
     def short_desc(self):
         """Return the host name or address."""
-        return f"{self.type}/{self.host}"
+        _type = self.type[:self.LEN_TYPE]
+        _type = _type + "." * (self.LEN_TYPE - len(_type))
+        return _type \
+            + self.DELIMITER \
+            + self.host
 
     @property
     def long_desc(self):
         """Return the interface type, endpoint, and version as a string."""
-        return f"{self.type}/{self.host}:{self.port}/{get_version_str(self.version)}"
+        port = str(self.port)[:self.LEN_PORT]
+        port = ":" + "." * (self.LEN_PORT - len(port)) + port
+        version = self.DELIMITER + get_version_str(self.version)
+        return self.short_desc \
+            + port \
+            + version
+
+    def get_debug(self, message):
+        """Combine the provided message with the device information to create a standardized log message."""
+        return format_debug(self.short_desc, message)
 
 
 class LuxtronikBaseInterface(ABC):
@@ -43,9 +61,6 @@ class LuxtronikBaseInterface(ABC):
         """
         Get the unique lock object associated with a given host.
         The same thread can acquire a RLock as often as desired.
-
-        Returns:
-            RLock: The lock object of the interface.
         """
         pass
 
@@ -55,48 +70,22 @@ class LuxtronikBaseInterface(ABC):
         """
         Retrieve the interface information object
         to identify the device/interface.
-
-        Returns:
-            LuxtronikInterfaceInfo: The general information
-                (host, port, ...) of the interface.
         """
         pass
 
     @property
     @abstractmethod
     def version(self):
-        """
-        Get the specified or detected version.
-
-        Returns:
-            tuple[int, ...] | VER_IGNORE | VER_NONE: The used version, or a
-                sentinel when a concrete version is ignored, unavailable, or
-                pending detection.
-        """
+        """Get the specified or detected version."""
         pass
 
     @abstractmethod
     def read_version(self):
-        """
-        Read the controller version via the first valid version field.
-
-        Returns:
-            tuple[int, ...] | VER_IGNORE: The read controller version, or the
-                sentinel if it could not be determined.
-        """
+        """Read the controller version via the first valid version field."""
 
     @abstractmethod
     def create_data(self, safe=True):
-        """
-        Create a data vector collection only with fields that match the stored version.
-
-        Args:
-            safe (bool): If true, prevent writable fields marked as
-                not secure from being written to.
-
-        Returns:
-            type of the data vector collection: The created data vector collection.
-        """
+        """Create a data vector collection only with fields that match the stored version."""
         pass
 
     @abstractmethod
@@ -104,14 +93,6 @@ class LuxtronikBaseInterface(ABC):
         """
         Read the data of all fields within the data vector collection
         that match the configured controller version.
-
-        Args:
-            read_data (type of the data vector collection | None): Optional existing data vector collection.
-                If None is provided, a new instance is created.
-
-        Returns:
-            type of the data vector collection | None: The passed / created
-                data vector collection, or None if the interface operation fails.
         """
         pass
 
@@ -120,14 +101,6 @@ class LuxtronikBaseInterface(ABC):
         """
         Write the data of all fields within the data vector or data vector collection
         that match the configured controller version.
-
-        Args:
-            write_data (type of the data vector collection or data vector):
-                The data vector collection or data vector containing field data.
-                If None is provided, the write is aborted.
-
-        Returns:
-            bool | None: The concrete interface's write result, if provided.
         """
         pass
 
@@ -136,17 +109,5 @@ class LuxtronikBaseInterface(ABC):
         """
         Write and then read the data of all fields within the data vector or data vector collection
         that match the configured controller version.
-
-        Args:
-            write_data (type of the data vector collection or data vector):
-                The data vector collection or data vector containing field data.
-                If None is provided, the write is aborted.
-            read_data (type of the data vector collection | None): Optional existing data vector collection
-                for the read data. If None is provided, a new instance is created.
-
-        Returns:
-            bool | type of the data vector collection | None: The read collection
-                or operation status provided by the concrete interface, or None
-                if its operation fails.
         """
         pass

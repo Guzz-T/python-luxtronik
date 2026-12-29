@@ -157,4 +157,6 @@ def fake_create_connection(info):
     if FakeSocket.create_connection_exception is not None:
         raise FakeSocket.create_connection_exception
     else:
-        return FakeSocket()
+        sock = FakeSocket()
+        sock._connected = True
+        return sock

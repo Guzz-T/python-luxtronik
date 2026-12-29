@@ -1,4 +1,4 @@
-"""Test suite for parameters module"""
+"""Test suite for parameters module."""
 
 # pylint: disable=too-few-public-methods
 
@@ -8,16 +8,16 @@ from luxtronik.definitions import LuxtronikDefinition
 
 
 class TestCalculations:
-    """Test suite for Calculations"""
+    """Test suite for Calculations."""
 
     def test_init(self):
-        """Test cases for initialization"""
+        """Test cases for initialization."""
         calculations = Calculations()
         assert calculations.name == "calculation"
         assert calculations.data == calculations._data
 
     def test_data(self):
-        """Test cases for the data dictionary"""
+        """Test cases for the data dictionary."""
         calculations = Calculations()
         data = calculations.data
 

@@ -1,4 +1,4 @@
-"""Constants used throughout the luxtronik module"""
+"""Constants used throughout the luxtronik module."""
 
 from typing import Final
 

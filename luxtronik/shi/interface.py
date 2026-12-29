@@ -13,6 +13,7 @@ from luxtronik.definitions import (
     LuxtronikDefinitionsList,
 )
 from luxtronik.interface import LuxtronikInterfaceInfo, LuxtronikBaseInterface
+from luxtronik.exceptions import LuxDataTransferError
 from luxtronik.version import VER_IGNORE, parse_version, resolve_version_input
 from luxtronik.shi.constants import LUXTRONIK_SHI_REGISTER_BIT_SIZE
 from luxtronik.shi.common import (
@@ -92,6 +93,9 @@ class LuxtronikSmartHomeData:
                 (default: LUXTRONIK_VERSION_IGNORE)
             safe (bool): If true, prevent holding fields marked as
                 not secure from being written to.
+
+        Returns:
+            LuxtronikSmartHomeData: The newly created data collections instance.
         """
         obj = cls.__new__(cls)
         version, _ = resolve_version_input(version) # no auto-detect possible here
@@ -148,7 +152,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         Initialize the smart home interface.
 
         Args:
-            interface: The underlying read/write interface.
+            interface (LuxtronikModbusInterface): The underlying read/write interface.
             version (tuple[int, ...] | str | None): Version to be used for creating fields or data vectors.
                 This ensures that the data vectors only contain valid fields.
                 If None is passed, all available fields are added.
@@ -196,13 +200,16 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         the version field. As a workaround, probe each known version field until one
         returns a valid, parseable version. This works as long as the version field remains unchanged.
 
+        Args:
+            interface (LuxtronikModbusInterface):  The underlying read/write interface.
+
         Returns:
             tuple[int, ...] | VER_IGNORE: The controller version, or `VER_IGNORE`
                 if no version could be determined.
         """
         # Create a temporary interface, that allows any field, to read out the version info
-        shi_interface = LuxtronikSmartHomeInterface.__temp(interface)
-        return shi_interface.read_version()
+        shi = LuxtronikSmartHomeInterface.__temp(interface)
+        return shi.read_version()
 
     @property
     def version(self):
@@ -225,9 +232,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 parsed = parse_version(field.get_version_str())
                 if parsed is not None:
                     return parsed
-        LOGGER.warning(
-            f"{self.__info.short_desc}: It was not possible to determine the controller version via the SHI."
-        )
+        LOGGER.warning(self.__info.get_debug(
+            "It was not possible to determine the controller version via the SHI."
+        ))
         return VER_IGNORE
 
 # Helper methods ##############################################################
@@ -268,10 +275,10 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         index = self._get_index_from_name(name_or_idx)
         if index is None:
-            LOGGER.debug(
-                f"{self.__info.short_desc}: Cannot determine index from name '{name_or_idx}'. "
-                f"Use format 'Unknown_Input_INDEX'."
-            )
+            LOGGER.debug(self.__info.get_debug(
+                f"Cannot determine index from name '{name_or_idx}'. "
+                "Use format 'Unknown_Input_INDEX'."
+            ))
         return index
 
     def _try_create_definition(self, def_name_or_idx, definitions):
@@ -295,18 +302,18 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if definition is not None:
             return definition
 
-        LOGGER.debug(
-            f"{self.__info.short_desc}: Definition for {def_name_or_idx} "
+        LOGGER.debug(self.__info.get_debug(
+            f"Definition for {def_name_or_idx} "
             f"not found. Attempting to create a temporary one."
-        )
+        ))
 
         index = self._get_temporary_definition_index(def_name_or_idx)
         if index is not None:
             return definitions.create_unknown_definition(index)
 
-        LOGGER.debug(
-            f"{self.__info.short_desc}: Could not find or generate a definition for {def_name_or_idx}."
-        )
+        LOGGER.debug(self.__info.get_debug(
+            f"Could not find or generate a definition for {def_name_or_idx}."
+        ))
         return None
 
 
@@ -342,10 +349,10 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         """
         data_arr = block.get_data_arr()
         if data_arr is None:
-            LOGGER.error(
-                f"{self.__info.short_desc}: Failed to create a {telegram_type} telegram! "
+            LOGGER.error(self.__info.get_debug(
+                f"Failed to create a {telegram_type} telegram! "
                 "The provided data is not valid."
-            )
+            ))
             return None
         return telegram_type(block.first_addr, data_arr)
 
@@ -368,9 +375,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             return self._create_read_telegram(block, LuxtronikSmartHomeReadInputsTelegram)
         if type_name == self.holdings.name and (read_not_write == WRITE):
             return self._create_write_telegram(block, LuxtronikSmartHomeWriteHoldingsTelegram)
-        LOGGER.error(
-            f"{self.__info.short_desc}: Could not create a telegram for {block}. Skip this operation."
-        )
+        LOGGER.error(self.__info.get_debug(
+            f"Could not create a telegram for {block}. Skip this operation."
+        ))
         return None
 
     def _create_telegrams(self, blocks_list):
@@ -394,13 +401,28 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                     telegrams_data.append((block, telegram, blocks.read_not_write))
         return telegrams_data
 
-    def _integrate_data(self, telegrams_data):
+    def _reset_write_pending_flags(self, telegrams_data):
         """
-        Integrate read telegram data and clear pending flags for write telegrams.
+        Clear pending flags for write telegrams.
         `_create_telegrams` must be called beforehand.
 
         Args:
-            telegrams_data: Blocks, telegrams, and operation types to integrate.
+            telegrams_data (list[tuple[ContiguousDataBlockList, str, bool]]):
+                Blocks, telegrams, and operation types to integrate.
+        """
+        for block, telegram, read_not_write in telegrams_data:
+            if (read_not_write != READ):
+                for part in block:
+                    part.field.write_pending = False
+
+    def _integrate_data(self, telegrams_data):
+        """
+        Integrate read telegram data.
+        `_create_telegrams` must be called beforehand.
+
+        Args:
+            telegrams_data (list[tuple[ContiguousDataBlockList, str, bool]]):
+                Blocks, telegrams, and operation types to integrate.
 
         Returns:
             bool: True if all data could be integrated.
@@ -412,12 +434,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 # intentionally only for read fields
                 valid = block.integrate_data(telegram.data)
                 if not valid:
-                    LOGGER.debug(f"{self.__info.short_desc}: Failed to integrate read data into {block}")
+                    LOGGER.debug(self.__info.get_debug(
+                        f"Failed to integrate read data into {block}"))
                 success &= valid
-            else:
-                # Reset write_pending flag
-                for part in block:
-                    part.field.write_pending = False
         return success
 
 
@@ -448,7 +467,7 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         - matches the configured controller version
         - has pending data or has a value supplied via `data`
         - is writable (if `safe` is True)
-        and assigns any supplied value to the field before validating it
+        and assigns any supplied value to the field before validating it.
 
         Args:
             definition (LuxtronikDefinition):
@@ -473,18 +492,21 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         if data is not None:
             field.value = data
 
+        # Abort if field's value is invalid
+        if not field.is_raw_valid():
+            return False
+
         # Abort if field is not writable or the value is invalid
-        if not field.check_for_write(safe):
+        if safe and not field.writeable:
             return False
 
         # Abort if insufficient data is provided
         if not get_data_arr(definition, field, LUXTRONIK_SHI_REGISTER_BIT_SIZE):
-            LOGGER.warning(
-                f"{self.__info.short_desc}: Data error / insufficient data provided: "
+            LOGGER.warning(self.__info.get_debug(
+                "Data error / insufficient data provided: "
                 f"name={definition.name}, data={field.raw}"
-            )
+            ))
             return False
-
         return True
 
     def _resolve_field_for_collection(self, def_field_name_or_idx, definitions):
@@ -636,6 +658,20 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         else:
             self._collect_versioned_write_fields(blocks_list, data_vector, definitions)
 
+    def _send_telegrams(self, telegrams):
+        """Send the telegrams one at a time using trial-and-error, or send them all at once."""
+        if self.__version is VER_IGNORE:
+            # Trial-and-error mode: Send telegrams one at a time
+            # and ignore LuxDataTransferError exceptions
+            for telegram in telegrams:
+                try:
+                    self.__interface.send(telegram)
+                except LuxDataTransferError:
+                    pass
+        else:
+            # Normal mode: Send the whole telegram list
+            self.__interface.send(telegrams)
+
     def _log_telegram_counts(self, telegrams):
         """Log the number of registers read or written."""
         count = {'hr': 0, 'hw': 0, 'ir': 0, 'u': 0}
@@ -649,13 +685,13 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             else:
                 count['u'] += t.count
         if count['hr'] > 0:
-            LOGGER.info(f"{self.__info.short_desc}: Read {count['hr']} holdings")
+            LOGGER.info(self.__info.get_debug(f"Read {count['hr']} holdings"))
         if count['ir'] > 0:
-            LOGGER.info(f"{self.__info.short_desc}: Read {count['ir']} inputs")
+            LOGGER.info(self.__info.get_debug(f"Read {count['ir']} inputs"))
         if count['hw'] > 0:
-            LOGGER.info(f"{self.__info.short_desc}: Write {count['hw']} holdings")
+            LOGGER.info(self.__info.get_debug(f"Write {count['hw']} holdings"))
         if count['u'] > 0:
-            LOGGER.info(f"{self.__info.short_desc}: Write {count['u']} unknowns?")
+            LOGGER.info(self.__info.get_debug(f"Write {count['u']} unknowns?"))
 
     def _send_and_integrate(self, blocks_list):
         """
@@ -667,16 +703,25 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
                 List of contiguous block lists.
 
         Returns:
-            bool: True if no errors occurred, otherwise False.
+            bool: True if the data could be integrated correctly, otherwise False.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
         # Convert the list of contiguous blocks to telegrams
         telegrams_data = self._create_telegrams(blocks_list)
         # Send all telegrams. The retrieved data is returned within the telegrams
         telegrams = [data[1] for data in telegrams_data]
-        success = self.__interface.send(telegrams)
+        try:
+            self._send_telegrams(telegrams)
+        finally:
+            # Reset pending flags after send
+            self._reset_write_pending_flags(telegrams_data)
         self._log_telegram_counts(telegrams)
-        # Transfer the data from the telegrams into the fields
-        success &= self._integrate_data(telegrams_data)
+        # Transfer the data from the telegrams into the fields.
+        # Ignore errors in the trial-and-error mode
+        success = self._integrate_data(telegrams_data) or (self.__version == VER_IGNORE)
         return success
 
 
@@ -852,9 +897,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
 
         Returns:
             bool: True if no errors occurred, otherwise False.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
-        success = self._send_and_integrate(self._blocks_list)
-        self._blocks_list = []
+        try:
+            success = self._send_and_integrate(self._blocks_list)
+        finally:
+            self._blocks_list = []
         return success
 
 
@@ -1000,7 +1051,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             bool: True if no errors occurred, otherwise False.
         """
         if not isinstance(holdings, Holdings):
-            LOGGER.warning(f"{self.__info.short_desc}: Abort write! No data to write provided.")
+            LOGGER.warning(self.__info.get_debug(
+                "Abort write! No data to write provided."))
             return False
 
         self.collect_holdings_for_write(holdings)
@@ -1022,9 +1074,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             read_holdings = self.create_holdings(SAFE)
 
         if not isinstance(write_holdings, Holdings):
-            LOGGER.warning(
-                f"{self.__info.short_desc}: Abort write and read! No data to write provided."
-            )
+            LOGGER.warning(self.__info.get_debug(
+                "Abort write and read! No data to write provided."
+            ))
             return read_holdings
 
         self.collect_holdings_for_write(write_holdings)
@@ -1194,7 +1246,8 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             bool: True if no errors occurred, otherwise False.
         """
         if not isinstance(write_data, LuxtronikSmartHomeData):
-            LOGGER.warning(f"{self.__info.short_desc}: Abort write! No data to write provided.")
+            LOGGER.warning(self.__info.get_debug(
+                "Abort write! No data to write provided."))
             return False
 
         self.collect_data_for_write(write_data)
@@ -1218,9 +1271,9 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             read_data = LuxtronikSmartHomeData(None, None, self.__version, SAFE)
 
         if not isinstance(write_data, LuxtronikSmartHomeData):
-            LOGGER.warning(
-                f"{self.__info.short_desc}: Abort write and read! No data to write provided."
-            )
+            LOGGER.warning(self.__info.get_debug(
+                "Abort write and read! No data to write provided."
+            ))
             return read_data
 
         self.collect_data_for_write(write_data)
@@ -1244,12 +1297,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             count (int): Number of registers to read (Defaults to 1).
 
         Returns:
-            list[int] | None: On success the list of read register values,
-                otherwise None.
+            list[int]: The list of read register values.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
         telegram = LuxtronikSmartHomeReadHoldingsTelegram(index + HOLDINGS_DEFINITIONS.offset, count)
-        success = self.__interface.send(telegram)
-        return telegram.data if success else None
+        self._send_telegrams(telegram)
+        return telegram.data
 
     def write_holding_raw(self, index, data_arr):
         """
@@ -1263,11 +1319,12 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             index (int): Starting register index.
             data_arr (list[int]): Values to be written to the registers.
 
-        Returns:
-            bool: True if no errors occurred, otherwise False.
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
         telegram = LuxtronikSmartHomeWriteHoldingsTelegram(index + HOLDINGS_DEFINITIONS.offset, data_arr)
-        return self.__interface.send(telegram)
+        self._send_telegrams(telegram)
 
     def read_input_raw(self, index, count=1):
         """
@@ -1282,12 +1339,15 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
             count (int): Number of registers to read (Defaults to 1).
 
         Returns:
-            list[int] | None: On success the list of read register values,
-                otherwise None.
+            list[int]: The list of read register values.
+
+        Nested functions can throw a LuxError or a ValueError.
+        Unknown exceptions are also passed through.
+        In trial-and-error mode, LuxDataTransferError are ignored.
         """
         telegram = LuxtronikSmartHomeReadInputsTelegram(index + self.inputs.offset, count)
-        success = self.__interface.send(telegram)
-        return telegram.data if success else None
+        self._send_telegrams(telegram)
+        return telegram.data
 
 
 # Standard methods ############################################################
@@ -1298,19 +1358,19 @@ class LuxtronikSmartHomeInterface(LuxtronikBaseInterface):
         """
         Calls `read_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
-        """
+        """ # noqa: DOC201
         return self.read_data(read_data)
 
     def write(self, write_data):
         """
         Calls `write_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
-        """
+        """ # noqa: DOC201
         return self.write_data(write_data)
 
     def write_and_read(self, write_data, read_data=None):
         """
         Calls `write_and_read_data()`. Please check its documentation.
         Exists mainly to standardize the various interfaces.
-        """
+        """ # noqa: DOC201
         return self.write_and_read_data(write_data, read_data)
