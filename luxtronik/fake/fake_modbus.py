@@ -5,6 +5,8 @@ from luxtronik.definitions.holdings import HOLDINGS_OFFSET
 from luxtronik.definitions.inputs import INPUTS_OFFSET
 from luxtronik.shi import LuxtronikModbusInterface
 
+from luxtronik.fake.fake_transmissions import FakeModbusTransmission
+
 
 class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
     """
@@ -22,6 +24,7 @@ class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
             """Bind the client to a fake heat pump's data and error flags."""
             self.fake_data = heatpump.fake_data
             self.fake_errors = heatpump.fake_errors.modbus
+            self.fake_transmissions = heatpump.fake_transmissions.modbus
 
         def read_holding_registers(self, reg_addr, reg_nb=1):
             """
@@ -35,19 +38,30 @@ class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
                 list[int] | None: Register values, or None for simulated or
                     unavailable data.
             """
-            if self.fake_errors.read_error is True:
-                self.last_error_as_txt = "fake read error"
-                return None
-            if isinstance(self.fake_errors.read_error, Exception):
-                raise self.fake_errors.read_error
+            raw = None
+            try:
+                if self.fake_errors.read_error is True:
+                    self.last_error_as_txt = "fake read error"
+                    return None
+                if isinstance(self.fake_errors.read_error, Exception):
+                    raise self.fake_errors.read_error
 
-            # Check whether any register to read contains the value None
-            raw = self.fake_data.holdings.get_raw(reg_addr - HOLDINGS_OFFSET, reg_nb)
-            if any(value is None for value in raw):
-                self.last_error_as_txt = 'None in read data. Means one of the requested register is not available.'
-                return None
-            self.last_error_as_txt = "None"
-            return raw
+                # Check whether any register to read contains the value None
+                raw = self.fake_data.holdings.get_raw(reg_addr - HOLDINGS_OFFSET, reg_nb)
+                if any(value is None for value in raw):
+                    self.last_error_as_txt = 'None in read data. Means one of the requested register is not available.'
+                    return None
+                self.last_error_as_txt = "None"
+                return raw
+            finally:
+                self.fake_transmissions += [
+                    FakeModbusTransmission(
+                        FakeModbusTransmission.TYPE_READ_HOLDINGS,
+                        reg_addr,
+                        reg_nb,
+                        raw,
+                        self.fake_errors.read_error
+                    )]
 
         def read_input_registers(self, reg_addr, reg_nb=1):
             """
@@ -61,19 +75,30 @@ class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
                 list[int] | None: Register values, or None for simulated or
                     unavailable data.
             """
-            if self.fake_errors.read_error is True:
-                self.last_error_as_txt = "fake read error"
-                return None
-            if isinstance(self.fake_errors.read_error, Exception):
-                raise self.fake_errors.read_error
+            raw = None
+            try:
+                if self.fake_errors.read_error is True:
+                    self.last_error_as_txt = "fake read error"
+                    return None
+                if isinstance(self.fake_errors.read_error, Exception):
+                    raise self.fake_errors.read_error
 
-            # Check whether any register to read contains the value None
-            raw = self.fake_data.inputs.get_raw(reg_addr - INPUTS_OFFSET, reg_nb)
-            if any(value is None for value in raw):
-                self.last_error_as_txt = 'None in read data. Means one of the requested register is not available.'
-                return None
-            self.last_error_as_txt = "None"
-            return raw
+                # Check whether any register to read contains the value None
+                raw = self.fake_data.inputs.get_raw(reg_addr - INPUTS_OFFSET, reg_nb)
+                if any(value is None for value in raw):
+                    self.last_error_as_txt = 'None in read data. Means one of the requested register is not available.'
+                    return None
+                self.last_error_as_txt = "None"
+                return raw
+            finally:
+                self.fake_transmissions += [
+                    FakeModbusTransmission(
+                        FakeModbusTransmission.TYPE_READ_INPUTS,
+                        reg_addr,
+                        reg_nb,
+                        raw,
+                        self.fake_errors.read_error
+                    )]
 
         def write_multiple_registers(self, regs_addr, regs_value):
             """
@@ -86,21 +111,31 @@ class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
             Returns:
                 bool: True if the write succeeds, otherwise False.
             """
-            if self.fake_errors.write_error is True:
-                self.last_error_as_txt = "fake write error"
-                return False
-            if isinstance(self.fake_errors.write_error, Exception):
-                raise self.fake_errors.write_error
+            try:
+                if self.fake_errors.write_error is True:
+                    self.last_error_as_txt = "fake write error"
+                    return False
+                if isinstance(self.fake_errors.write_error, Exception):
+                    raise self.fake_errors.write_error
 
-            # Check whether any register to write contains the value None
-            count = len(regs_value)
-            raw = self.fake_data.holdings.get_raw(regs_addr - HOLDINGS_OFFSET, count)
-            if any(value is None for value in raw):
-                self.last_error_as_txt = 'None at address to write. Means one of the register to write is not available.'
-                return False
-            self.fake_data.holdings.set_raw(regs_addr - HOLDINGS_OFFSET, regs_value)
-            self.last_error_as_txt = "None"
-            return True
+                # Check whether any register to write contains the value None
+                count = len(regs_value)
+                raw = self.fake_data.holdings.get_raw(regs_addr - HOLDINGS_OFFSET, count)
+                if any(value is None for value in raw):
+                    self.last_error_as_txt = 'None at address to write. Means one of the register to write is not available.'
+                    return False
+                self.fake_data.holdings.set_raw(regs_addr - HOLDINGS_OFFSET, regs_value)
+                self.last_error_as_txt = "None"
+                return True
+            finally:
+                self.fake_transmissions += [
+                    FakeModbusTransmission(
+                        FakeModbusTransmission.TYPE_WRITE_HOLDINGS,
+                        regs_addr,
+                        len(regs_value),
+                        regs_value,
+                        self.fake_errors.write_error
+                    )]
 
     def __init__(self, host, port, heatpump):
         """
@@ -114,6 +149,7 @@ class LuxtronikFakeModbusInterface(LuxtronikModbusInterface):
         self._init_instance(host, port)
         self.fake_data = heatpump.fake_data
         self.fake_errors = heatpump.fake_errors.modbus
+        self.fake_transmissions = heatpump.fake_transmissions.modbus
         self._client = self.FakeClient(heatpump)
 
     def _connect(self):
