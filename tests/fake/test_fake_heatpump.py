@@ -15,7 +15,7 @@ class TestFakeHeatpump:
     def test_init(self):
         fake_heatpump = LuxtronikFakeHeatPump(self.DUMMY_HOST)
         assert fake_heatpump.host == self.DUMMY_HOST
-        assert isinstance(fake_heatpump.fake_data, LuxtronikFakeRawData)
+        assert isinstance(fake_heatpump.data, LuxtronikFakeRawData)
         assert isinstance(fake_heatpump.errors, LuxtronikFakeErrors)
 
     def test_invalid_init(self):

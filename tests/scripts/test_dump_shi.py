@@ -16,7 +16,7 @@ class TestDumpShi:
 
         field_name = "flow_line_temp"
         value = 77.7
-        fake[TEST_HOST].fake_data.inputs.set_user(field_name, value)
+        fake[TEST_HOST].data.inputs.set_user(field_name, value)
 
         # Perform the test using the Luxtronik class
         client = fake.create(TEST_HOST)
@@ -33,7 +33,7 @@ class TestDumpShi:
 
         field_name = "room_temperature"
         value = -10.0
-        fake[TEST_HOST].fake_data.inputs.set_user(field_name, value)
+        fake[TEST_HOST].data.inputs.set_user(field_name, value)
 
         dump_shi.dump_shi()
 

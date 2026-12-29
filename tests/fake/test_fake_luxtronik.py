@@ -30,7 +30,7 @@ class TestLuxtronikFakeGlobal:
         field_name = "ID_WEB_Temperatur_TA"
 
         assert lux.calculations[field_name].value != 65.0
-        self.fake["my_host"].fake_data.calculations.set_user(field_name, 65.0)
+        self.fake["my_host"].data.calculations.set_user(field_name, 65.0)
         assert lux.calculations[field_name].value != 65.0
         lux.read()
         assert lux.calculations[field_name].value == 65.0
@@ -61,7 +61,7 @@ class TestLuxtronikFakeLocal:
         field_name = "ID_WEB_Temperatur_TA"
 
         assert lux.calculations[field_name].value != 65.0
-        fake["my_host"].fake_data.calculations.set_user(field_name, 65.0)
+        fake["my_host"].data.calculations.set_user(field_name, 65.0)
         assert lux.calculations[field_name].value != 65.0
         lux.read()
         assert lux.calculations[field_name].value == 65.0

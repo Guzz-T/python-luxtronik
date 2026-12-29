@@ -20,12 +20,12 @@ TEST_INPUT_TARGET = 100 # we need a celsius field
 def test_debug_shi_write_holding(monkeypatch, capsys, value):
     fake = prepare(monkeypatch, debug_shi, TEST_IP, 105, "write-holding", TEST_HOLDING_TARGET, f"{value}")
 
-    assert fake[TEST_IP].fake_data.holdings.get_user(TEST_HOLDING_TARGET) != value
-    assert fake[TEST_IP].fake_data.holdings.get_user(TEST_HOLDING_TARGET) is not None
+    assert fake[TEST_IP].data.holdings.get_user(TEST_HOLDING_TARGET) != value
+    assert fake[TEST_IP].data.holdings.get_user(TEST_HOLDING_TARGET) is not None
 
     debug_shi.debug_shi()
 
-    assert fake[TEST_IP].fake_data.holdings.get_user(TEST_HOLDING_TARGET) == value
+    assert fake[TEST_IP].data.holdings.get_user(TEST_HOLDING_TARGET) == value
     assert f"Write {value} to SHI holding {TEST_HOLDING_TARGET}" in capsys.readouterr().out
 
 @pytest.mark.parametrize(
@@ -37,7 +37,7 @@ def test_debug_shi_write_holding(monkeypatch, capsys, value):
 def test_debug_shi_read_holding1(monkeypatch, capsys, value):
     fake = prepare(monkeypatch, debug_shi, TEST_IP, 105, "read-holding", TEST_HOLDING_TARGET)
 
-    fake[TEST_IP].fake_data.holdings.set_user(TEST_HOLDING_TARGET, value)
+    fake[TEST_IP].data.holdings.set_user(TEST_HOLDING_TARGET, value)
 
     debug_shi.debug_shi()
 
@@ -54,7 +54,7 @@ def test_debug_shi_read_holding1(monkeypatch, capsys, value):
 def test_debug_shi_read_holding2(monkeypatch, capsys, value):
     fake = prepare(monkeypatch, debug_shi, TEST_IP, 105, " READ_holding", TEST_HOLDING_TARGET)
 
-    fake[TEST_IP].fake_data.holdings.set_user(TEST_HOLDING_TARGET, value)
+    fake[TEST_IP].data.holdings.set_user(TEST_HOLDING_TARGET, value)
 
     debug_shi.debug_shi()
 
@@ -71,7 +71,7 @@ def test_debug_shi_read_holding2(monkeypatch, capsys, value):
 def test_debug_shi_read_input(monkeypatch, capsys, value):
     fake = prepare(monkeypatch, debug_shi, TEST_IP, 105, "read-input", TEST_INPUT_TARGET)
 
-    fake[TEST_IP].fake_data.inputs.set_user(TEST_INPUT_TARGET, value)
+    fake[TEST_IP].data.inputs.set_user(TEST_INPUT_TARGET, value)
 
     debug_shi.debug_shi()
 

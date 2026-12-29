@@ -977,7 +977,7 @@ class TestLuxtronikSmartHomeInterface:
         assert vector[2] is None
 
         fake_heatpump.reset()
-        fake_heatpump.fake_data.holdings.set_raw(2, 122)
+        fake_heatpump.data.holdings.set_raw(2, 122)
 
         # read field
         field = shi.read_holding(2)
@@ -1132,7 +1132,7 @@ class TestLuxtronikSmartHomeInterface:
         assert vector[105] is None
 
         fake_heatpump.reset()
-        fake_heatpump.fake_data.inputs.set_raw(105, 644)
+        fake_heatpump.data.inputs.set_raw(105, 644)
 
         # read field
         field = shi.read_input(105)
@@ -1198,7 +1198,7 @@ class TestLuxtronikSmartHomeInterface:
         assert data.holdings[2] is None
 
         fake_heatpump.reset()
-        fake_heatpump.fake_data.holdings.set_raw(2, 78)
+        fake_heatpump.data.holdings.set_raw(2, 78)
 
         # read data
         data = shi.read_data()
@@ -1318,8 +1318,8 @@ class TestLuxtronikSmartHomeInterface:
             shi.read_input_raw(2, 5)
 
         fake_heatpump.reset()
-        fake_heatpump.fake_data.holdings.set_raw(1, [1, 2, 3, 4, 5, 6])
-        fake_heatpump.fake_data.inputs.set_raw(1, [1, 2, 3, 4, 5, 6])
+        fake_heatpump.data.holdings.set_raw(1, [1, 2, 3, 4, 5, 6])
+        fake_heatpump.data.inputs.set_raw(1, [1, 2, 3, 4, 5, 6])
 
         data = shi.read_holding_raw(1, 3)
         assert data == [1, 2, 3]
@@ -1333,8 +1333,8 @@ class TestLuxtronikSmartHomeInterface:
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
         fake_heatpump = self.fake.get_clean("foo")
 
-        fake_heatpump.fake_data.holdings.set_raw(2, 100)
-        fake_heatpump.fake_data.inputs.set_raw(0, 200)
+        fake_heatpump.data.holdings.set_raw(2, 100)
+        fake_heatpump.data.inputs.set_raw(0, 200)
 
         field = shi.create_holding(2)
 
@@ -1349,7 +1349,7 @@ class TestLuxtronikSmartHomeInterface:
         assert len(fake_heatpump.transmissions.modbus) == 3
         assert fake_heatpump.transmissions.modbus[0].raw == [100]
         assert fake_heatpump.transmissions.modbus[1].raw == [32 * 10]
-        assert fake_heatpump.fake_data.holdings.get_user(2) == 32
+        assert fake_heatpump.data.holdings.get_user(2) == 32
         assert fake_heatpump.transmissions.modbus[2].raw == [200]
 
         # The data to write is collected before the read is performed.
@@ -1363,8 +1363,8 @@ class TestLuxtronikSmartHomeInterface:
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
         fake_heatpump = self.fake.get_clean("foo")
 
-        fake_heatpump.fake_data.holdings.set_raw(2, 200)
-        fake_heatpump.fake_data.inputs.set_raw(0, 100)
+        fake_heatpump.data.holdings.set_raw(2, 200)
+        fake_heatpump.data.inputs.set_raw(0, 100)
 
         field = shi.create_holding(2)
 
@@ -1456,7 +1456,7 @@ class TestLuxtronikSmartHomeInterface:
         assert field is None
         assert len(shi._blocks_list) == 4
 
-        fake_heatpump.fake_data.holdings.set_raw(0, [0, 1, 2, 3, None, 4, 5, 6])
+        fake_heatpump.data.holdings.set_raw(0, [0, 1, 2, 3, None, 4, 5, 6])
 
         assert shi.send() is True
         offset = shi.holdings.offset
@@ -1550,7 +1550,7 @@ class TestLuxtronikSmartHomeInterface:
         assert shi.version == LUXTRONIK_FIRST_VERSION_WITH_SHI
         self.check_definitions(shi)
 
-        fake_heatpump.fake_data.inputs.set_raw(400, [2, 89, 2])
+        fake_heatpump.data.inputs.set_raw(400, [2, 89, 2])
 
         shi = create_shi_via_modbus('host')
         assert shi.version == (2, 89, 2, 0)

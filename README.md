@@ -481,7 +481,7 @@ class TestHeatPump:
 
     def test_read_calculation(self):
         lux = Luxtronik("test-host")
-        self.fake["test-host"].fake_data.calculations.set_user(
+        self.fake["test-host"].data.calculations.set_user(
             "ID_WEB_Temperatur_TA",
             65.0,
         )

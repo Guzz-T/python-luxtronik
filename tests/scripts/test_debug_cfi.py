@@ -21,12 +21,12 @@ TEST_VISI_TARGET = 10 # we need a unknown field
 def test_debug_cfi_write_parameter(monkeypatch, capsys, value):
     fake = prepare(monkeypatch, debug_cfi, TEST_IP, 105, "write-param", TEST_PARAM_TARGET, f"{value}")
 
-    assert fake[TEST_IP].fake_data.parameters.get_user(TEST_PARAM_TARGET) != value
-    assert fake[TEST_IP].fake_data.parameters.get_user(TEST_PARAM_TARGET) is not None
+    assert fake[TEST_IP].data.parameters.get_user(TEST_PARAM_TARGET) != value
+    assert fake[TEST_IP].data.parameters.get_user(TEST_PARAM_TARGET) is not None
 
     debug_cfi.debug_cfi()
 
-    assert fake[TEST_IP].fake_data.parameters.get_user(TEST_PARAM_TARGET) == value
+    assert fake[TEST_IP].data.parameters.get_user(TEST_PARAM_TARGET) == value
     assert f"Write {value} to CFI parameter {TEST_PARAM_TARGET}" in capsys.readouterr().out
 
 @pytest.mark.parametrize(
@@ -38,7 +38,7 @@ def test_debug_cfi_write_parameter(monkeypatch, capsys, value):
 def test_debug_cfi_read_parameter(monkeypatch, capsys, value):
     fake = prepare(monkeypatch, debug_cfi, TEST_IP, 105, "read-param", TEST_PARAM_TARGET)
 
-    fake[TEST_IP].fake_data.parameters.set_user(TEST_PARAM_TARGET, value)
+    fake[TEST_IP].data.parameters.set_user(TEST_PARAM_TARGET, value)
 
     debug_cfi.debug_cfi()
 
@@ -55,7 +55,7 @@ def test_debug_cfi_read_parameter(monkeypatch, capsys, value):
 def test_debug_cfi_read_calculation(monkeypatch, capsys, value):
     fake = prepare(monkeypatch, debug_cfi, TEST_IP, 105, "read-calc", TEST_CALC_TARGET)
 
-    fake[TEST_IP].fake_data.calculations.set_user(TEST_CALC_TARGET, value)
+    fake[TEST_IP].data.calculations.set_user(TEST_CALC_TARGET, value)
 
     debug_cfi.debug_cfi()
 
@@ -72,7 +72,7 @@ def test_debug_cfi_read_calculation(monkeypatch, capsys, value):
 def test_debug_cfi_read_visibility(monkeypatch, capsys, value):
     fake = prepare(monkeypatch, debug_cfi, TEST_IP, 105, "read-visi", TEST_VISI_TARGET)
 
-    fake[TEST_IP].fake_data.visibilities.set_user(TEST_VISI_TARGET, value)
+    fake[TEST_IP].data.visibilities.set_user(TEST_VISI_TARGET, value)
 
     debug_cfi.debug_cfi()
 

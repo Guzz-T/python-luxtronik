@@ -16,7 +16,7 @@ class TestDumpCfi:
 
         field_name = "ID_WEB_Temperatur_TA"
         value = 99.9
-        fake[TEST_HOST].fake_data.calculations.set_user(field_name, value)
+        fake[TEST_HOST].data.calculations.set_user(field_name, value)
 
         # Perform the test using the Luxtronik class
         client = fake.create(TEST_HOST)
@@ -33,7 +33,7 @@ class TestDumpCfi:
 
         field_name = "ID_WEB_Temperatur_TBW"
         value = 9.0
-        fake[TEST_HOST].fake_data.calculations.set_user(field_name, value)
+        fake[TEST_HOST].data.calculations.set_user(field_name, value)
 
         dump_cfi.dump_cfi()
 
