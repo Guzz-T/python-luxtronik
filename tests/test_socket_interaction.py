@@ -28,6 +28,7 @@ from tests.fake import (
 
 @mock.patch("socket.create_connection", fake_create_connection)
 @mock.patch("luxtronik.LuxtronikModbusInterface", FakeModbus)
+@mock.patch("luxtronik.cfi.interface.WAIT_TIME_AFTER_PARAMETER_WRITE", 0)
 class TestSocketInteraction:
 
     def check_luxtronik_data(self, lux, check_for_true=True):

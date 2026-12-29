@@ -1,5 +1,6 @@
 
 import pytest
+import unittest.mock as mock
 
 from luxtronik.cfi.constants import LUXTRONIK_DEFAULT_SOCKET_PORT
 from luxtronik.cfi import CALCULATIONS_DEFINITIONS
@@ -44,6 +45,7 @@ class TestLuxtronikConfigData:
         assert data.visibilities.safe
         assert data.visibilities.version == (1, 2, 0, 0)
 
+@mock.patch("luxtronik.cfi.interface.WAIT_TIME_AFTER_PARAMETER_WRITE", 0)
 class TestLuxtronikConfigInterface:
 
     @staticmethod

@@ -1,13 +1,17 @@
 
 """Helpers for patching real Luxtronik constructors to use fake transports."""
 
+from luxtronik.cfi import LuxtronikSocketInterface
 from luxtronik.cfi.constants import LUXTRONIK_DEFAULT_SOCKET_PORT
+import luxtronik.cfi.interface as cfi_interface
+
+from luxtronik.shi import LuxtronikModbusInterface
 from luxtronik.shi.constants import (
     LUXTRONIK_DEFAULT_MODBUS_PORT,
     LUXTRONIK_DEFAULT_MODBUS_TIMEOUT,
 )
-from luxtronik.cfi import LuxtronikSocketInterface
-from luxtronik.shi import LuxtronikModbusInterface
+import luxtronik.shi.modbus as shi_modbus
+
 from luxtronik.fake.fake_modbus import LuxtronikFakeModbusInterface
 from luxtronik.fake.fake_socket import LuxtronikFakeSocketInterface
 
@@ -49,6 +53,11 @@ def apply_socket_mock(monkeypatch, env):
         "__new__",
         staticmethod(create_socket),
     )
+    monkeypatch.setattr(
+        cfi_interface,
+        "WAIT_TIME_AFTER_PARAMETER_WRITE",
+        0,
+    )
 
 
 def apply_modbus_mock(monkeypatch, env):
@@ -81,6 +90,11 @@ def apply_modbus_mock(monkeypatch, env):
         LuxtronikModbusInterface,
         "__new__",
         staticmethod(create_modbus),
+    )
+    monkeypatch.setattr(
+        shi_modbus,
+        "LUXTRONIK_WAIT_TIME_AFTER_HOLDING_WRITE",
+        0,
     )
 
 
