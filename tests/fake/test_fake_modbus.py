@@ -17,7 +17,7 @@ class TestFakeModbus:
         modbus = LuxtronikFakeModbusInterface("host", 1, fake_heatpump)
 
         assert modbus.fake_data is fake_heatpump.fake_data
-        assert modbus.fake_errors is fake_heatpump.fake_errors.modbus
+        assert modbus.fake_errors is fake_heatpump.errors.modbus
         assert modbus._client is not None
 
     def test_connect_errors(self):

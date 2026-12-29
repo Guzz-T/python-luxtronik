@@ -24,11 +24,11 @@ class LuxtronikFakeHeatPump:
             raise ValueError(f"host must be a string instead of {host}")
         self.host = host
         self.fake_data = LuxtronikFakeRawData()
-        self.fake_errors = LuxtronikFakeErrors()
+        self.errors = LuxtronikFakeErrors()
         self.transmissions = LuxtronikFakeTransmissions()
 
     def reset(self):
         """Resets all parts of the fake heat pump to their initial state."""
         self.fake_data.reset()
-        self.fake_errors.reset()
+        self.errors.reset()
         self.transmissions.reset()

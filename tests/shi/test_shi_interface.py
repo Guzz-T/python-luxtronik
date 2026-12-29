@@ -955,7 +955,7 @@ class TestLuxtronikSmartHomeInterface:
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
         fake_heatpump = self.fake.get_clean("foo")
 
-        fake_heatpump.fake_errors.modbus.read_error = True
+        fake_heatpump.errors.modbus.read_error = True
 
         # read field with error
         with pytest.raises(LuxDataTransferError):
@@ -1005,7 +1005,7 @@ class TestLuxtronikSmartHomeInterface:
         field_2 = vector.add(2)
         assert len(vector) == 1
 
-        fake_heatpump.fake_errors.modbus.write_error = True
+        fake_heatpump.errors.modbus.write_error = True
 
         # write field with error
         with pytest.raises(LuxDataTransferError):
@@ -1114,7 +1114,7 @@ class TestLuxtronikSmartHomeInterface:
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
         fake_heatpump = self.fake.get_clean("foo")
 
-        fake_heatpump.fake_errors.modbus.read_error = True
+        fake_heatpump.errors.modbus.read_error = True
 
         # read field with error
         with pytest.raises(LuxDataTransferError):
@@ -1181,7 +1181,7 @@ class TestLuxtronikSmartHomeInterface:
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
         fake_heatpump = self.fake.get_clean("foo")
 
-        fake_heatpump.fake_errors.modbus.read_error = True
+        fake_heatpump.errors.modbus.read_error = True
 
         # read data with error
         with pytest.raises(LuxDataTransferError):
@@ -1228,7 +1228,7 @@ class TestLuxtronikSmartHomeInterface:
         field_2 = data.holdings.add(2)
         assert len(data.holdings) == 1
 
-        fake_heatpump.fake_errors.modbus.write_error = True
+        fake_heatpump.errors.modbus.write_error = True
 
         # write data with error
         field_2.value = 20
@@ -1305,8 +1305,8 @@ class TestLuxtronikSmartHomeInterface:
         shi = create_shi_via_modbus("foo", version=LUXTRONIK_FIRST_VERSION_WITH_SHI)
         fake_heatpump = self.fake.get_clean("foo")
 
-        fake_heatpump.fake_errors.modbus.read_error = True
-        fake_heatpump.fake_errors.modbus.write_error = True
+        fake_heatpump.errors.modbus.read_error = True
+        fake_heatpump.errors.modbus.write_error = True
 
         with pytest.raises(LuxDataTransferError):
             shi.read_holding_raw(1, 3)
@@ -1556,20 +1556,20 @@ class TestLuxtronikSmartHomeInterface:
         assert shi.version == (2, 89, 2, 0)
         self.check_definitions(shi)
 
-        fake_heatpump.fake_errors.modbus.connection_error = True
+        fake_heatpump.errors.modbus.connection_error = True
 
         with pytest.raises(LuxConnectionError):
             create_shi_via_modbus('host')
 
-        fake_heatpump.fake_errors.modbus.connection_error = False
+        fake_heatpump.errors.modbus.connection_error = False
 
-        fake_heatpump.fake_errors.modbus.read_error = True
+        fake_heatpump.errors.modbus.read_error = True
 
         shi = create_shi_via_modbus('host')
         assert shi.version is VER_IGNORE
         self.check_definitions(shi)
 
-        fake_heatpump.fake_errors.modbus.read_error = False
+        fake_heatpump.errors.modbus.read_error = False
 
 
 class FakeReadInput:
