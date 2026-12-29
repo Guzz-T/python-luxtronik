@@ -26,11 +26,11 @@ class MyDef:
 
 class TestFakeBaseRawData:
 
-    default_data = [9, 8, 7, 6, 5, 4, 3, 2, 1]
+    data = [9, 8, 7, 6, 5, 4, 3, 2, 1]
 
     def test_set_and_get_raw(self, monkeypatch):
         raw_data = LuxtronikFakeBaseRawData()
-        raw_data.default_data = self.default_data.copy()
+        raw_data.data = self.data.copy()
         raw_data.definitions = MagicMock()
         raw_data.definitions.__getitem__.return_value = None
 
@@ -45,7 +45,7 @@ class TestFakeBaseRawData:
 
     def test_set_and_get_raw_invalid(self, monkeypatch):
         raw_data = LuxtronikFakeBaseRawData()
-        raw_data.default_data = self.default_data.copy()
+        raw_data.data = self.data.copy()
         raw_data.definitions = MagicMock()
         raw_data.definitions.__getitem__.return_value = None
 
@@ -56,7 +56,7 @@ class TestFakeBaseRawData:
 
     def test_none_and_extend(self, monkeypatch):
         raw_data = LuxtronikFakeBaseRawData()
-        raw_data.default_data = self.default_data.copy()
+        raw_data.data = self.data.copy()
         raw_data.definitions = MagicMock()
         raw_data.definitions.__getitem__.return_value = None
 
@@ -67,7 +67,7 @@ class TestFakeBaseRawData:
 
     def test_via_definition(self, monkeypatch):
         raw_data = LuxtronikFakeBaseRawData()
-        raw_data.default_data = self.default_data.copy()
+        raw_data.data = self.data.copy()
         raw_data.definitions = MagicMock()
         raw_data.definitions.__getitem__.return_value = MyDef()
 
@@ -75,15 +75,15 @@ class TestFakeBaseRawData:
         assert raw_data.get_raw("xxx") == [6, 5]
 
         raw_data.set_raw("xxx", [0, 1, 2])
-        assert raw_data.default_data[2] == 7
-        assert raw_data.default_data[3] == 0
-        assert raw_data.default_data[4] == 1
-        assert raw_data.default_data[5] == 2
-        assert raw_data.default_data[6] == 3
+        assert raw_data.data[2] == 7
+        assert raw_data.data[3] == 0
+        assert raw_data.data[4] == 1
+        assert raw_data.data[5] == 2
+        assert raw_data.data[6] == 3
 
     def test_set_and_get_user_invalid(self, monkeypatch):
         raw_data = LuxtronikFakeBaseRawData()
-        raw_data.default_data = self.default_data.copy()
+        raw_data.data = self.data.copy()
         raw_data.definitions = MagicMock()
         raw_data.definitions.__getitem__.return_value = None
 
@@ -91,7 +91,7 @@ class TestFakeBaseRawData:
             raw_data.get_user("xxx")
         with pytest.raises(ValueError):
             raw_data.set_user("xxx", 8)
-        assert raw_data.default_data == self.default_data
+        assert raw_data.data == self.data
 
         raw_data.definitions.__getitem__.return_value = MyDef()
         monkeypatch.setattr(MyDef.field_type, "from_heatpump", lambda value: None)
@@ -111,7 +111,7 @@ class TestFakeBaseRawData:
 
     def test_set_and_get_user(self, monkeypatch):
         raw_data = LuxtronikFakeBaseRawData()
-        raw_data.default_data = self.default_data.copy()
+        raw_data.data = self.data.copy()
         raw_data.definitions = MagicMock()
         raw_data.definitions.__getitem__.return_value = MyDef()
         monkeypatch.setattr(MyDef.field_type, "to_heatpump", lambda values: [value * 2 for value in values])
@@ -121,8 +121,8 @@ class TestFakeBaseRawData:
 
         assert raw_data.get_user("xxx") == [3, 2]
         raw_data.set_user("xxx", [2, 1])
-        assert raw_data.default_data[3] == 4
-        assert raw_data.default_data[4] == 2
+        assert raw_data.data[3] == 4
+        assert raw_data.data[4] == 2
         assert raw_data.get_user("xxx") == [2, 1]
 
 
@@ -133,20 +133,20 @@ class TestFakeRawData:
 
         assert fake_data.calculations.definitions is CALCULATIONS_DEFINITIONS
         assert fake_data.calculations.register_bit_size is LUXTRONIK_CFI_REGISTER_BIT_SIZE
-        assert isinstance(fake_data.calculations.default_data, list)
+        assert isinstance(fake_data.calculations.data, list)
 
         assert fake_data.parameters.definitions is PARAMETERS_DEFINITIONS
         assert fake_data.parameters.register_bit_size is LUXTRONIK_CFI_REGISTER_BIT_SIZE
-        assert isinstance(fake_data.parameters.default_data, list)
+        assert isinstance(fake_data.parameters.data, list)
 
         assert fake_data.visibilities.definitions is VISIBILITIES_DEFINITIONS
         assert fake_data.visibilities.register_bit_size is LUXTRONIK_CFI_REGISTER_BIT_SIZE
-        assert isinstance(fake_data.visibilities.default_data, list)
+        assert isinstance(fake_data.visibilities.data, list)
 
         assert fake_data.inputs.definitions is INPUTS_DEFINITIONS
         assert fake_data.inputs.register_bit_size is LUXTRONIK_SHI_REGISTER_BIT_SIZE
-        assert isinstance(fake_data.inputs.default_data, list)
+        assert isinstance(fake_data.inputs.data, list)
 
         assert fake_data.holdings.definitions is HOLDINGS_DEFINITIONS
         assert fake_data.holdings.register_bit_size is LUXTRONIK_SHI_REGISTER_BIT_SIZE
-        assert isinstance(fake_data.holdings.default_data, list)
+        assert isinstance(fake_data.holdings.data, list)

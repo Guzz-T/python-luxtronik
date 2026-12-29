@@ -11,6 +11,7 @@ from luxtronik.fake.fake_interface import create_fake_cfi, create_fake_shi, crea
 from luxtronik.fake.fake_mocks import apply_socket_mock, apply_modbus_mock, apply_mocks # noqa: F401
 from luxtronik.fake.fake_modbus import LuxtronikFakeModbusInterface # noqa: F401
 from luxtronik.fake.fake_socket import LuxtronikFakeSocketInterface # noqa: F401
+from luxtronik.fake.fake_transmissions import LuxtronikFakeTransmissions # noqa: F401
 
 
 class LuxtronikFake(LuxtronikFakeEnvironment):

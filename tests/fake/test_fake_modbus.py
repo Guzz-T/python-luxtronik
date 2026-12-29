@@ -1,11 +1,16 @@
 
 import pytest
 
+from luxtronik.exceptions import LuxConnectionError, LuxDataTransferError
+
+from luxtronik.fake import LuxtronikFake
 from luxtronik.fake.fake_heatpump import LuxtronikFakeHeatPump
 from luxtronik.fake.fake_modbus import LuxtronikFakeModbusInterface
 
 
 class TestFakeModbus:
+
+    fake = LuxtronikFake.patch_global(pytest, "class")
 
     def test_init(self):
         heatpump = LuxtronikFakeHeatPump("host")
@@ -22,7 +27,8 @@ class TestFakeModbus:
         assert modbus.read_holdings(10000, 1) is not None
 
         modbus.fake_errors.connection_error = True
-        assert modbus.read_holdings(10000, 1) is None
+        with pytest.raises(LuxConnectionError):
+            modbus.read_holdings(10000, 1)
 
         modbus.fake_errors.connection_error = ValueError("value error")
         with pytest.raises(ValueError):
@@ -39,7 +45,8 @@ class TestFakeModbus:
         assert modbus.read_holdings(10000, 1) is not None
 
         modbus.fake_errors.disconnection_error = True
-        assert modbus.read_holdings(10000, 1) is None
+        with pytest.raises(LuxConnectionError):
+            modbus.read_holdings(10000, 1)
 
         modbus.fake_errors.disconnection_error = ValueError("value error")
         with pytest.raises(ValueError):
@@ -56,10 +63,12 @@ class TestFakeModbus:
         assert modbus.read_inputs(10000, 1) is not None
 
         modbus.fake_errors.read_error = True
-        assert modbus.read_inputs(10000, 1) is None
+        with pytest.raises(LuxDataTransferError):
+            modbus.read_inputs(10000, 1)
 
         modbus.fake_errors.read_error = ValueError("value error")
-        assert modbus.read_inputs(10000, 1) is None
+        with pytest.raises(ValueError):
+            modbus.read_inputs(10000, 1)
 
         modbus.fake_errors.read_error = None
 
@@ -72,10 +81,12 @@ class TestFakeModbus:
         assert modbus.read_holdings(10000, 1) is not None
 
         modbus.fake_errors.read_error = True
-        assert modbus.read_holdings(10000, 1) is None
+        with pytest.raises(LuxDataTransferError):
+            modbus.read_holdings(10000, 1)
 
         modbus.fake_errors.read_error = ValueError("value error")
-        assert modbus.read_holdings(10000, 1) is None
+        with pytest.raises(ValueError):
+            modbus.read_holdings(10000, 1)
 
         modbus.fake_errors.read_error = None
 
@@ -85,17 +96,19 @@ class TestFakeModbus:
         heatpump = LuxtronikFakeHeatPump("host")
         modbus = LuxtronikFakeModbusInterface("host", 1, heatpump)
 
-        assert modbus.write_holdings(10000, 1) is True
+        assert modbus.write_holdings(10000, 1) is None
 
         modbus.fake_errors.write_error = True
-        assert modbus.write_holdings(10000, 1) is False
+        with pytest.raises(LuxDataTransferError):
+            modbus.write_holdings(10000, 1)
 
         modbus.fake_errors.write_error = ValueError("value error")
-        assert modbus.write_holdings(10000, 1) is False
+        with pytest.raises(ValueError):
+            modbus.write_holdings(10000, 1)
 
         modbus.fake_errors.write_error = None
 
-        assert modbus.write_holdings(10000, 1) is True
+        assert modbus.write_holdings(10000, 1) is None
 
     def test_read_inputs(self):
         heatpump = LuxtronikFakeHeatPump("host")
@@ -109,7 +122,8 @@ class TestFakeModbus:
         modbus = LuxtronikFakeModbusInterface("host", 1, heatpump)
 
         heatpump.fake_data.inputs.set_raw(2, [None, 12])
-        assert modbus.read_inputs(10002, 2) is None
+        with pytest.raises(LuxDataTransferError):
+            modbus.read_inputs(10002, 2)
 
     def test_read_holdings(self):
         heatpump = LuxtronikFakeHeatPump("host")
@@ -123,7 +137,8 @@ class TestFakeModbus:
         modbus = LuxtronikFakeModbusInterface("host", 1, heatpump)
 
         heatpump.fake_data.holdings.set_raw(2, [11, None])
-        assert modbus.read_holdings(10002, 2) is None
+        with pytest.raises(LuxDataTransferError):
+            modbus.read_holdings(10002, 2)
 
     def test_write_holdings(self):
         heatpump = LuxtronikFakeHeatPump("host")
@@ -131,7 +146,7 @@ class TestFakeModbus:
 
         heatpump.fake_data.holdings.set_raw(2, [21, 22])
         assert heatpump.fake_data.holdings.get_raw(2, 2) == [21, 22]
-        assert modbus.write_holdings(10002, [33, 34]) is True
+        assert modbus.write_holdings(10002, [33, 34]) is None
         assert heatpump.fake_data.holdings.get_raw(2, 2) == [33, 34]
 
     def test_write_holdings_invalid(self):
@@ -140,6 +155,7 @@ class TestFakeModbus:
 
         heatpump.fake_data.holdings.set_raw(2, [23, None])
         assert heatpump.fake_data.holdings.get_raw(2, 2) == [23, None]
-        assert modbus.write_holdings(10002, [37, 38]) is False
+        with pytest.raises(LuxDataTransferError):
+            modbus.write_holdings(10002, [37, 38])
         # Using a real heat pump field 2 ("37") would be written, but that is ok
         assert heatpump.fake_data.holdings.get_raw(2, 2) == [23, None]

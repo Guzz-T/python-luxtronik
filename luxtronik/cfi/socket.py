@@ -98,6 +98,8 @@ class LuxtronikSocketInterface:
 
         Raises:
             LuxConnectionError: If the connection fails to be established.
+
+        Unknown exceptions raised by the socket may propagate.
         """
         if self._socket is not None:
             self._connection_counter += 1
@@ -124,6 +126,8 @@ class LuxtronikSocketInterface:
 
         Raises:
             LuxConnectionError: If the disconnection fails.
+
+        Unknown exceptions raised by the socket may propagate.
         """
         if self._connection_counter > 1:
             self._connection_counter -= 1

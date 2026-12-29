@@ -112,6 +112,9 @@ class TestFakeSocket:
         socket = LuxtronikFakeSocketInterface("host", 1, heatpump)
 
         assert socket.read_raw(LUXTRONIK_PARAMETERS_READ) != []
+        assert len(heatpump.fake_transmissions.socket) == 1
+        assert heatpump.fake_transmissions.socket[0].is_read is True
+        assert heatpump.fake_transmissions.socket[0].command == LUXTRONIK_PARAMETERS_READ
 
     def test_read_parameters_invalid(self):
         heatpump = LuxtronikFakeHeatPump("host")
@@ -129,6 +132,10 @@ class TestFakeSocket:
         assert heatpump.fake_data.parameters.get_raw(2, 2) == [21, 22]
         assert socket.write_raw(LUXTRONIK_PARAMETERS_WRITE, 2, 44) is None
         assert heatpump.fake_data.parameters.get_raw(2, 2) == [44, 22]
+        assert len(heatpump.fake_transmissions.socket) == 1
+        assert heatpump.fake_transmissions.socket[0].is_write is True
+        assert heatpump.fake_transmissions.socket[0].command == LUXTRONIK_PARAMETERS_WRITE
+        assert heatpump.fake_transmissions.socket[0].values == [44]
 
     def test_write_parameters_invalid(self):
         heatpump = LuxtronikFakeHeatPump("host")
