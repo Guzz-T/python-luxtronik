@@ -31,29 +31,29 @@ class TestFakeEnvironment:
 
     def test_get_new(self):
         env = LuxtronikFakeEnvironment(self.DUMMY_HOST)
-        heatpump = env.get(self.OTHER_HOST)
+        fake_heatpump = env.get(self.OTHER_HOST)
 
         assert len(env._heatpumps) == 2
         assert self.OTHER_HOST in env._heatpumps
-        assert env._heatpumps[self.OTHER_HOST] is heatpump
+        assert env._heatpumps[self.OTHER_HOST] is fake_heatpump
 
     def test_get_existing(self):
         env = LuxtronikFakeEnvironment(self.DUMMY_HOST)
         orig_heatpump = env._heatpumps[self.DUMMY_HOST]
 
-        heatpump = env.get(self.DUMMY_HOST)
+        fake_heatpump = env.get(self.DUMMY_HOST)
 
         assert len(env._heatpumps) == 1
         assert self.DUMMY_HOST in env._heatpumps
-        assert heatpump is orig_heatpump
+        assert fake_heatpump is orig_heatpump
 
     def test_item(self):
         env = LuxtronikFakeEnvironment(self.DUMMY_HOST)
-        heatpump = env[self.OTHER_HOST]
+        fake_heatpump = env[self.OTHER_HOST]
 
         assert len(env._heatpumps) == 2
         assert self.OTHER_HOST in env._heatpumps
-        assert env._heatpumps[self.OTHER_HOST] is heatpump
+        assert env._heatpumps[self.OTHER_HOST] is fake_heatpump
 
     def test_environment_caches_heatpumps_by_host(self):
         env = LuxtronikFakeEnvironment(self.DUMMY_HOST)
